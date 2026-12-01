@@ -23,7 +23,7 @@ fn options() -> StreamOptions {
 #[tokio::test]
 async fn all_variants_and_cursor_acknowledgement_are_typed() {
     let wire = format!(
-        "\u{feff}: heartbeat\r\n\r\nevent: delta\rid: 1-0\rdata: {{\"run_id\":\"run_test\",\"attempt\":1,\"sequence\":1,\"event\":{{\"text\":\"中文\"}},\"item\":{{\"id\":\"i\",\"kind\":\"text_message\",\"state\":\"in_progress\"}}}}\r\r{BOUNDARY}event: changed\ndata: {{\"version\":3}}\n\nevent: gap\ndata: {{\"run_id\":\"r\"}}\n\nevent: reset\ndata: {{\"run_id\":\"r\"}}\n\n"
+        "\u{feff}: heartbeat\r\n\r\nevent: delta\rid: 1-0\rdata: {{\"run_id\":\"run_test\",\"attempt\":1,\"sequence\":1,\"event\":{{\"text\":\"中文\"}},\"item\":{{\"changes\":[{{\"op\":\"update\",\"id\":\"i\",\"fields\":{{\"state\":\"waiting\"}}}}]}}}}\r\r{BOUNDARY}event: changed\ndata: {{\"version\":3}}\n\nevent: gap\ndata: {{\"run_id\":\"r\"}}\n\nevent: reset\ndata: {{\"run_id\":\"r\"}}\n\n"
     );
     let server = server(move |_| Reply::sse(&wire)).await;
     let client = client(&server);
@@ -509,20 +509,11 @@ async fn coverage_with_missing_or_stale_hint_accepts_filtered_replay_without_loc
 #[tokio::test]
 async fn delta_required_nullable_item_and_optional_metadata_preserve_exact_wire() {
     use serde_json::{Value, json};
-    let base = json!({"id":"child-item","kind":"observation","state":"failed"});
+    let base = json!({"changes":[{"op":"update","id":"child-item","fields":{"state":"waiting"}}]});
     let mut nulls = base.clone();
-    nulls["ordinal"] = Value::Null;
-    nulls["response_group"] = Value::Null;
-    nulls["failure"] = Value::Null;
-    nulls["memory_sources"] = Value::Null;
+    nulls["changes"][0]["fields"]["ended_at"] = Value::Null;
     let mut populated = base.clone();
-    populated["ordinal"] = json!(42);
-    populated["response_group"] = json!("child-group");
-    populated["failure"] = json!({"type":"custom","details":{"values":[false,null,0,[]]}});
-    populated["memory_sources"] = json!([
-        {"kind":"file","memory":"notes","memory_id":null,"status":"changes","cursor":"next","files":[{"path":"a.md","sha256":"digest","bytes":0,"truncated":false}],"records":[],"sources_truncated":false},
-        {"kind":"record","memory":"facts","status":"recalled","records":[{"id":"record","sha256":"digest"}]}
-    ]);
+    populated["changes"][0]["set"] = json!({"custom":[false,null,0,[]]});
     let event = json!({"type":"CUSTOM","name":"org.example.future","subagentRunId":"child","value":{"null":null,"empty":[],"enabled":false}});
     for item in [Value::Null, base, nulls, populated] {
         let payload = json!({"run_id":"r","attempt":1,"sequence":1,"event":event,"item":item});

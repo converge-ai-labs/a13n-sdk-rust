@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// TemplateUpdate : Fields left out stay unchanged; `description: null` clears it.  A new provider or recipe needs `write` on the provider and applies to environments created afterwards; existing ones keep what they were built with, and the idle policy applies to all of them. `enabled: false` refuses new environments, including reserved ones never created; created ones keep working.
+/// TemplateUpdate : Fields left out stay unchanged; `description: null` clears it.  A new provider or recipe needs `write` on the provider and applies to environments created afterwards; existing ones keep their accepted recipe. Idle timers apply live to instances that inherit them. `enabled: false` refuses new environments, including reserved ones never created; created ones keep working.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TemplateUpdate {
     #[serde(
@@ -58,7 +58,7 @@ pub struct TemplateUpdate {
 }
 
 impl TemplateUpdate {
-    /// Fields left out stay unchanged; `description: null` clears it.  A new provider or recipe needs `write` on the provider and applies to environments created afterwards; existing ones keep what they were built with, and the idle policy applies to all of them. `enabled: false` refuses new environments, including reserved ones never created; created ones keep working.
+    /// Fields left out stay unchanged; `description: null` clears it.  A new provider or recipe needs `write` on the provider and applies to environments created afterwards; existing ones keep their accepted recipe. Idle timers apply live to instances that inherit them. `enabled: false` refuses new environments, including reserved ones never created; created ones keep working.
     pub fn new() -> TemplateUpdate {
         TemplateUpdate {
             config: crate::Patch::Omit,

@@ -5,7 +5,7 @@ use a13n::{
     Patch,
     raw::models,
     raw::resources::SessionMessageAuthorsListOptions,
-    streaming::{ItemRef, StreamOptions, ThreadFrame},
+    streaming::{StreamOptions, ThreadFrame},
 };
 use common::{Reply, client, sample, server};
 use serde::{Serialize, de::DeserializeOwned};
@@ -29,7 +29,6 @@ fn all_new_native_schema_shapes_roundtrip() {
         Category,
         ContentRef,
         Evidence,
-        FileSource,
         Finding,
         FindingCreate,
         FindingPage,
@@ -37,12 +36,10 @@ fn all_new_native_schema_shapes_roundtrip() {
         IsolatedSkillSync,
         MemoryRecordProvenance,
         MemoryRecordSource,
-        MemorySource,
         MessageAuthor,
         MessageAuthors,
         Preset,
         ProviderModel,
-        RecordSource,
         RunContent,
         SelectedTrace,
         Severity,
@@ -139,31 +136,18 @@ fn skill_policies_and_lazy_preparation_preserve_presence_and_explicit_discrimina
     }
 }
 
-#[test]
-fn memory_evidence_omitted_null_empty_and_malformed_are_distinct() {
-    for memory_sources in [None, Some(Value::Null), Some(json!([]))] {
-        let mut value = json!({"id":"item","kind":"text_message","state":"completed"});
-        if let Some(sources) = memory_sources {
-            value["memory_sources"] = sources;
-        }
-        roundtrip::<ItemRef>(value);
-    }
-    roundtrip::<ItemRef>(
-        json!({"id":"item","kind":"text_message","state":"completed",
-        "memory_sources":[{"kind":"file","memory":"notes","status":"future"}]}),
-    );
-    for invalid in [json!("bad"), json!([{}])] {
-        assert!(serde_json::from_value::<ItemRef>(json!({"id":"item","kind":"text_message","state":"completed","memory_sources":invalid})).is_err());
-    }
-}
-
 #[tokio::test]
 async fn explicit_content_and_authors_reads_share_auth_and_do_not_expand_evidence() {
     let archived = json!({"id":"c /","media_type":"application/json","value":{"z":[false,null],"a":0},"truncated":false});
     let returned = archived.clone();
     let mut fixture = server(move |request| {
         if request.target.ends_with("/stream") {
-            Reply::sse("event: delta\nid: 100-1\ndata: {\"run_id\":\"r\",\"attempt\":1,\"sequence\":1,\"event\":{\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"m\"},\"item\":{\"id\":\"m\",\"kind\":\"text_message\",\"state\":\"completed\",\"memory_sources\":[{\"kind\":\"record\",\"memory\":\"notes\",\"status\":\"recalled\",\"records\":[{\"id\":\"record\",\"sha256\":\"digest\"}]}]}}\n\n")
+            let frame = json!({"run_id":"r","attempt":1,"sequence":1,
+                "event":{"type":"TEXT_MESSAGE_END","messageId":"m"},
+                "item":{"changes":[{"op":"update","id":"m","set":{
+                    "memory_sources":[{"kind":"record","memory":"notes","status":"recalled","records":[{"id":"record","sha256":"digest"}]}]
+                }}]}});
+            Reply::sse(&format!("event: delta\nid: 100-1\ndata: {frame}\n\n"))
         } else if request.target.contains("/contents/") {
             Reply::json(200, returned.clone())
         } else {
@@ -179,7 +163,7 @@ async fn explicit_content_and_authors_reads_share_auth_and_do_not_expand_evidenc
         panic!("missing END")
     };
     assert_eq!(
-        data.item.unwrap().memory_sources.unwrap().unwrap()[0].memory,
+        serde_json::to_value(data.item).unwrap()["changes"][0]["set"]["memory_sources"][0]["memory"],
         "notes"
     );
     assert_eq!(fixture.requests.recv().await.unwrap().method, "GET");

@@ -33,6 +33,9 @@ pub struct Fork {
     #[serde(rename = "fresh_environments", skip_serializing_if = "Option::is_none")]
     pub fresh_environments: Option<bool>,
 
+    #[serde(rename = "input")]
+    pub input: Box<models::MessagePayload>,
+
     #[serde(rename = "kind", skip_serializing_if = "Option::is_none")]
     pub kind: Option<Kind>,
 
@@ -41,23 +44,20 @@ pub struct Fork {
 
     #[serde(rename = "options", skip_serializing_if = "Option::is_none")]
     pub options: Option<Box<models::RunOptions>>,
-
-    #[serde(rename = "payload")]
-    pub payload: Box<models::MessagePayload>,
 }
 
 impl Fork {
-    pub fn new(agent_id: String, payload: models::MessagePayload) -> Fork {
+    pub fn new(agent_id: String, input: models::MessagePayload) -> Fork {
         Fork {
             agent_id,
             agent_revision_id: None,
             delivery: None,
             environments: None,
             fresh_environments: None,
+            input: Box::new(input),
             kind: None,
             memories: None,
             options: None,
-            payload: Box::new(payload),
         }
     }
 }

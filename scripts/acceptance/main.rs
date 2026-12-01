@@ -1,5 +1,9 @@
 //! Independent executable consuming only the extracted a13n .crate archive.
-use a13n::{Answer, Client, Error, PreviewInterruptedKind, models::RunStatus};
+use a13n::{
+    Answer, Client, Delivery, Error, PreviewInterruptedKind,
+    models::{ItemState, ResponseListRunItems, ResponseListThreads, RunStatus},
+    streaming::ThreadFrame,
+};
 use futures_util::{StreamExt, pin_mut};
 use serde_json::{Value, json};
 use std::{env, error::Error as StdError, time::Duration};
@@ -65,7 +69,7 @@ async fn offline() -> Result<()> {
     let raw = tokio::spawn(async move { threads.list().send_raw().await }).await??;
     assert_eq!(raw.status.as_u16(), 200);
     assert_eq!(raw.request_id.as_deref(), Some("offline-request"));
-    assert!(raw.value.items.is_empty());
+    assert!(matches!(raw.value, ResponseListThreads::AnyOf0(page) if page.items.is_empty()));
     server.await?;
     Ok(())
 }
@@ -88,32 +92,29 @@ async fn live() -> Result<()> {
     assert_eq!(failed.status, RunStatus::Failed);
     eprintln!("Installed crate: text, structured output, and failed Run passed; checking preview");
     let mut stream = agent.stream("say hello").await?;
-    let mut preview = String::new();
-    {
-        let text = stream.text_stream();
-        pin_mut!(text);
-        while let Some(part) = text.next().await {
-            match part {
-                Ok(part) => preview.push_str(&part),
-                Err(Error::PreviewInterrupted(error))
-                    if error.kind == PreviewInterruptedKind::MissingTerminalBoundary =>
-                {
-                    // Service follows only the current Run; the seal can hide its final boundary.
-                    eprintln!(
-                        "Installed crate: preview boundary no longer available; verifying final Run"
-                    );
-                    break;
+    let mut saw_text_patch = false;
+    loop {
+        match stream.next_event().await {
+            Ok(Some(ThreadFrame::Delta { data, .. })) => {
+                if data.event.get("type").and_then(Value::as_str) == Some("TEXT_MESSAGE_CONTENT") {
+                    let patch = data.item.expect("visible text event carries an ItemPatch");
+                    assert!(!patch.changes.is_empty());
+                    saw_text_patch = true;
                 }
-                Err(error) => return Err(error.into()),
             }
+            Ok(Some(_)) => {}
+            Ok(None) => break,
+            Err(Error::PreviewInterrupted(error))
+                if error.kind == PreviewInterruptedKind::MissingTerminalBoundary =>
+            {
+                break;
+            }
+            Err(error) => return Err(error.into()),
         }
     }
     let streamed = stream.result().await?;
     assert_eq!(streamed.text(), hello.text());
-    assert!(
-        !preview.is_empty(),
-        "scripted model produced no streamed text"
-    );
+    assert!(saw_text_patch, "scripted model produced no text ItemPatch");
 
     eprintln!("Installed crate: preview deltas and final readback passed; checking cancellation");
     let held = agent.submit("[hold]").await?;
@@ -140,6 +141,40 @@ async fn live() -> Result<()> {
     eprintln!("Installed crate: cancellation passed; checking client tools");
     let waiting = tool_agent.run("[tool]").await?;
     assert_eq!(waiting.status, RunStatus::Waiting);
+    let ResponseListRunItems::AnyOf0(items) =
+        client.runs().handle(&waiting.id).items().get().await?
+    else {
+        return Err("Expected detailed Run Items".into());
+    };
+    assert!(
+        items
+            .items
+            .iter()
+            .any(|item| item.state == ItemState::Waiting)
+    );
+    let blocked = tool_agent
+        .submit("follow up after the tool")
+        .thread(&waiting.thread_id)
+        .delivery(Delivery::NextRun)
+        .await?;
+    let Error::InboxEntry { entry, run: None } = blocked.wait().await.unwrap_err() else {
+        return Err("Expected the Entry to report the blocking Run".into());
+    };
+    assert_eq!(
+        entry.blocked_by_run_id.flatten().as_deref(),
+        Some(waiting.id.as_str())
+    );
+    let thread = client
+        .threads()
+        .handle(&waiting.thread_id)
+        .get()
+        .send_raw()
+        .await?;
+    let etag = thread
+        .headers
+        .get("etag")
+        .ok_or("Thread response has no ETag")?;
+    blocked.withdraw().if_match(etag.to_str()?).await?;
     let [call] = waiting.pending_calls() else {
         return Err("Expected one blocking client tool".into());
     };
@@ -202,7 +237,7 @@ async fn live() -> Result<()> {
         assert_eq!(field("workspace_id")?, workspace);
         human.with_workspace(&workspace)?.agents().list().await?;
     }
-    println!("Installed crate verified Service #564 workflow fixtures");
+    println!("Installed crate verified Service 0.9.0 workflow fixtures");
     Ok(())
 }
 

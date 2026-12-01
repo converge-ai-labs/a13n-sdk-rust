@@ -77,9 +77,9 @@ async fn submit_does_not_wait_and_result_only_binds_consumed() {
     let posted = fixture.requests.recv().await.unwrap();
     assert_eq!(posted.header("idempotency-key").unwrap(), "intent-1");
     assert_eq!(posted.json()["delivery"], "next_run");
-    assert_eq!(posted.json()["payload"]["content"][0]["text"], "hello");
+    assert_eq!(posted.json()["input"]["content"][0]["text"], "hello");
     assert!(fixture.requests.try_recv().is_err());
-    let run = accepted.value.result().await.unwrap();
+    let run = accepted.value.wait().await.unwrap();
     assert_eq!(run.status, RunStatus::Completed);
     assert!(run.text().is_none());
     assert_eq!(
@@ -105,7 +105,7 @@ async fn failed_or_withdrawn_entries_stay_unincorporated_with_optional_run_evide
             .handle("thread")
             .inbox()
             .handle("entry")
-            .result()
+            .wait()
             .await
             .unwrap_err();
         let Error::InboxEntry { entry, run } = err else {
@@ -114,6 +114,94 @@ async fn failed_or_withdrawn_entries_stay_unincorporated_with_optional_run_evide
         assert_eq!(entry.status.to_string(), status);
         assert_eq!(run.unwrap().id, "assigned");
     }
+}
+
+#[tokio::test]
+async fn every_incorporating_helper_stops_on_the_first_blocked_entry_read() {
+    for mode in ["run", "stream", "wait"] {
+        let mut fixture = server(|request| {
+            if request.method == "POST" {
+                return Reply::json(201, receipt("thread"));
+            }
+            assert!(
+                request
+                    .target
+                    .ends_with("/threads/thread/inbox/entry?view=detailed")
+            );
+            let mut blocked = entry("pending", "provisional");
+            blocked["assigned_run_id"] = Value::Null;
+            blocked["blocked_by_run_id"] = json!("run_blocking");
+            Reply::json(200, blocked)
+        })
+        .await;
+        let sdk = client(&fixture);
+        let agent = sdk.agents().handle("agent");
+        let failure = match mode {
+            "run" => agent
+                .run("queued")
+                .thread("thread")
+                .delivery(Delivery::NextRun)
+                .await
+                .err(),
+            "stream" => agent
+                .stream("queued")
+                .thread("thread")
+                .delivery(Delivery::NextRun)
+                .await
+                .err(),
+            _ => agent
+                .submit("queued")
+                .thread("thread")
+                .delivery(Delivery::NextRun)
+                .await
+                .unwrap()
+                .wait()
+                .await
+                .err(),
+        }
+        .expect("blocked entry must stop observation");
+        assert!(failure.to_string().contains("run_blocking"));
+        let Error::InboxEntry { entry, run: None } = failure else {
+            panic!("{failure}");
+        };
+        assert_eq!(entry.status, models::EntryStatus::Pending);
+        assert_eq!(
+            entry.blocked_by_run_id.flatten().as_deref(),
+            Some("run_blocking")
+        );
+        assert_eq!(fixture.requests.recv().await.unwrap().method, "POST");
+        assert_eq!(fixture.requests.recv().await.unwrap().method, "GET");
+        assert!(fixture.requests.try_recv().is_err());
+    }
+}
+
+#[tokio::test]
+async fn incompatible_steer_keeps_the_service_conflict_reason_and_details() {
+    let details = json!({"kind":"run","id":"active","reason":"steer_incompatible"});
+    let response = details.clone();
+    let mut fixture = server(move |request| {
+        assert_eq!(request.method, "POST");
+        assert!(request.target.ends_with("/threads/thread/inbox"));
+        assert_eq!(request.json()["delivery"], "steer");
+        Reply::json(409, json!({"error":{"code":"conflict","message":"Incompatible with active Run","details":response,"request_id":"req_steer"}}))
+    }).await;
+    let Error::Api(error) = client(&fixture)
+        .agents()
+        .handle("agent")
+        .run("hello")
+        .thread("thread")
+        .delivery(Delivery::Steer)
+        .await
+        .unwrap_err()
+    else {
+        panic!("expected Service conflict");
+    };
+    assert_eq!(error.status, 409);
+    assert_eq!(error.reason.as_deref(), Some("steer_incompatible"));
+    assert_eq!(error.details, details);
+    assert_eq!(error.request_id.as_deref(), Some("req_steer"));
+    fixture.requests.recv().await.unwrap();
+    assert!(fixture.requests.try_recv().is_err());
 }
 
 #[tokio::test]
@@ -202,6 +290,46 @@ async fn resume_is_atomic_and_async_tools_and_mcp_have_distinct_targets() {
     );
     assert_eq!(req.json(), json!({"action":"decline"}));
     assert_eq!(ToolLoopConfig::default().max_rounds, 10);
+}
+
+#[tokio::test]
+async fn compacted_text_discloses_interruption_and_keeps_run_readback() {
+    use futures_util::{StreamExt, pin_mut};
+    let fixture = server(|request| {
+        if request.method == "POST" {
+            Reply::json(201, receipt("thread"))
+        } else if request.target.contains("inbox/") {
+            Reply::json(200, entry("consumed", "run"))
+        } else if request.target.ends_with("/stream") {
+            let start = delta(
+                "run",
+                1,
+                json!({"type":"TEXT_MESSAGE_START","messageId":"m","role":"assistant"}),
+            );
+            let frame = json!({"run_id":"run","attempt":1,"sequence":2,
+                "event":{"type":"TEXT_MESSAGE_CONTENT","messageId":"m","delta":""},
+                "item":{"changes":[{"op":"update","id":"text","set":{"text":"projected"}}]}});
+            Reply::sse(&format!("{start}event: delta\nid: 2-0\ndata: {frame}\n\n"))
+        } else {
+            Reply::json(200, snapshot("run", "completed", json!("authoritative")))
+        }
+    })
+    .await;
+    let mut stream = client(&fixture)
+        .agents()
+        .handle("agent")
+        .stream("hi")
+        .await
+        .unwrap();
+    {
+        let text = stream.text_stream();
+        pin_mut!(text);
+        assert!(matches!(
+            text.next().await,
+            Some(Err(Error::PreviewInterrupted(error))) if error.kind == a13n::PreviewInterruptedKind::CompactedText
+        ));
+    }
+    assert_eq!(stream.result().await.unwrap().text(), Some("authoritative"));
 }
 
 #[tokio::test]

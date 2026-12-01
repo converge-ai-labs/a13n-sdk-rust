@@ -2,7 +2,7 @@
 
 This optional acceptance suite creates and updates fixture resources. It uses only
 CLI subprocesses, not the SDK or direct HTTP calls. Supply A13N_SERVICE_URL,
-A13N_API_KEY and agent IDs from the #564 runner (optional A13N_CA_BUNDLE). Build the CLI first or pass --binary. No registry is contacted.
+A13N_API_KEY and agent IDs from the disposable runner (optional A13N_CA_BUNDLE). Build the CLI first or pass --binary. No registry is contacted.
 """
 
 import argparse
@@ -14,6 +14,7 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+from selectors import EVENT_READ, DefaultSelector
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,21 +50,14 @@ def offline(source: Path) -> None:
 
     captured: list[tuple[str, str, Any]] = []
     native_item = {
-        "id": "i",
-        "kind": "observation",
-        "state": "failed",
-        "ordinal": 42,
-        "response_group": None,
-        "failure": {"custom": [False, None, []]},
-        "memory_sources": [
+        "changes": [
             {
-                "kind": "record",
-                "memory": "notes",
-                "status": "recalled",
-                "records": [{"id": "r", "sha256": "digest"}],
-                "sources_truncated": False,
+                "op": "update",
+                "id": "i",
+                "fields": {"state": "waiting", "ended_at": None},
+                "set": {"memory_sources": [{"kind": "record", "memory": "notes", "status": "recalled"}]},
             }
-        ],
+        ]
     }
     native_event = {
         "type": "TOOL_CALL_RESULT",
@@ -319,7 +313,6 @@ def offline(source: Path) -> None:
                                         "run_id": "r",
                                         "first": 6,
                                         "items": [],
-                                        "continuation": None,
                                         "complete": True,
                                     },
                                 ),
@@ -432,7 +425,7 @@ def offline(source: Path) -> None:
                 "agents",
                 "start",
                 "a",
-                "--payload",
+                "--input",
                 json.dumps(native_payload),
                 "--options",
                 f"@{file}",
@@ -446,7 +439,7 @@ def offline(source: Path) -> None:
                 "a",
                 "--thread",
                 "t",
-                "--payload",
+                "--input",
                 "@-",
                 "--options",
                 json.dumps(options),
@@ -459,14 +452,13 @@ def offline(source: Path) -> None:
                 "threads",
                 "create",
                 "--body",
-                json.dumps({"agent_id": "a", "payload": native_payload, "options": options}),
+                json.dumps({"agent_id": "a", "input": native_payload, "options": options}),
                 "--idempotency-key",
                 "offline-key",
                 code=4,
             )
             assert all(
-                request[2]["options"] == options and request[2]["payload"] == native_payload
-                for request in captured[-3:]
+                request[2]["options"] == options and request[2]["input"] == native_payload for request in captured[-3:]
             ), "Copied CLI lost native configuration/payload"
         execute("model-providers", "authorization", "get", "--provider", "p")
         execute("model-providers", "authorize", "p", "--body", '{"new_registration":false}')
@@ -544,7 +536,7 @@ def offline(source: Path) -> None:
             json.dumps(
                 {
                     "agent_id": "a",
-                    "payload": native_payload,
+                    "input": native_payload,
                     "message_history": ordered_history,
                     "options": {
                         "overrides": {"lazy_environment": False, "skill_sync": {"mode": "isolated", "cache_count": 0}}
@@ -586,7 +578,7 @@ def offline(source: Path) -> None:
             "@-",
             "--idempotency-key",
             "selected-thread",
-            stdin=json.dumps({"agent_id": "a", "payload": native_payload, "options": native_selection}).encode(),
+            stdin=json.dumps({"agent_id": "a", "input": native_payload, "options": native_selection}).encode(),
             code=4,
         )
         assert captured[-1][2]["options"]["overrides"] == native_selection["overrides"], "Thread override changed"
@@ -638,7 +630,7 @@ def offline(source: Path) -> None:
             "Copied CLI offline server did not complete"
         )
     print(
-        "Copied CLI local TCP: configuration omission/null/empty/native JSON, typed payload file/stdin, media policy, five OAuth/discovery commands, native child ItemRef/memory provenance, ordered imported history, explicit Run content/Session authors, skill/lazy overrides, ordinal windows, whole tail > limit, native Session frames/raw bytes and bounded historical windows passed",
+        "Copied CLI local TCP: configuration omission/null/empty/native JSON, typed input file/stdin, media policy, five OAuth/discovery commands, native child ItemPatch/memory provenance, ordered imported history, explicit Run content/Session authors, skill/lazy overrides, ordinal windows, whole tail > limit, native Session frames/raw bytes and bounded historical windows passed",
         flush=True,
     )
 
@@ -709,7 +701,8 @@ def main() -> None:
             return json.loads(result.stdout)
 
         def start(agent_id: str, text: str, *, wait: bool = True) -> dict[str, Any]:
-            args = ("agents", "start", agent_id, "--text", text, "--idempotency-key", str(uuid.uuid4()))
+            message = json.dumps({"content": [{"type": "text", "text": text}]})
+            args = ("agents", "start", agent_id, "--input", message, "--idempotency-key", str(uuid.uuid4()))
             return call(*args, "--wait", include_meta=True)["outcome"]["data"] if wait else call(*args)
 
         hello = start(agent, "say hello")
@@ -721,11 +714,64 @@ def main() -> None:
         held_thread = held["thread"]["id"]
         held_entry = call("threads", "inbox", "wait", held["entry"]["id"], "--thread", held_thread)
         held_run = held_entry["assigned_run_id"]
-        call("runs", "interrupt", held_run)
+        with (
+            subprocess.Popen(
+                [str(binary), "--timeout", "35", "threads", "events", "--thread", held_thread],
+                cwd=directory,
+                env=environment,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            ) as process,
+            DefaultSelector() as selector,
+        ):
+            try:
+                assert process.stdout is not None
+                selector.register(process.stdout, EVENT_READ)
+                deadline = time.monotonic() + 30
+                buffer = b""
+                saw_patch = False
+                while not saw_patch and selector.select(max(0, deadline - time.monotonic())):
+                    chunk = os.read(process.stdout.fileno(), 65_536)
+                    if not chunk:
+                        break
+                    *lines, buffer = (buffer + chunk).split(b"\n")
+                    for line in lines:
+                        assert token.encode() not in line
+                        frame = json.loads(line)
+                        if frame.get("run_id") == held_run and frame.get("item"):
+                            assert frame["item"]["changes"]
+                            assert all(change["op"] in {"create", "update"} for change in frame["item"]["changes"])
+                            saw_patch = True
+                assert saw_patch, "Held Run did not publish an ItemPatch"
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+        call("runs", "cancel", held_run)
         assert call("runs", "wait", held_run)["status"] == "cancelled"
 
         waiting = start(tool_agent, "[tool]")
         assert waiting["status"] == "waiting"
+        waiting_thread = waiting["thread_id"]
+        items = call("runs", "items", "get", "--run", waiting["id"])["items"]
+        assert any(item["state"] == "waiting" for item in items)
+        blocked = call(
+            "threads",
+            "inbox",
+            "create",
+            "--thread",
+            waiting_thread,
+            "--idempotency-key",
+            str(uuid.uuid4()),
+            body={
+                "agent_id": tool_agent,
+                "input": {"content": [{"type": "text", "text": "queued"}]},
+                "delivery": "next_run",
+            },
+        )["entry"]["id"]
+        result = call("threads", "inbox", "wait", blocked, "--thread", waiting_thread)
+        assert result["blocked_by_run_id"] == waiting["id"] and result["status"] == "pending"
+        thread = call("threads", "get", waiting_thread, include_meta=True)
+        call("threads", "inbox", "delete", blocked, "--thread", waiting_thread, "--if-match", thread["etag"])
         (pending,) = waiting["pending"]["calls"]
         assert pending["tool_name"] == "local_review"
         successor = call(
@@ -766,7 +812,7 @@ def main() -> None:
         )
         call("threads", "tool-executions", "result", "get", "--thread", thread, "--execution", identifier)
         call("threads", "tool-executions", "observation", "get", "--thread", thread, "--execution", identifier)
-    print("Independent CLI binary verified Service #564 workflow fixtures", flush=True)
+    print("Independent CLI binary verified Service 0.9.0 workflow fixtures", flush=True)
 
 
 if __name__ == "__main__":

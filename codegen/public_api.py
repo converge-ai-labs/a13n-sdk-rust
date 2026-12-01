@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from resources import identifier, pascal, rustdoc, snake
+from resources import identifier, if_match_mode, pascal, rustdoc, snake, success_statuses
 
 METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 
@@ -17,18 +17,18 @@ def validate_overlay(document: dict, overlay: dict) -> None:
         if method in METHODS
     }
     policies = overlay["operations"]
-    if operations.keys() != policies.keys():
-        raise ValueError(
-            f"Overlay drift: missing {operations.keys() - policies.keys()}, extra {policies.keys() - operations.keys()}"
-        )
+    excluded = overlay["excluded"]
+    covered = policies.keys() | excluded.keys()
+    if operations.keys() != covered or policies.keys() & excluded.keys():
+        raise ValueError(f"Overlay drift: missing {operations.keys() - covered}, extra {covered - operations.keys()}")
     slots: set[tuple[tuple[str, ...], str]] = set()
     roots: set[str] = set()
     top_methods: set[str] = set()
     for name, (path, method, item, operation) in operations.items():
-        policy = policies[name]
+        policy = excluded[name] if name in excluded else policies[name]
         if (policy["path"], policy["method"]) != (path, method.upper()):
             raise ValueError(f"Overlay route drift: {name}")
-        if policy["excluded"]:
+        if name in excluded:
             continue
         node = tuple(policy["node"])
         slot = (node, policy["sdk_method"])
@@ -43,13 +43,30 @@ def validate_overlay(document: dict, overlay: dict) -> None:
         headers = {p["name"].lower() for p in params if p["in"] == "header"}
         if (
             [segment for segment in node if segment.startswith("{")] != re.findall(r"\{[^}]+\}", path)
-            or not {int(s) for s in operation["responses"] if s.startswith("2")} <= set(policy["success_statuses"])
+            or success_statuses(operation) != sorted(policy["success_statuses"])
+            or if_match_mode(operation) != policy["if_match"]
+            or retry_policy(method, operation, "idempotency-key" in headers) != policy["retry"]
             or policy["idempotency_key"] != ("idempotency-key" in headers)
             or policy["workspace_scoped"] != ("x-workspace-id" in headers)
         ):
             raise ValueError(f"Overlay wire policy drift: {name}")
     if roots != set(overlay["top_level_resources"]) or top_methods != set(overlay["top_level_methods"]):
         raise ValueError("Overlay top-level taxonomy drift")
+
+
+def retry_policy(method: str, operation: dict, keyed: bool) -> str:
+    if method == "get":
+        return "safe_read"
+    if method == "post" and operation.get("x-a13n-safe-repeat") is True:
+        return "idempotent_keyed_post" if keyed else "safe_repeat_post"
+    return "none"
+
+
+def retry_after_header(operation: dict, document: dict) -> bool:
+    response = operation["responses"].get("429", {})
+    if "$ref" in response:
+        response = document["components"]["responses"][response["$ref"].rsplit("/", 1)[-1]]
+    return any(name.lower() == "retry-after" for name in response.get("headers", {}))
 
 
 def node_type(node: tuple[str, ...]) -> str:
@@ -95,16 +112,15 @@ def generate_public(document: dict, overlay: dict, raw_tests: list[dict], output
             "thread_stream": "stream_request",
         }.get(operation, name)
         source = "self.clone(), Vec::new()" if not node else "self.0.client.clone(), self.0.ids.clone()"
-        statuses = policy["success_statuses"]
+        statuses = success_statuses(op)
         # The stream reader owns its recovery budget, independent of HTTP JSON retries.
-        retry = "None" if operation in {"session_stream", "thread_stream"} else pascal(policy["retry"])
-        mode = (
-            "Required"
-            if policy["if_match"] == "required"
-            else "Optional"
-            if policy["if_match"] == "conditional"
-            else "None"
+        retry = (
+            "None"
+            if operation in {"session_stream", "thread_stream"}
+            else pascal(retry_policy(op["verb"], op, policy["idempotency_key"]))
         )
+        mode = {"required": "Required", "conditional": "Optional", "none": "None"}[if_match_mode(op)]
+        retry_after = str(retry_after_header(op, document)).lower()
         required = [
             p["name"]
             for p in op["parameters"]
@@ -115,7 +131,7 @@ def generate_public(document: dict, overlay: dict, raw_tests: list[dict], output
         request = (
             f"Request::new({source}, Operation {{ name:{json.dumps(operation)}, method: reqwest::Method::{policy['method']},"
             f" path:{json.dumps(policy['path'])}, statuses:&{statuses}, retry:Retry::{retry}, if_match:Match::{mode},"
-            f" workspace:{str(policy['workspace_scoped']).lower()}, required:&{json.dumps(required)} }})"
+            f" workspace:{str(policy['workspace_scoped']).lower()}, retry_after:{retry_after}, required:&{json.dumps(required)} }})"
         )
         args = []
         if test["args"] and not test["args"][0].startswith("options:"):

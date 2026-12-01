@@ -459,7 +459,7 @@ fn blocked_stdin_obeys_timeout_without_contacting_service() {
             "agt_x",
             "--idempotency-key",
             "key",
-            "--payload",
+            "--input",
             "@-",
         ])
         .stdin(std::process::Stdio::piped())
@@ -498,7 +498,7 @@ fn blocked_stdin_obeys_ctrl_c() {
             "agt_x",
             "--idempotency-key",
             "key",
-            "--payload",
+            "--input",
             "@-",
         ])
         .stdin(std::process::Stdio::piped())
@@ -606,7 +606,7 @@ fn generated_schemas_and_offline_plans_accept_import_and_atomic_resume() {
                 "--idempotency-key",
                 "create-key",
                 "--body",
-                r#"{"agent_id":"a","payload":{"content":[{"type":"text","text":"Now"}]},"message_history":[{"kind":"request","parts":[{"part_kind":"user-prompt","content":"Before"}]}]}"#,
+                r#"{"agent_id":"a","input":{"content":[{"type":"text","text":"Now"}]},"message_history":[{"kind":"request","parts":[{"part_kind":"user-prompt","content":"Before"}]}]}"#,
             ],
             "/api/v1/threads",
         ),
@@ -651,7 +651,7 @@ fn generated_dispatch_preserves_import_objects_and_resume_input_on_the_wire() {
                 "--idempotency-key",
                 "create-key",
                 "--body",
-                r#"{"agent_id":"a","payload":{"content":[{"type":"text","text":"Now"}]},"message_history":[{"kind":"request","parts":[{"part_kind":"user-prompt","content":"Before"}],"metadata":{"origin":"external"}}]}"#,
+                r#"{"agent_id":"a","input":{"content":[{"type":"text","text":"Now"}]},"message_history":[{"kind":"request","parts":[{"part_kind":"user-prompt","content":"Before"}],"metadata":{"origin":"external"}}]}"#,
             ],
             "/api/v1/threads",
             "message_history",
@@ -893,7 +893,7 @@ fn authored_gateway_unknown_outcome_preserves_explicit_key_status_and_safe_cause
         "agents",
         "start",
         "agent",
-        "--payload",
+        "--input",
         r#"{"content":[{"type":"text","text":"hello"}]}"#,
         "--idempotency-key",
         "persisted-cli-key",
@@ -914,6 +914,82 @@ fn authored_gateway_unknown_outcome_preserves_explicit_key_status_and_safe_cause
             .to_ascii_lowercase()
             .contains("idempotency-key: persisted-cli-key")
     );
+}
+
+#[test]
+fn inbox_wait_returns_the_blocked_entry_after_one_read() {
+    let mut entry = serde_json::to_value(a13n::models::EntryView::default()).unwrap();
+    entry["id"] = serde_json::json!("e");
+    entry["thread_id"] = serde_json::json!("t");
+    entry["status"] = serde_json::json!("pending");
+    entry["blocked_by_run_id"] = serde_json::json!("blocking");
+    entry["input"] = serde_json::json!({"content":[{"type":"text","text":"follow up"}]});
+    let (base, origin) = serve(vec![(
+        200,
+        vec![("Content-Type", "application/json")],
+        entry.to_string().into_bytes(),
+    )]);
+    let output = binary(&[
+        "--base-url",
+        &base,
+        "--timeout",
+        "2",
+        "threads",
+        "inbox",
+        "wait",
+        "e",
+        "--thread",
+        "t",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["blocked_by_run_id"], "blocking");
+    assert_eq!(result["status"], "pending");
+    let requests = origin.join().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert!(requests[0].starts_with("GET /api/v1/threads/t/inbox/e?view=detailed "));
+}
+
+#[test]
+fn incompatible_steer_exposes_the_service_reason_in_json_and_text() {
+    for format in ["json", "human"] {
+        let (base, origin) = serve(vec![(409, vec![("Content-Type", "application/json")],
+            br#"{"error":{"code":"conflict","message":"Incompatible with active Run","details":{"kind":"run","id":"r","reason":"steer_incompatible"},"request_id":"req_steer"}}"#.to_vec())]);
+        let output = binary(&[
+            "--base-url",
+            &base,
+            "--error-format",
+            format,
+            "agents",
+            "send",
+            "a",
+            "--thread",
+            "t",
+            "--text",
+            "hello",
+            "--idempotency-key",
+            "key",
+        ]);
+        assert_eq!(output.status.code(), Some(4));
+        assert!(output.stdout.is_empty());
+        if format == "json" {
+            let diagnostic: serde_json::Value = serde_json::from_slice(&output.stderr).unwrap();
+            assert_eq!(diagnostic["error"]["status"], 409);
+            assert_eq!(diagnostic["error"]["reason"], "steer_incompatible");
+            assert_eq!(diagnostic["error"]["request_id"], "req_steer");
+        } else {
+            assert!(
+                String::from_utf8(output.stderr)
+                    .unwrap()
+                    .contains("steer_incompatible")
+            );
+        }
+        assert_eq!(origin.join().unwrap().len(), 1);
+    }
 }
 
 #[test]
@@ -942,7 +1018,7 @@ fn authored_payload_and_options_preserve_native_configuration_on_the_wire() {
         for action in ["start", "send", "generated"] {
             let (base, origin) = serve(vec![(409, vec![("Content-Type", "application/json")], br#"{"error":{"code":"conflict","message":"capture","details":{"reason":"run_configuration_immutable"},"request_id":null}}"#.to_vec())]);
             let output = if action == "generated" {
-                let body = serde_json::json!({"agent_id":"a","payload":payload,"options":options})
+                let body = serde_json::json!({"agent_id":"a","input":payload,"options":options})
                     .to_string();
                 binary(&[
                     "--base-url",
@@ -963,7 +1039,7 @@ fn authored_payload_and_options_preserve_native_configuration_on_the_wire() {
                     "agents",
                     action,
                     "a",
-                    "--payload",
+                    "--input",
                     &raw_payload,
                     "--options",
                     &raw_options,
@@ -980,7 +1056,7 @@ fn authored_payload_and_options_preserve_native_configuration_on_the_wire() {
             assert_eq!(requests.len(), 1); // Service conflict is never silently retried.
             let sent: serde_json::Value =
                 serde_json::from_str(requests[0].split_once("\r\n\r\n").unwrap().1).unwrap();
-            assert_eq!(sent["payload"], payload);
+            assert_eq!(sent["input"], payload);
             assert_eq!(sent["options"], options);
         }
     }
@@ -991,7 +1067,7 @@ fn authored_payload_and_options_preserve_native_configuration_on_the_wire() {
         "a",
         "--text",
         "",
-        "--payload",
+        "--input",
         "{\"content\":[]}",
         "--idempotency-key",
         "k",
@@ -1002,7 +1078,7 @@ fn authored_payload_and_options_preserve_native_configuration_on_the_wire() {
 #[test]
 fn authored_json_stdin_and_empty_text_keep_existing_input_ownership() {
     for (flag, value) in [
-        ("--payload", r#"{"content":[]}"#),
+        ("--input", r#"{"content":[{"type":"text","text":"stdin"}]}"#),
         (
             "--options",
             r#"{"configuration":{"extensions":{"example":{"enabled":false}}}}"#,
@@ -1045,15 +1121,15 @@ fn authored_json_stdin_and_empty_text_keep_existing_input_ownership() {
         let sent: serde_json::Value =
             serde_json::from_str(requests[0].split_once("\r\n\r\n").unwrap().1).unwrap();
         assert_eq!(
-            sent[if flag == "--payload" {
-                "payload"
+            sent[if flag == "--input" {
+                "input"
             } else {
                 "options"
             }],
             serde_json::from_str::<serde_json::Value>(value).unwrap()
         );
         if flag == "--options" {
-            assert_eq!(sent["payload"]["content"][0]["text"], "");
+            assert_eq!(sent["input"]["content"][0]["text"], "");
         }
     }
     let output = binary(&[
@@ -1285,12 +1361,12 @@ fn ordinal_items_flags_dispatch_json_not_binary_and_preserve_windows() {
 }
 
 #[test]
-fn events_jsonl_preserves_optional_null_and_populated_item_metadata() {
+fn events_jsonl_preserves_nullable_item_patches() {
     use serde_json::json;
     for item in [
-        json!({"id":"i","kind":"observation","state":"failed"}),
-        json!({"id":"i","kind":"observation","state":"failed","ordinal":null,"response_group":null,"failure":null,"memory_sources":null}),
-        json!({"id":"i","kind":"observation","state":"failed","ordinal":42,"response_group":"child","failure":{"custom":[false,null,[]]},"memory_sources":[{"kind":"record","memory":"notes","status":"recalled","records":[{"id":"r","sha256":"digest"}],"sources_truncated":false}]}),
+        serde_json::Value::Null,
+        json!({"changes":[{"op":"update","id":"i","fields":{"ended_at":null,"state":"waiting"}}]}),
+        json!({"changes":[{"op":"update","id":"i","set":{"memory_sources":[{"kind":"record","memory":"notes","status":"recalled"}]}}]}),
     ] {
         let event = json!({"type":"CUSTOM","subagentRunId":"child","value":{"unknown":null}});
         let body = format!(
@@ -1325,11 +1401,11 @@ fn session_events_emit_typed_jsonl_and_raw_stream_keeps_exact_bytes_without_curs
         ("thread", serde_json::to_value(thread).unwrap()),
         (
             "items",
-            json!({"thread_id":"t","run_id":"r","first":6,"items":[],"continuation":null,"complete":true}),
+            json!({"thread_id":"t","run_id":"r","first":6,"items":[],"complete":true}),
         ),
         (
             "delta",
-            json!({"thread_id":"t","run_id":"r","attempt":1,"sequence":2,"event":{"future":[false,0,null]},"item":null}),
+            json!({"thread_id":"t","run_id":"r","attempt":1,"sequence":2,"event":{"future":[false,0,null]},"item":{"changes":[{"op":"update","id":"i","fields":{"state":"waiting"}}]}}),
         ),
         ("gap", json!({"thread_id":"t","run_id":"r"})),
     ];

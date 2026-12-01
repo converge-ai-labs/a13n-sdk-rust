@@ -46,6 +46,9 @@ pub struct NewThread {
     )]
     pub execution: Option<Option<Box<models::ExecutionOverride>>>,
 
+    #[serde(rename = "input")]
+    pub input: Box<models::MessagePayload>,
+
     #[serde(rename = "kind", skip_serializing_if = "Option::is_none")]
     pub kind: Option<Kind>,
 
@@ -61,9 +64,6 @@ pub struct NewThread {
 
     #[serde(rename = "options", skip_serializing_if = "Option::is_none")]
     pub options: Option<Box<models::RunOptions>>,
-
-    #[serde(rename = "payload")]
-    pub payload: Box<models::MessagePayload>,
 
     #[serde(
         rename = "session",
@@ -83,7 +83,7 @@ pub struct NewThread {
 }
 
 impl NewThread {
-    pub fn new(agent_id: String, payload: models::MessagePayload) -> NewThread {
+    pub fn new(agent_id: String, input: models::MessagePayload) -> NewThread {
         NewThread {
             agent_id,
             agent_revision_id: None,
@@ -91,12 +91,12 @@ impl NewThread {
             delivery: None,
             environments: None,
             execution: None,
+            input: Box::new(input),
             kind: None,
             mcp_headers: None,
             memories: None,
             message_history: None,
             options: None,
-            payload: Box::new(payload),
             session: None,
             session_id: None,
         }

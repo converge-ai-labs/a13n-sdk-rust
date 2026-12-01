@@ -6,6 +6,7 @@ mod conversation;
 mod error;
 mod events;
 mod generated;
+mod item_patch;
 mod models_ext;
 mod preview;
 #[cfg(feature = "realtime")]
@@ -22,12 +23,16 @@ pub use conversation::{
     StreamMode, SubmitMode, ToolHandler, ToolLoopConfig,
 };
 pub use error::{ProtocolError, ProtocolKind, TransportError, TransportKind, TransportStage};
-pub use events::{AgUiEvent, TextCitationsEvent, TextMessage};
+pub use events::{
+    AgUiEvent, Citation, CitationAnchor, CitationAnchorKind, CitationSource, TextCitationsEvent,
+    TextMessage,
+};
 pub use generated::models::RunOptions;
 pub use generated::models::{
     Agent, Asset, Delivery, EntryStatus, RunStatus, RunView as Run, ThreadDetail as Thread,
 };
 pub use generated::public_api::*;
+pub use item_patch::apply_item_patch;
 pub use models_ext::Patch;
 pub use preview::{PreviewInterruptedError, PreviewInterruptedKind};
 #[cfg(feature = "realtime")]
@@ -68,7 +73,7 @@ pub mod raw {
     ) -> Result<crate::streaming::ThreadStream, crate::Error> {
         crate::streaming::ThreadStream::open_owned(client.clone(), id.into(), options).await
     }
-    pub use crate::workflow::text_payload;
+    pub use crate::workflow::text_input;
     /// Preserve dispatch evidence for a wire-level mutation without retrying it.
     pub async fn mutation<T>(
         client: &crate::Client,

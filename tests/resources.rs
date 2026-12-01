@@ -157,7 +157,7 @@ async fn structured_failures_bounds_no_retry_and_redirect_policy() {
         a13n::raw::resources(&client)
             .threads()
             .create(
-                &models::NewThread::new("a".into(), a13n::raw::text_payload("hi")),
+                &models::NewThread::new("a".into(), a13n::raw::text_input("hi")),
                 ThreadsCreateOptions {
                     idempotency_key: "same".into(),
                     ..Default::default()
@@ -418,7 +418,7 @@ async fn low_level_thread_create_preserves_imported_native_message_order_without
     let receipt = sample("Submitted");
     let mut server = server(move |_| Reply::json(201, receipt.clone())).await;
     let client = client(&server);
-    let mut body = models::NewThread::new("agent".into(), a13n::raw::text_payload("Continue"));
+    let mut body = models::NewThread::new("agent".into(), a13n::raw::text_input("Continue"));
     body.message_history = Some(serde_json::from_value(history.clone()).unwrap());
     let response = a13n::raw::resources(&client)
         .threads()
@@ -463,7 +463,7 @@ async fn submitted_uses_canonical_scope_and_queued_entry_has_no_run() {
     })
     .await;
     let client = client(&server);
-    let body = models::NewThread::new("agent".into(), a13n::raw::text_payload("hi"));
+    let body = models::NewThread::new("agent".into(), a13n::raw::text_input("hi"));
     let raw = a13n::raw::resources(&client)
         .threads()
         .create(

@@ -9,13 +9,6 @@ use a13n::{
 use common::*;
 use serde_json::{Value, json};
 
-fn continuation() -> Value {
-    json!({"run_id":"r","position":{"attempt":1,"sequence":9},"next_ordinal":10,
-        "full_content":false,"response_groups":{"child":"g"},
-        "arguments":{"at":"2026-10-06T00:00:00Z","event":{"custom":[false,null,{"empty":[]}]},"key":"call","sequence":8,"size":0,"stream":null},
-        "fragments":{"gap":false,"max_bytes":0,"max_pending":0,"pending":{"custom":{"count":2,"parts":["{","}"],"size":2}}},
-        "observer":{"run_id":null,"thread_id":"t","state":{"request_index":0,"threads":{"child":"ct"},"parts":{"p":{"kind":"tool_call","part_id":"p","emitted_content":false,"tool_name":null}},"children":{"child":{"children":{"grandchild":{"parts":{},"threads":{},"request_index":1}}}}}}})
-}
 fn window(complete: bool, ordinals: &[i32]) -> Value {
     let mut value = sample("RunItems");
     value["run"]["id"] = json!("r");
@@ -36,7 +29,7 @@ fn window(complete: bool, ordinals: &[i32]) -> Value {
     value
 }
 #[test]
-fn recursive_display_state_and_required_window_fields_roundtrip() {
+fn required_window_fields_roundtrip() {
     for value in [
         window(false, &[6, 7, 8, 9]),
         window(true, &[8, 9]),
@@ -56,9 +49,6 @@ fn recursive_display_state_and_required_window_fields_roundtrip() {
     let mut item = sample("Item");
     item.as_object_mut().unwrap().remove("ordinal");
     assert!(serde_json::from_value::<models::Item>(item).is_err());
-    let state = continuation();
-    let parsed: models::DisplayContinuation = serde_json::from_value(state.clone()).unwrap();
-    assert_eq!(serde_json::to_value(parsed).unwrap(), state);
     let serialized = serde_json::to_value(
         serde_json::from_value::<models::RunItems>(window(true, &[])).unwrap(),
     )

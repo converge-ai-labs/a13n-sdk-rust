@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// Delta : One raw AG-UI event, sequenced by the producer and correlated to its display item.
+/// Delta : One sequenced AG-UI event and its ordered display changes.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Delta {
     #[serde(rename = "attempt")]
@@ -21,7 +21,7 @@ pub struct Delta {
     pub event: serde_json::Map<String, serde_json::Value>,
 
     #[serde(rename = "item", deserialize_with = "Option::deserialize")]
-    pub item: Option<Box<models::ItemRef>>,
+    pub item: Option<Box<models::ItemPatch>>,
 
     #[serde(rename = "run_id")]
     pub run_id: String,
@@ -34,11 +34,11 @@ pub struct Delta {
 }
 
 impl Delta {
-    /// One raw AG-UI event, sequenced by the producer and correlated to its display item.
+    /// One sequenced AG-UI event and its ordered display changes.
     pub fn new(
         attempt: i32,
         event: serde_json::Map<String, serde_json::Value>,
-        item: Option<models::ItemRef>,
+        item: Option<models::ItemPatch>,
         run_id: String,
         sequence: i32,
         thread_id: String,

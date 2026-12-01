@@ -8,6 +8,7 @@ pub enum PreviewInterruptedKind {
     Gap,
     Reset,
     Fragment,
+    CompactedText,
     MissingStart,
     MissingTerminalBoundary,
     AmbiguousIdentity,
@@ -137,10 +138,16 @@ impl Preview {
                 if !visible {
                     return Ok(None);
                 }
-                let Some(text) = event.get("delta").and_then(Value::as_str) else {
-                    return Err(self.interrupt(PreviewInterruptedKind::InvalidProtocol));
-                };
-                Ok(Some(text.to_owned()))
+                match event.get("delta") {
+                    Some(Value::String(text)) if !text.is_empty() => Ok(Some(text.clone())),
+                    None | Some(Value::String(_)) if data.item.is_some() => {
+                        // Service may replace a large raw suffix with an empty string.
+                        // Consumers needing display recovery can follow the typed patches.
+                        Err(self.interrupt(PreviewInterruptedKind::CompactedText))
+                    }
+                    Some(Value::String(_)) => Ok(None),
+                    _ => Err(self.interrupt(PreviewInterruptedKind::InvalidProtocol)),
+                }
             }
             Some("TEXT_MESSAGE_END") => {
                 if self.active.remove(id).is_none() && !hidden {

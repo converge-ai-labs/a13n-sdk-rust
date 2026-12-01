@@ -211,7 +211,7 @@ async fn asset_upload_keys_only_the_upload_and_registers_its_returned_id() {
             }
             let mut upload = sample("Upload");
             upload["upload_id"] = json!("upload_id");
-            Reply::json(201, upload)
+            Reply::json(200, upload)
         } else {
             Reply::json(201, sample("Asset"))
         }

@@ -16,17 +16,44 @@ pub struct Deployment {
     #[serde(rename = "account_id")]
     pub account_id: String,
 
+    #[serde(rename = "attempts")]
+    pub attempts: i32,
+
+    #[serde(rename = "cancel_requested")]
+    pub cancel_requested: bool,
+
     #[serde(rename = "cleanup")]
     pub cleanup: std::collections::HashMap<String, models::DeploymentCleanupStatus>,
+
+    #[serde(rename = "created_at")]
+    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+
+    #[serde(rename = "due_at")]
+    pub due_at: chrono::DateTime<chrono::FixedOffset>,
 
     #[serde(rename = "endpoint", deserialize_with = "Option::deserialize")]
     pub endpoint: Option<String>,
 
+    #[serde(rename = "envd_update_available")]
+    pub envd_update_available: bool,
+
+    #[serde(rename = "envd_version", deserialize_with = "Option::deserialize")]
+    pub envd_version: Option<String>,
+
     #[serde(rename = "error", deserialize_with = "Option::deserialize")]
     pub error: Option<String>,
 
+    #[serde(rename = "gateway_revision")]
+    pub gateway_revision: i32,
+
     #[serde(rename = "id")]
     pub id: String,
+
+    #[serde(rename = "in_flight")]
+    pub in_flight: bool,
+
+    #[serde(rename = "max_attempts")]
+    pub max_attempts: i32,
 
     #[serde(rename = "name")]
     pub name: String,
@@ -46,43 +73,89 @@ pub struct Deployment {
     #[serde(rename = "status")]
     pub status: Status,
 
+    #[serde(
+        rename = "target_envd_version",
+        deserialize_with = "Option::deserialize"
+    )]
+    pub target_envd_version: Option<String>,
+
+    #[serde(rename = "target_gateway_revision")]
+    pub target_gateway_revision: i32,
+
+    #[serde(rename = "updated_at")]
+    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
+
+    #[serde(rename = "upgrade_target", deserialize_with = "Option::deserialize")]
+    pub upgrade_target: Option<UpgradeTarget>,
+
     #[serde(rename = "version")]
     pub version: i32,
 
     #[serde(rename = "worker_name")]
     pub worker_name: String,
+
+    #[serde(rename = "worker_update_available")]
+    pub worker_update_available: bool,
 }
 
 impl Deployment {
     pub fn new(
         account_id: String,
+        attempts: i32,
+        cancel_requested: bool,
         cleanup: std::collections::HashMap<String, models::DeploymentCleanupStatus>,
+        created_at: chrono::DateTime<chrono::FixedOffset>,
+        due_at: chrono::DateTime<chrono::FixedOffset>,
         endpoint: Option<String>,
+        envd_update_available: bool,
+        envd_version: Option<String>,
         error: Option<String>,
+        gateway_revision: i32,
         id: String,
+        in_flight: bool,
+        max_attempts: i32,
         name: String,
         operation: Operation,
         provider_id: Option<String>,
         source_image: String,
         stage: String,
         status: Status,
+        target_envd_version: Option<String>,
+        target_gateway_revision: i32,
+        updated_at: chrono::DateTime<chrono::FixedOffset>,
+        upgrade_target: Option<UpgradeTarget>,
         version: i32,
         worker_name: String,
+        worker_update_available: bool,
     ) -> Deployment {
         Deployment {
             account_id,
+            attempts,
+            cancel_requested,
             cleanup,
+            created_at,
+            due_at,
             endpoint,
+            envd_update_available,
+            envd_version,
             error,
+            gateway_revision,
             id,
+            in_flight,
+            max_attempts,
             name,
             operation,
             provider_id,
             source_image,
             stage,
             status,
+            target_envd_version,
+            target_gateway_revision,
+            updated_at,
+            upgrade_target,
             version,
             worker_name,
+            worker_update_available,
         }
     }
 }
@@ -92,6 +165,8 @@ impl Deployment {
 pub enum Operation {
     Deploy,
 
+    Upgrade,
+
     Retire,
 
     Unknown(String),
@@ -100,6 +175,7 @@ impl Serialize for Operation {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(match self {
             Self::Deploy => "deploy",
+            Self::Upgrade => "upgrade",
             Self::Retire => "retire",
             Self::Unknown(value) => value,
         })
@@ -110,6 +186,7 @@ impl<'de> Deserialize<'de> for Operation {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
             "deploy" => Self::Deploy,
+            "upgrade" => Self::Upgrade,
             "retire" => Self::Retire,
             _ => Self::Unknown(value),
         })
@@ -129,6 +206,8 @@ pub enum Status {
 
     Ready,
 
+    Upgrading,
+
     Retiring,
 
     NeedsAttention,
@@ -142,6 +221,7 @@ impl Serialize for Status {
         serializer.serialize_str(match self {
             Self::Deploying => "deploying",
             Self::Ready => "ready",
+            Self::Upgrading => "upgrading",
             Self::Retiring => "retiring",
             Self::NeedsAttention => "needs_attention",
             Self::Retired => "retired",
@@ -155,6 +235,7 @@ impl<'de> Deserialize<'de> for Status {
         Ok(match value.as_str() {
             "deploying" => Self::Deploying,
             "ready" => Self::Ready,
+            "upgrading" => Self::Upgrading,
             "retiring" => Self::Retiring,
             "needs_attention" => Self::NeedsAttention,
             "retired" => Self::Retired,
@@ -166,5 +247,44 @@ impl<'de> Deserialize<'de> for Status {
 impl Default for Status {
     fn default() -> Status {
         Self::Deploying
+    }
+}
+///
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
+pub enum UpgradeTarget {
+    Worker,
+
+    Envd,
+
+    All,
+
+    Unknown(String),
+}
+impl Serialize for UpgradeTarget {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Worker => "worker",
+            Self::Envd => "envd",
+            Self::All => "all",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for UpgradeTarget {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "worker" => Self::Worker,
+            "envd" => Self::Envd,
+            "all" => Self::All,
+            _ => Self::Unknown(value),
+        })
+    }
+}
+
+impl Default for UpgradeTarget {
+    fn default() -> UpgradeTarget {
+        Self::Worker
     }
 }

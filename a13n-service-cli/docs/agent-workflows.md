@@ -26,17 +26,17 @@ fi
 
 ## Typed payloads and frozen Run configuration
 
-`--text` and `--payload` are mutually exclusive; `--text ''` is still an explicit text part. Both `--payload` (MessagePayload) and `--options` (RunOptions) accept inline JSON, `@file` or `@-`. Only one flag can consume a single stdin document, so use a file for the other. This example uses an existing Agent and changes Service state:
+`--text` and `--input` are mutually exclusive; `--text ''` is still an explicit text part. Both `--input` (MessagePayload) and `--options` (RunOptions) accept inline JSON, `@file` or `@-`. Only one flag can consume a single stdin document, so use a file for the other. This example uses an existing Agent and changes Service state:
 
 ```bash
-cat > payload.json <<'JSON'
+cat > input.json <<'JSON'
 {"content":[{"type":"text","text":"Review these references"},{"type":"url","url":"https://media.example/image.png"},{"type":"url","url":"https://media.example/clip.mp4"}]}
 JSON
 cat > options.json <<'JSON'
 {"configuration":{"allowed_hosts":["media.example"],"extensions":{"example.workflow":{"enabled":false,"limit":0,"tags":[],"nested":{"value":null}}}}}
 JSON
 a13n-service-cli --include-meta agents start "$AGENT_ID" \
-  --payload @payload.json --options @options.json \
+  --input @input.json --options @options.json \
   --idempotency-key 'unique-native-payload-key' --wait > configured.json
 jq '.outcome.data | {id, status, configuration: .options.configuration}' configured.json
 ```
@@ -51,7 +51,7 @@ The ordinary `agents start` helper accepts text or a typed payload, but does not
 
 ```bash
 cat > imported-thread.json <<'JSON'
-{"agent_id":"your-existing-agent-id","message_history":[{"kind":"request","parts":[{"part_kind":"user-prompt","content":"Earlier question"}]},{"kind":"response","parts":[{"part_kind":"text","content":"Earlier answer"}]}],"payload":{"content":[{"type":"text","text":"Continue this conversation"}]}}
+{"agent_id":"your-existing-agent-id","message_history":[{"kind":"request","parts":[{"part_kind":"user-prompt","content":"Earlier question"}]},{"kind":"response","parts":[{"part_kind":"text","content":"Earlier answer"}]}],"input":{"content":[{"type":"text","text":"Continue this conversation"}]}}
 JSON
 a13n-service-cli --include-meta threads create --body @imported-thread.json \
   --idempotency-key 'unique-import-key' > imported.json
@@ -79,11 +79,11 @@ if [ "$ENTRY_STATUS" = consumed ]; then
   a13n-service-cli --include-meta runs wait "$RUN" --timeout 90 > run.json
   jq '.data.status' run.json
 else
-  printf 'Entry ended as %s; inspect entry.json\n' "$ENTRY_STATUS" >&2
+  printf 'Entry returned %s; inspect entry.json\n' "$ENTRY_STATUS" >&2
 fi
 ```
 
-`threads inbox wait` stops at consumed, failed or withdrawn. If the Thread's head is waiting, an ordinary message remains pending until that head is explicitly resumed. A local timeout or Ctrl-C ends observation, not durable Service work. Each invocation has its own timeout; a multi-command script needs its own overall deadline. Never use a Thread's latest Run as a shortcut.
+`threads inbox wait` returns an Entry when it is consumed, failed, withdrawn, or blocked. A blocked Entry stays pending and names its `blocked_by_run_id`. Resolve that Run, then wait for the same Entry again. A local timeout or Ctrl-C ends observation, not durable Service work. Each invocation has its own timeout; a multi-command script needs its own overall deadline. Never use a Thread's latest Run as a shortcut.
 
 ## Continue the exact waiting Run
 

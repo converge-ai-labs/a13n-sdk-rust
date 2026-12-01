@@ -15,7 +15,8 @@ use serde::{Deserialize, Serialize};
 #[serde(untagged)]
 pub enum Body {
     AnyOf0(models::ManagedEnvironmentCreate),
-    AnyOf1(models::ExternalTargetCreate),
+    AnyOf1(models::InlineEnvironmentCreate),
+    AnyOf2(models::ExternalTargetCreate),
 }
 impl Default for Body {
     fn default() -> Self {

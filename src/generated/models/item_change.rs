@@ -13,30 +13,30 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
-pub enum CitationSource {
-    #[serde(rename = "web")]
-    Web(Box<models::WebCitationSource>),
-    #[serde(rename = "document")]
-    Document(Box<models::DocumentCitationSource>),
+pub enum ItemChange {
+    #[serde(rename = "create")]
+    Create(Box<models::ItemCreation>),
+    #[serde(rename = "update")]
+    Update(Box<models::ItemUpdate>),
 }
 
-impl Default for CitationSource {
+impl Default for ItemChange {
     fn default() -> Self {
-        Self::Web(Default::default())
+        Self::Create(Default::default())
     }
 }
 
 // Keep the discriminator in the branch payload. Serde's internally tagged
 // newtype representation otherwise removes it before the required field parses.
-impl<'de> Deserialize<'de> for CitationSource {
+impl<'de> Deserialize<'de> for ItemChange {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = serde_json::Value::deserialize(deserializer)?;
-        match value.get("kind").and_then(serde_json::Value::as_str) {
-            Some("web") => serde_json::from_value(value)
-                .map(Self::Web)
+        match value.get("op").and_then(serde_json::Value::as_str) {
+            Some("create") => serde_json::from_value(value)
+                .map(Self::Create)
                 .map_err(serde::de::Error::custom),
-            Some("document") => serde_json::from_value(value)
-                .map(Self::Document)
+            Some("update") => serde_json::from_value(value)
+                .map(Self::Update)
                 .map_err(serde::de::Error::custom),
             _ => Err(serde::de::Error::custom("Missing or unknown discriminator")),
         }

@@ -174,6 +174,7 @@ impl<'de> Deserialize<'de> for {{classname}} {
     {{#vendorExtensions.x-rust-null-only}}#[serde(default, deserialize_with = "deserialize_optional_null")]{{/vendorExtensions.x-rust-null-only}}
     {{#vendorExtensions.x-rust-non-null}}#[serde(default, deserialize_with = "deserialize_non_null_{{{baseName}}}")]{{/vendorExtensions.x-rust-non-null}}
     {{#vendorExtensions.x-rust-bounded-integer}}#[serde(deserialize_with = "deserialize_bounded_{{{baseName}}}")]{{/vendorExtensions.x-rust-bounded-integer}}
+    {{#vendorExtensions.x-rust-bounded-array}}#[serde(deserialize_with = "deserialize_array_{{{baseName}}}")]{{/vendorExtensions.x-rust-bounded-array}}
     #[serde(rename = "{{{baseName}}}"{{#vendorExtensions.x-rust-patch}}, default, skip_serializing_if = "crate::Patch::is_omit"{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{^required}}{{#isNullable}}, default{{^isByteArray}}, with = "::serde_with::rust::double_option"{{/isByteArray}}{{/isNullable}}{{/required}}{{^required}}, skip_serializing_if = "Option::is_none"{{/required}}{{#required}}{{#isNullable}}, deserialize_with = "Option::deserialize"{{/isNullable}}{{/required}}{{/vendorExtensions.x-rust-patch}})]
     pub {{{name}}}: {{!
     ### Option Start
@@ -374,6 +375,15 @@ fn deserialize_bounded_{{{baseName}}}<'de, D: serde::Deserializer<'de>>(deserial
     Ok(value)
 }
 {{/vendorExtensions.x-rust-bounded-integer}}
+{{#vendorExtensions.x-rust-bounded-array}}
+fn deserialize_array_{{{baseName}}}<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<{{{dataType}}}, D::Error> {
+    let values = <{{{dataType}}}>::deserialize(deserializer)?;
+    if values.len() < {{vendorExtensions.x-rust-min-items}} {
+        return Err(serde::de::Error::custom("array shorter than its required minimum"));
+    }
+    Ok(values)
+}
+{{/vendorExtensions.x-rust-bounded-array}}
 {{/vars}}
 {{/oneOf.isEmpty}}
 {{/anyOf.isEmpty}}

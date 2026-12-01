@@ -58,6 +58,14 @@ pub struct EnvironmentView {
     #[serde(rename = "id")]
     pub id: String,
 
+    #[serde(
+        rename = "idle_policy",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub idle_policy: Option<Option<Box<models::IdlePolicy>>>,
+
     #[serde(rename = "kind")]
     pub kind: Kind,
 
@@ -192,6 +200,7 @@ impl EnvironmentView {
                 None
             },
             id,
+            idle_policy: None,
             kind,
             last_used_at,
             metrics_application: None,

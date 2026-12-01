@@ -308,9 +308,8 @@ def test_session_export_extends_models_without_reintroducing_http_readback_field
         "interactions",
     }
     assert schemas["ThreadState"]["properties"]["thread"] == {"$ref": "#/components/schemas/ThreadView"}
-    assert schemas["RunSnapshot"]["properties"]["continuation"]["anyOf"][0] == {
-        "$ref": "#/components/schemas/DisplayContinuation"
-    }
+    assert set(schemas["RunSnapshot"]["properties"]) == {"thread_id", "run_id", "first", "items", "complete"}
+    assert schemas["Delta"]["properties"]["item"]["anyOf"][0] == {"$ref": "#/components/schemas/ItemPatch"}
     assert (
         json.loads(
             json.dumps(schemas["RunView"]),
@@ -330,13 +329,11 @@ def test_session_model_constraints_keep_omission_null_and_owned_integer_bounds_d
     document = json.loads((ROOT / "contract/openapi.json").read_text())
     stream = json.loads((ROOT / "contract/session-stream.schema.json").read_text())
     schemas = codegen.with_session_models(document, stream)["components"]["schemas"]
-    continuation = schemas["DisplayContinuation"]["properties"]
-    for name in ("full_content", "fragments", "memory_sources", "observer", "response_groups"):
-        assert continuation[name]["x-rust-non-null"] is True
-    assert "x-rust-non-null" not in continuation["arguments"]
-    assert continuation["next_ordinal"]["x-rust-minimum"] == 1
-    assert schemas["StreamPosition"]["properties"]["attempt"]["x-rust-minimum"] == 0
-    assert schemas["StreamPosition"]["properties"]["sequence"]["x-rust-minimum"] == 0
+    assert schemas["ItemPatch"]["properties"]["changes"]["x-rust-min-items"] == 1
+    assert schemas["ItemAppend"]["properties"]["path"]["x-rust-min-items"] == 1
+    assert "item" in schemas["Delta"]["required"]
+    assert "op" in schemas["ItemCreation"]["required"]
+    assert "op" in schemas["ItemUpdate"]["required"]
     for model, field in (("RunSnapshot", "first"), ("Delta", "attempt"), ("Delta", "sequence")):
         assert "x-rust-bounded-integer" not in schemas[model]["properties"][field]
 
@@ -426,8 +423,8 @@ def test_overlay_covers_every_operation_and_rejects_collisions() -> None:
     overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
     codegen.validate_overlay(document, overlay)
     operations = overlay["operations"]
-    assert len(operations) == 430
-    assert sum(not row["excluded"] for row in operations.values()) == 426
+    assert len(operations) == 429
+    assert len(overlay["excluded"]) == 4
     assert sum(row.get("pagination") == "cursor" for row in operations.values()) == 76
     assert sum(row.get("pagination") == "ordinal" for row in operations.values()) == 1
     assert sum(row.get("pagination") == "hybrid" for row in operations.values()) == 1

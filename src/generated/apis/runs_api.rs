@@ -31,6 +31,15 @@ pub enum CallRunAppToolError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`cancel_run`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CancelRunError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`cancel_tool_execution`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -63,6 +72,7 @@ pub enum CreateThreadError {
 #[serde(untagged)]
 pub enum EditEntryError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -72,6 +82,7 @@ pub enum EditEntryError {
 #[serde(untagged)]
 pub enum ForkRunError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -197,15 +208,6 @@ pub enum GetTraceBackendError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GetTraceSpanError {
-    Status400(models::ErrorEnvelope),
-    DefaultResponse(models::ErrorEnvelope),
-    UnknownValue(serde_json::Value),
-}
-
-/// struct for typed errors of method [`interrupt_run`]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum InterruptRunError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
@@ -405,6 +407,7 @@ pub enum RespondToToolExecutionError {
 #[serde(untagged)]
 pub enum ResumeRunError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -441,6 +444,7 @@ pub enum SessionStreamError {
 #[serde(untagged)]
 pub enum SubmitMessageError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -655,6 +659,87 @@ pub async fn call_run_app_tool(
     } else {
         let content = resp.text().await?;
         let entity: Option<CallRunAppToolError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
+pub async fn cancel_run(
+    configuration: &configuration::Configuration,
+    run_id: &str,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::RunView>, Error<CancelRunError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_run_id = run_id;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/runs/{run_id}/cancel",
+        configuration.base_path,
+        run_id = crate::generated::apis::urlencode(p_path_run_id)
+    );
+    let mut req_builder = configuration
+        .client
+        .request(reqwest::Method::POST, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-CSRF-Token", value);
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::RunView`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::RunView`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<CancelRunError> = serde_json::from_str(&content).ok();
         Err(Error::ResponseError(Box::new(ResponseContent {
             status,
             headers,
@@ -2296,87 +2381,6 @@ pub async fn get_trace_span(
     }
 }
 
-pub async fn interrupt_run(
-    configuration: &configuration::Configuration,
-    run_id: &str,
-    x_workspace_id: Option<&str>,
-) -> Result<Response<models::RunView>, Error<InterruptRunError>> {
-    // add a prefix to parameters to efficiently prevent name collisions
-    let p_path_run_id = run_id;
-    let p_header_x_workspace_id = x_workspace_id;
-
-    let uri_str = format!(
-        "{}/api/v1/runs/{run_id}/interrupt",
-        configuration.base_path,
-        run_id = crate::generated::apis::urlencode(p_path_run_id)
-    );
-    let mut req_builder = configuration
-        .client
-        .request(reqwest::Method::POST, &uri_str);
-
-    if let Some(ref user_agent) = configuration.user_agent {
-        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
-    }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
-    }
-    if let Some(ref token) = configuration.bearer_access_token {
-        req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
-    };
-
-    let req = req_builder.build()?;
-    let resp = configuration.client.execute(req).await?;
-
-    let status = resp.status();
-    let headers = resp.headers().clone();
-    let content_type = resp
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("application/octet-stream");
-    let content_type = super::ContentType::from(content_type);
-
-    if !status.is_client_error() && !status.is_server_error() {
-        let content = resp.text().await?;
-        match content_type {
-            ContentType::Json => serde_json::from_str(&content)
-                .map(|data| Response {
-                    data,
-                    status,
-                    headers,
-                })
-                .map_err(Error::from),
-            ContentType::Text => {
-                return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::RunView`",
-                )));
-            }
-            ContentType::Unsupported(unknown_type) => {
-                return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::RunView`"
-                ))));
-            }
-        }
-    } else {
-        let content = resp.text().await?;
-        let entity: Option<InterruptRunError> = serde_json::from_str(&content).ok();
-        Err(Error::ResponseError(Box::new(ResponseContent {
-            status,
-            headers,
-            content,
-            entity,
-        })))
-    }
-}
-
 /// The attempt's spans, including its inline child runs.
 pub async fn list_attempt_spans(
     configuration: &configuration::Configuration,
@@ -3086,6 +3090,9 @@ pub async fn list_session_threads(
 
 pub async fn list_sessions(
     configuration: &configuration::Configuration,
+    view: Option<&str>,
+    title: Option<&str>,
+    event_target: Option<bool>,
     text_query: Option<&str>,
     q: Option<&str>,
     application: Option<&str>,
@@ -3101,8 +3108,11 @@ pub async fn list_sessions(
     limit: Option<i32>,
     cursor: Option<&str>,
     x_workspace_id: Option<&str>,
-) -> Result<Response<models::SessionPage>, Error<ListSessionsError>> {
+) -> Result<Response<models::ResponseListSessions>, Error<ListSessionsError>> {
     // add a prefix to parameters to efficiently prevent name collisions
+    let p_query_view = view;
+    let p_query_title = title;
+    let p_query_event_target = event_target;
     let p_query_text_query = text_query;
     let p_query_q = q;
     let p_query_application = application;
@@ -3122,6 +3132,15 @@ pub async fn list_sessions(
     let uri_str = format!("{}/api/v1/sessions", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
+    if let Some(ref param_value) = p_query_view {
+        req_builder = req_builder.query(&[("view", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_title {
+        req_builder = req_builder.query(&[("title", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_event_target {
+        req_builder = req_builder.query(&[("event_target", &param_value.to_string())]);
+    }
     if let Some(ref param_value) = p_query_text_query {
         req_builder = req_builder.query(&[("text_query", &param_value.to_string())]);
     }
@@ -3246,12 +3265,12 @@ pub async fn list_sessions(
                 .map_err(Error::from),
             ContentType::Text => {
                 return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::SessionPage`",
+                    "Received `text/plain` content type response that cannot be converted to `models::ResponseListSessions`",
                 )));
             }
             ContentType::Unsupported(unknown_type) => {
                 return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::SessionPage`"
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ResponseListSessions`"
                 ))));
             }
         }
@@ -3366,6 +3385,9 @@ pub async fn list_thread_runs(
 
 pub async fn list_threads(
     configuration: &configuration::Configuration,
+    view: Option<&str>,
+    q: Option<&str>,
+    event_target: Option<bool>,
     session_id: Option<&str>,
     occurrence_id: Option<&str>,
     origin: Option<Vec<String>>,
@@ -3375,8 +3397,11 @@ pub async fn list_threads(
     limit: Option<i32>,
     cursor: Option<&str>,
     x_workspace_id: Option<&str>,
-) -> Result<Response<models::ThreadPage>, Error<ListThreadsError>> {
+) -> Result<Response<models::ResponseListThreads>, Error<ListThreadsError>> {
     // add a prefix to parameters to efficiently prevent name collisions
+    let p_query_view = view;
+    let p_query_q = q;
+    let p_query_event_target = event_target;
     let p_query_session_id = session_id;
     let p_query_occurrence_id = occurrence_id;
     let p_query_origin = origin;
@@ -3390,6 +3415,15 @@ pub async fn list_threads(
     let uri_str = format!("{}/api/v1/threads", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
+    if let Some(ref param_value) = p_query_view {
+        req_builder = req_builder.query(&[("view", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_q {
+        req_builder = req_builder.query(&[("q", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_event_target {
+        req_builder = req_builder.query(&[("event_target", &param_value.to_string())]);
+    }
     if let Some(ref param_value) = p_query_session_id {
         req_builder = req_builder.query(&[("session_id", &param_value.to_string())]);
     }
@@ -3480,12 +3514,12 @@ pub async fn list_threads(
                 .map_err(Error::from),
             ContentType::Text => {
                 return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::ThreadPage`",
+                    "Received `text/plain` content type response that cannot be converted to `models::ResponseListThreads`",
                 )));
             }
             ContentType::Unsupported(unknown_type) => {
                 return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::ThreadPage`"
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ResponseListThreads`"
                 ))));
             }
         }

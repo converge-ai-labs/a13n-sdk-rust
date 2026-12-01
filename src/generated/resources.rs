@@ -631,8 +631,8 @@ impl std::fmt::Display for InboxKind {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum EntrySection {
-    #[serde(rename = "payload")]
-    Payload,
+    #[serde(rename = "input")]
+    Input,
     #[serde(rename = "options")]
     Options,
     #[serde(rename = "failure")]
@@ -641,7 +641,7 @@ pub enum EntrySection {
 impl EntrySection {
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Payload => "payload",
+            Self::Input => "input",
             Self::Options => "options",
             Self::Failure => "failure",
         }
@@ -3717,6 +3717,14 @@ pub struct CloudflareDeploymentGetOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
+/// Query and header options for [`CloudflareDeploymentResource::cancel_upgrade`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct CloudflareDeploymentCancelUpgradeOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
 /// Query and header options for [`CloudflareDeploymentResource::retire`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct CloudflareDeploymentRetireOptions {
@@ -3728,6 +3736,14 @@ pub struct CloudflareDeploymentRetireOptions {
 /// Query and header options for [`CloudflareDeploymentResource::retry`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct CloudflareDeploymentRetryOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`CloudflareDeploymentResource::upgrade`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct CloudflareDeploymentUpgradeOptions {
     /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
     pub if_match: String,
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
@@ -3755,6 +3771,35 @@ impl<'a> CloudflareDeploymentResource<'a> {
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
         let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Cancel Cloudflare Deployment Upgrade.
+    ///
+    /// `POST /api/v1/cloudflare-deployments/{deployment_id}/cancel-upgrade`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn cancel_upgrade(
+        &self,
+        options: CloudflareDeploymentCancelUpgradeOptions,
+    ) -> Result<Response<models::Deployment>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/cloudflare-deployments/{deployment_id}/cancel-upgrade",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
     }
     /// Retire Cloudflare Deployment.
@@ -3808,6 +3853,39 @@ impl<'a> CloudflareDeploymentResource<'a> {
         let mut request = self.0.client.request(
             reqwest::Method::POST,
             "/api/v1/cloudflare-deployments/{deployment_id}/retry",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[202]).await?;
+        Ok(response)
+    }
+    /// Upgrade Cloudflare Deployment.
+    ///
+    /// `POST /api/v1/cloudflare-deployments/{deployment_id}/upgrade`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn upgrade(
+        &self,
+        body: &models::DeploymentUpgrade,
+        options: CloudflareDeploymentUpgradeOptions,
+    ) -> Result<Response<models::Deployment>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/cloudflare-deployments/{deployment_id}/upgrade",
             &self.0.ids,
         )?;
         request = self
@@ -6908,6 +6986,14 @@ pub struct EnvironmentRetryCreationOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
+/// Query and header options for [`EnvironmentResource::start`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct EnvironmentStartOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
 /// Query and header options for [`EnvironmentResource::stop`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct EnvironmentStopOptions {
@@ -7084,6 +7170,35 @@ impl<'a> EnvironmentResource<'a> {
         let mut request = self.0.client.request(
             reqwest::Method::POST,
             "/api/v1/environments/{environment_id}/retry-creation",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[202]).await?;
+        Ok(response)
+    }
+    /// Start Environment.
+    ///
+    /// `POST /api/v1/environments/{environment_id}/start`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn start(
+        &self,
+        options: EnvironmentStartOptions,
+    ) -> Result<Response<models::EnvironmentView>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/environments/{environment_id}/start",
             &self.0.ids,
         )?;
         request = self
@@ -12870,17 +12985,17 @@ pub struct RunUpdateOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
+/// Query and header options for [`RunResource::cancel`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct RunCancelOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
 /// Query and header options for [`RunResource::fork`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct RunForkOptions {
     /// Header parameter `Idempotency-Key`. Caller-owned request key; uncertain mutations are not automatically replayed. Required; an empty string is rejected locally.
     pub idempotency_key: String,
-    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
-    pub x_workspace_id: Option<String>,
-}
-/// Query and header options for [`RunResource::interrupt`]. Required values must be supplied before calling the method.
-#[derive(Clone, Debug, Default)]
-pub struct RunInterruptOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
@@ -12997,6 +13112,29 @@ impl<'a> RunResource<'a> {
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
+    /// Cancel Run.
+    ///
+    /// `POST /api/v1/runs/{run_id}/cancel`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn cancel(
+        &self,
+        options: RunCancelOptions,
+    ) -> Result<Response<models::RunView>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/runs/{run_id}/cancel",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
     /// Fork Run.
     ///
     /// `POST /api/v1/runs/{run_id}/fork`.
@@ -13026,29 +13164,6 @@ impl<'a> RunResource<'a> {
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
-        Ok(response)
-    }
-    /// Interrupt Run.
-    ///
-    /// `POST /api/v1/runs/{run_id}/interrupt`.
-    ///
-    /// Preserves the actual HTTP status and headers, including ETag and request ID.
-    ///
-    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
-    pub async fn interrupt(
-        &self,
-        options: RunInterruptOptions,
-    ) -> Result<Response<models::RunView>, Error> {
-        let mut request = self.0.client.request(
-            reqwest::Method::POST,
-            "/api/v1/runs/{run_id}/interrupt",
-            &self.0.ids,
-        )?;
-        request = self
-            .0
-            .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
-        let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
     /// Resume Run.
@@ -14515,6 +14630,12 @@ pub struct SessionsResource<'a>(pub(crate) Binding<'a>);
 /// Query and header options for [`SessionsResource::list`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct SessionsListOptions {
+    /// Query parameter `view`. `None` omits this parameter.
+    pub view: Option<String>,
+    /// Query parameter `title`. Literal title substring `None` omits this parameter.
+    pub title: Option<String>,
+    /// Query parameter `event_target`. Only Sessions eligible for new-thread connector events `None` omits this parameter.
+    pub event_target: Option<bool>,
     /// Query parameter `text_query`. All search terms must match one run's retained user/assistant text `None` omits this parameter.
     pub text_query: Option<String>,
     /// Query parameter `q`. Session/thread ID, title, origin, label value or retained conversation text `None` omits this parameter.
@@ -14552,14 +14673,17 @@ pub struct SessionsPages<'a> {
     options: SessionsListOptions,
 }
 impl PageSource for SessionsPages<'_> {
-    type Page = models::SessionPage;
+    type Page = models::ResponseListSessions;
     async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
         let mut options = self.options.clone();
         options.cursor = cursor;
         self.resource.list(options).await
     }
     fn cursor(page: &Self::Page) -> Option<String> {
-        page.next_cursor.clone()
+        match page {
+            models::ResponseListSessions::AnyOf0(page) => page.next_cursor.clone(),
+            models::ResponseListSessions::AnyOf1(page) => page.next_cursor.clone(),
+        }
     }
 }
 /// Query and header options for [`SessionsResource::create`]. Required values must be supplied before calling the method.
@@ -14583,7 +14707,7 @@ impl<'a> SessionsResource<'a> {
     pub async fn list(
         &self,
         options: SessionsListOptions,
-    ) -> Result<Response<models::SessionPage>, Error> {
+    ) -> Result<Response<models::ResponseListSessions>, Error> {
         let mut request =
             self.0
                 .client
@@ -14592,6 +14716,15 @@ impl<'a> SessionsResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
+        if let Some(value) = &options.view {
+            request = query(request, "view", value)?;
+        }
+        if let Some(value) = &options.title {
+            request = query(request, "title", value)?;
+        }
+        if let Some(value) = &options.event_target {
+            request = query(request, "event_target", value)?;
+        }
         if let Some(value) = &options.text_query {
             request = query(request, "text_query", value)?;
         }
@@ -15909,6 +16042,12 @@ pub struct ThreadsResource<'a>(pub(crate) Binding<'a>);
 /// Query and header options for [`ThreadsResource::list`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct ThreadsListOptions {
+    /// Query parameter `view`. Use compact for discovery; detailed preserves the original response. `None` omits this parameter.
+    pub view: Option<String>,
+    /// Query parameter `q`. Exact Thread ID, or an ID prefix within session_id `None` omits this parameter.
+    pub q: Option<String>,
+    /// Query parameter `event_target`. `None` omits this parameter.
+    pub event_target: Option<bool>,
     /// Query parameter `session_id`. `None` omits this parameter.
     pub session_id: Option<String>,
     /// Query parameter `occurrence_id`. `None` omits this parameter.
@@ -15934,14 +16073,17 @@ pub struct ThreadsPages<'a> {
     options: ThreadsListOptions,
 }
 impl PageSource for ThreadsPages<'_> {
-    type Page = models::ThreadPage;
+    type Page = models::ResponseListThreads;
     async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
         let mut options = self.options.clone();
         options.cursor = cursor;
         self.resource.list(options).await
     }
     fn cursor(page: &Self::Page) -> Option<String> {
-        page.next_cursor.clone()
+        match page {
+            models::ResponseListThreads::AnyOf0(page) => page.next_cursor.clone(),
+            models::ResponseListThreads::AnyOf1(page) => page.next_cursor.clone(),
+        }
     }
 }
 /// Query and header options for [`ThreadsResource::create`]. Required values must be supplied before calling the method.
@@ -15967,7 +16109,7 @@ impl<'a> ThreadsResource<'a> {
     pub async fn list(
         &self,
         options: ThreadsListOptions,
-    ) -> Result<Response<models::ThreadPage>, Error> {
+    ) -> Result<Response<models::ResponseListThreads>, Error> {
         let mut request =
             self.0
                 .client
@@ -15976,6 +16118,15 @@ impl<'a> ThreadsResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
+        if let Some(value) = &options.view {
+            request = query(request, "view", value)?;
+        }
+        if let Some(value) = &options.q {
+            request = query(request, "q", value)?;
+        }
+        if let Some(value) = &options.event_target {
+            request = query(request, "event_target", value)?;
+        }
         if let Some(value) = &options.session_id {
             request = query(request, "session_id", value)?;
         }
@@ -18223,7 +18374,7 @@ impl<'a> UploadsResource<'a> {
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.multipart(file.form()?);
-        let response = self.0.client.json(request, &[200, 201]).await?;
+        let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
 }
@@ -21097,6 +21248,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "POST",
+        "/api/v1/cloudflare-deployments/{deployment_id}/cancel-upgrade",
+        "CloudflareDeploymentResource",
+        "cancel_upgrade",
+    ),
+    (
+        "POST",
         "/api/v1/cloudflare-deployments/{deployment_id}/retire",
         "CloudflareDeploymentResource",
         "retire",
@@ -21106,6 +21263,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/cloudflare-deployments/{deployment_id}/retry",
         "CloudflareDeploymentResource",
         "retry",
+    ),
+    (
+        "POST",
+        "/api/v1/cloudflare-deployments/{deployment_id}/upgrade",
+        "CloudflareDeploymentResource",
+        "upgrade",
     ),
     ("GET", "/api/v1/connections", "ConnectionsResource", "list"),
     (
@@ -21511,6 +21674,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/environments/{environment_id}/retry-creation",
         "EnvironmentResource",
         "retry_creation",
+    ),
+    (
+        "POST",
+        "/api/v1/environments/{environment_id}/start",
+        "EnvironmentResource",
+        "start",
     ),
     (
         "POST",
@@ -22234,13 +22403,13 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ("GET", "/api/v1/runs", "RunsResource", "list"),
     ("GET", "/api/v1/runs/{run_id}", "RunResource", "get"),
     ("PATCH", "/api/v1/runs/{run_id}", "RunResource", "update"),
-    ("POST", "/api/v1/runs/{run_id}/fork", "RunResource", "fork"),
     (
         "POST",
-        "/api/v1/runs/{run_id}/interrupt",
+        "/api/v1/runs/{run_id}/cancel",
         "RunResource",
-        "interrupt",
+        "cancel",
     ),
+    ("POST", "/api/v1/runs/{run_id}/fork", "RunResource", "fork"),
     (
         "POST",
         "/api/v1/runs/{run_id}/resume",

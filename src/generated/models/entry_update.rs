@@ -29,18 +29,18 @@ pub struct EntryUpdate {
     pub delivery: crate::Patch<models::Delivery>,
 
     #[serde(
+        rename = "input",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub input: crate::Patch<Box<models::MessagePayload>>,
+
+    #[serde(
         rename = "options",
         default,
         skip_serializing_if = "crate::Patch::is_omit"
     )]
     pub options: crate::Patch<Box<models::RunOptions>>,
-
-    #[serde(
-        rename = "payload",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub payload: crate::Patch<Box<models::MessagePayload>>,
 }
 
 impl EntryUpdate {
@@ -49,8 +49,8 @@ impl EntryUpdate {
         EntryUpdate {
             agent_revision_id: crate::Patch::Omit,
             delivery: crate::Patch::Omit,
+            input: crate::Patch::Omit,
             options: crate::Patch::Omit,
-            payload: crate::Patch::Omit,
         }
     }
 }

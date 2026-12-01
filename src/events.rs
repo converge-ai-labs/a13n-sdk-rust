@@ -4,10 +4,50 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 
+/// Citation carried inside a text Item or an AG-UI custom event.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Citation {
+    pub sources: Vec<CitationSource>,
+    pub anchor: Option<CitationAnchor>,
+}
+
+/// Half-open Unicode code-point range in the text.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct CitationAnchor {
+    pub kind: CitationAnchorKind,
+    pub start: usize,
+    pub end: usize,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum CitationAnchorKind {
+    Content,
+    Marker,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum CitationSource {
+    Web {
+        url: String,
+        title: Option<String>,
+        #[serde(default)]
+        excerpts: Vec<String>,
+    },
+    Document {
+        document_id: Option<String>,
+        title: Option<String>,
+        #[serde(default)]
+        excerpts: Vec<String>,
+    },
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct TextCitationsEvent {
     pub message_id: String,
-    pub citations: Vec<models::Citation>,
+    pub citations: Vec<Citation>,
     #[serde(default)]
     pub replace: bool,
 }
@@ -15,7 +55,7 @@ pub struct TextCitationsEvent {
 pub struct TextMessage {
     pub text: String,
     #[serde(default)]
-    pub citations: Vec<models::Citation>,
+    pub citations: Vec<Citation>,
 }
 impl models::Item {
     /// Decode the committed text item, including citations and their anchors.

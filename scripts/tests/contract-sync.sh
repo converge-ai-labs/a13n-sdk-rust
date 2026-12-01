@@ -28,9 +28,10 @@ sync() { bash "$sdk/scripts/sync-contract.sh" "$upstream" "$1"; }
 mkdir -p "$upstream/proto/a13n-service/fixtures" "$upstream/spec/a13n-service" "$sdk/contract/semantics"
 printf '{"openapi":"3.1.0","paths":{}}\n' > "$upstream/proto/a13n-service/openapi.json"
 printf '{"examples":[]}\n' > "$upstream/proto/a13n-service/fixtures/wire.json"
-for name in notification-client run-stream-event thread-stream session-stream; do
+for name in notification-client run-stream-event thread-stream session-stream realtime-stream; do
   printf '{"type":"object"}\n' > "$upstream/proto/a13n-service/$name.schema.json"
 done
+printf '{}\n' > "$upstream/proto/a13n-service/sdk-overlay.json"
 printf '# API conventions\n' > "$upstream/spec/api-conventions.md"
 printf '# Native streaming\n' > "$upstream/spec/a13n-service/21-native-streaming-and-notifications.md"
 printf '# Queued submissions\nDELETE uses query expected_version and 204.\n' > "$upstream/spec/a13n-service/20-agent-control-queued-submissions.md"
@@ -65,7 +66,7 @@ reject sync '$(touch unsafe)'
 reject sync 0000000000000000000000000000000000000000
 # Same SHA still migrates a historical input set; selected inputs are not blob changes.
 sync "$initial"
-[[ $(jq '.files | length' "$sdk/contract/source.json") == 7 ]]
+[[ $(jq '.files | length' "$sdk/contract/source.json") == 9 ]]
 [[ -f "$sdk/contract/session-stream.schema.json" && -f "$sdk/contract/thread-stream.schema.json" ]]
 rm -rf "$work/initial"
 cp -R "$sdk/contract" "$work/initial"
@@ -85,7 +86,7 @@ printf 'runtime only\n' > "$upstream/runtime.txt"
 identical=$(commit_source 'Unchanged selected blobs with six-input SDK')
 sync "$identical"
 [[ $(jq -r .commit "$sdk/contract/source.json") == "$identical" ]]
-[[ $(jq '.files | length' "$sdk/contract/source.json") == 7 ]]
+[[ $(jq '.files | length' "$sdk/contract/source.json") == 9 ]]
 cp "$sdk/contract/source.json" "$work/initial/source.json"
 
 rm "$upstream/spec/a13n-service/07-facts-and-delivery.md"
@@ -97,7 +98,7 @@ complete=$(commit_source 'Complete authority')
 # The working tree is deliberately dirty: only committed bytes may be imported.
 printf 'uncommitted and invalid JSON' > "$upstream/proto/a13n-service/openapi.json"
 sync "$complete"
-[[ $(jq '.files | length' "$sdk/contract/source.json") == 7 ]]
+[[ $(jq '.files | length' "$sdk/contract/source.json") == 9 ]]
 for retired in notification-client.schema.json run-stream-event.schema.json fixtures/wire.json \
   semantics/native-streaming-and-notifications.md semantics/queued-submissions.md; do
   [[ ! -e "$sdk/contract/$retired" ]]
@@ -435,7 +436,7 @@ export TEST_GENERATE_FAIL=false
 propose "$http"
 git -C "$sdk" merge-base --is-ancestor "$six_head" HEAD
 git -C "$sdk" cat-file -e HEAD:contract/session-stream.schema.json
-[[ $(git -C "$sdk" show HEAD:contract/source.json | jq '.files | length') == 7 ]]
+[[ $(git -C "$sdk" show HEAD:contract/source.json | jq '.files | length') == 9 ]]
 grep -q 'Maintainer notes' "$TEST_PR_STATE"
 # A newer update also removes manifest-owned retired inputs.
 cp "$work/historical/notification-client.schema.json" "$sdk/contract/notification-client.schema.json"

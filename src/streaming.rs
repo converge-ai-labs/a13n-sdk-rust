@@ -11,60 +11,7 @@ use serde_json::{Map, Value};
 use std::time::Duration;
 use tokio::time::Instant;
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ItemKind {
-    TextMessage,
-    ReasoningMessage,
-    ToolCall,
-    Observation,
-}
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ItemState {
-    InProgress,
-    Completed,
-    Interrupted,
-    Failed,
-}
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-pub struct ItemRef {
-    pub id: String,
-    pub kind: ItemKind,
-    pub state: ItemState,
-    /// Optional display identity metadata; omission and explicit null remain distinct.
-    #[serde(
-        default,
-        with = "serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub ordinal: Option<Option<i64>>,
-    #[serde(
-        default,
-        with = "serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub response_group: Option<Option<String>>,
-    #[serde(
-        default,
-        with = "serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub failure: Option<Option<Map<String, Value>>>,
-    /// Source evidence only; the reader never expands memory or archived content.
-    #[serde(
-        default,
-        with = "serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub memory_sources: Option<Option<Vec<crate::generated::models::MemorySource>>>,
-    #[serde(
-        default,
-        with = "serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub citations: Option<Option<Vec<crate::generated::models::Citation>>>,
-}
+pub use crate::models::{Item, ItemChange, ItemPatch};
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Boundary {
     pub run_id: String,
@@ -78,7 +25,7 @@ pub struct Delta {
     pub sequence: i64,
     pub event: Map<String, Value>,
     #[serde(deserialize_with = "Option::deserialize")]
-    pub item: Option<Box<ItemRef>>,
+    pub item: Option<ItemPatch>,
 }
 impl Delta {
     pub fn ag_ui_event(&self) -> Result<AgUiEvent, Error> {
@@ -454,7 +401,7 @@ fn decode(event: &str, cursor: Option<String>, data: &str) -> Result<ThreadFrame
             return Ok(ThreadFrame::Boundary { cursor, data });
         }
         let data: Delta = parse(data)?;
-        if data.run_id.is_empty() || data.item.as_ref().is_some_and(|i| i.id.is_empty()) {
+        if data.run_id.is_empty() {
             return Err(ProtocolError::local(ProtocolKind::InvalidFrame));
         }
         return Ok(ThreadFrame::Delta { cursor, data });

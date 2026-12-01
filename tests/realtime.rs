@@ -46,13 +46,28 @@ async fn realtime_pcm_and_stop_use_the_ticket_and_fall_back_to_the_http_run() {
         })
         .await
         .unwrap();
-        ws.send(Message::Text(r#"{"type":"ready"}"#.into()))
+        ws.send(Message::Text(r#"{"type":"ready","accepts_text":true,"supports_interruption":true,"audio_input_hz":16000,"audio_output_hz":24000,"audio_hz":16000}"#.into()))
             .await
             .unwrap();
         assert_eq!(
             ws.next().await.unwrap().unwrap(),
             Message::Binary(Bytes::from_static(&[0, 0, 1, 0]))
         );
+        assert_eq!(
+            ws.next().await.unwrap().unwrap(),
+            Message::Binary(Bytes::from(vec![0; 16_384]))
+        );
+        ws.send(Message::Text(
+            r#"{"type":"approval_required","call_id":"call","name":"review","arguments":"{}"}"#
+                .into(),
+        ))
+        .await
+        .unwrap();
+        ws.send(Message::Text(
+            r#"{"type":"ending","reason":"duration_limit"}"#.into(),
+        ))
+        .await
+        .unwrap();
         ws.send(Message::Text(
             r#"{"type":"playback_position","offset":24}"#.into(),
         ))
@@ -97,9 +112,27 @@ async fn realtime_pcm_and_stop_use_the_ticket_and_fall_back_to_the_http_run() {
     let mut socket = sdk.realtime().connect(ticket).await.unwrap();
     assert!(matches!(
         socket.next().await.unwrap(),
-        Some(RealtimeEvent::Ready)
+        Some(RealtimeEvent::Ready {
+            supports_interruption: true,
+            audio_input_hz: 16_000,
+            audio_output_hz: 24_000,
+            audio_hz: Some(16_000)
+        })
     ));
+    for size in [0, 1, 3, 16_385, 16_386] {
+        assert!(matches!(
+            socket.pcm(Bytes::from(vec![0; size])).await,
+            Err(a13n::Error::InvalidInput)
+        ));
+    }
     socket.pcm(Bytes::from_static(&[0, 0, 1, 0])).await.unwrap();
+    socket.pcm(Bytes::from(vec![0; 16_384])).await.unwrap();
+    assert!(
+        matches!(socket.next().await.unwrap(), Some(RealtimeEvent::ApprovalRequired { call_id, name, arguments }) if call_id == "call" && name == "review" && arguments == "{}")
+    );
+    assert!(
+        matches!(socket.next().await.unwrap(), Some(RealtimeEvent::Ending { reason }) if reason == "duration_limit")
+    );
     assert!(matches!(
         socket.next().await.unwrap(),
         Some(RealtimeEvent::PlaybackPosition { offset: 24 })

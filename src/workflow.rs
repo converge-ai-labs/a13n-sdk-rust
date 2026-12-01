@@ -28,12 +28,12 @@ impl From<models::MessagePayload> for Input {
 }
 impl From<&str> for Input {
     fn from(v: &str) -> Self {
-        Self(text_payload(v))
+        Self(text_input(v))
     }
 }
 impl From<String> for Input {
     fn from(v: String) -> Self {
-        Self(text_payload(v))
+        Self(text_input(v))
     }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -165,6 +165,6 @@ pub(crate) fn request_key(key: Option<String>) -> Result<String, Error> {
     }
 }
 
-pub fn text_payload(text: impl Into<String>) -> models::MessagePayload {
+pub fn text_input(text: impl Into<String>) -> models::MessagePayload {
     Input::parts([InputPart::text(text)]).into_wire()
 }

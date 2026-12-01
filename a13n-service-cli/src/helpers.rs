@@ -18,8 +18,8 @@ pub fn commands(mut api: Command) -> Command {
         .subcommand(Command::new("start")
             .about("Submit the first message to an Agent in a new Thread")
             .arg(Arg::new("id").required(true).help("Agent ID"))
-            .arg(Arg::new("text").long("text").required_unless_present("payload").conflicts_with("payload"))
-            .arg(Arg::new("payload").long("payload").help("Typed MessagePayload JSON, @file or @- (instead of --text)"))
+            .arg(Arg::new("text").long("text").required_unless_present("input").conflicts_with("input"))
+            .arg(Arg::new("input").long("input").help("Typed MessagePayload JSON, @file or @- (instead of --text)"))
             .arg(Arg::new("options").long("options").help("Complete RunOptions JSON, @file or @-; configuration is a snapshot, not a merge"))
             .arg(Arg::new("idempotency_key").long("idempotency-key").required(true))
             .arg(Arg::new("wait").long("wait").action(ArgAction::SetTrue)))
@@ -27,8 +27,8 @@ pub fn commands(mut api: Command) -> Command {
             .about("Continue a Thread using the specified Agent; Threads have no permanent Agent")
             .arg(Arg::new("id").required(true).help("Agent ID"))
             .arg(Arg::new("thread_id").long("thread").required(true))
-            .arg(Arg::new("text").long("text").required_unless_present("payload").conflicts_with("payload"))
-            .arg(Arg::new("payload").long("payload").help("Typed MessagePayload JSON, @file or @- (instead of --text)"))
+            .arg(Arg::new("text").long("text").required_unless_present("input").conflicts_with("input"))
+            .arg(Arg::new("input").long("input").help("Typed MessagePayload JSON, @file or @- (instead of --text)"))
             .arg(Arg::new("options").long("options").help("Complete RunOptions JSON, @file or @-; configuration is a snapshot, not a merge"))
             .arg(Arg::new("idempotency_key").long("idempotency-key").required(true))
             .arg(Arg::new("wait").long("wait").action(ArgAction::SetTrue)))
@@ -54,7 +54,7 @@ pub fn commands(mut api: Command) -> Command {
             .arg(Arg::new("position").long("position").requires("run").help("Applied attempt-sequence display position (requires --run)"))
             .arg(Arg::new("max_reconnects").long("max-reconnects").default_value("0").value_parser(value_parser!(usize))))
             .mut_subcommand("inbox", |inbox| inbox.subcommand(Command::new("wait")
-                .about("Wait for exactly this Entry until consumed, failed or withdrawn; assignment is not consumption")
+                .about("Wait for exactly this Entry until consumed, failed, withdrawn or blocked by a Run")
                 .arg(Arg::new("id").required(true)).arg(Arg::new("thread_id").long("thread").required(true))
                 .arg(Arg::new("interval_ms").long("interval-ms").default_value("500").value_parser(value_parser!(u64).range(1..)))))
     })
@@ -72,13 +72,13 @@ pub async fn run(
                 .ok_or_else(|| CliError::input("missing Agent command"))?;
             let agent = required(leaf, "id")?.to_owned();
             let key = required(leaf, "idempotency_key")?;
-            let payload = if let Some(raw) = leaf.get_one::<String>("payload") {
+            let input = if let Some(raw) = leaf.get_one::<String>("input") {
                 let value = input::body(raw).await?;
                 input::validate_model("MessagePayload", &value)?;
                 serde_json::from_value::<models::MessagePayload>(value)
-                    .map_err(|_| CliError::input("payload does not match MessagePayload schema"))?
+                    .map_err(|_| CliError::input("input does not match MessagePayload schema"))?
             } else {
-                raw::text_payload(required(leaf, "text")?)
+                raw::text_input(required(leaf, "text")?)
             };
             let options = if let Some(raw) = leaf.get_one::<String>("options") {
                 let value = input::body(raw).await?;
@@ -99,7 +99,7 @@ pub async fn run(
                 raw::mutation(client, "agent submission", key.to_owned(), async |client| {
                     let receipt = match thread {
                         Some(thread) => {
-                            let mut body = models::Message::new(agent, payload);
+                            let mut body = models::Message::new(agent, input);
                             body.options = options;
                             raw::resources(client)
                                 .threads()
@@ -115,7 +115,7 @@ pub async fn run(
                                 .await?
                         }
                         None => {
-                            let mut body = models::NewThread::new(agent, payload);
+                            let mut body = models::NewThread::new(agent, input);
                             body.options = options;
                             raw::resources(client)
                                 .threads()
@@ -152,6 +152,17 @@ pub async fn run(
                 )
                 .await?
                 .data;
+                if entry
+                    .blocked_by_run_id
+                    .as_ref()
+                    .is_some_and(Option::is_some)
+                {
+                    return Err(a13n::Error::InboxEntry {
+                        entry: Box::new(entry),
+                        run: None,
+                    }
+                    .into());
+                }
                 if entry.status != models::EntryStatus::Consumed {
                     return Err(CliError::protocol(format!(
                         "Entry {} settled as {} without incorporation",
@@ -302,12 +313,14 @@ async fn wait_entry(
         if data.id != id || data.thread_id != thread {
             return Err(CliError::protocol("mismatched Entry"));
         }
-        if matches!(
-            data.status,
-            models::EntryStatus::Consumed
-                | models::EntryStatus::Failed
-                | models::EntryStatus::Withdrawn
-        ) {
+        if data.blocked_by_run_id.as_ref().is_some_and(Option::is_some)
+            || matches!(
+                data.status,
+                models::EntryStatus::Consumed
+                    | models::EntryStatus::Failed
+                    | models::EntryStatus::Withdrawn
+            )
+        {
             return Ok(Response {
                 data,
                 status: response.status,

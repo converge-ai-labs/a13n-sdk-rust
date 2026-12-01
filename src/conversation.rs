@@ -87,6 +87,16 @@ impl ThreadsHandleInboxHandle {
                 if entry.id != self.id() || entry.thread_id != self.thread_id() {
                     return Err(ProtocolError::local(ProtocolKind::InvalidReceipt));
                 }
+                if entry
+                    .blocked_by_run_id
+                    .as_ref()
+                    .is_some_and(Option::is_some)
+                {
+                    return Err(Error::InboxEntry {
+                        entry: Box::new(entry),
+                        run: None,
+                    });
+                }
                 match entry.status {
                     models::EntryStatus::Consumed => {
                         let run_id = entry
@@ -124,8 +134,8 @@ impl ThreadsHandleInboxHandle {
         .await
         .map_err(|_| Error::Timeout)?
     }
-    /// Wait for incorporation and the authoritative Run. Failed or withdrawn entries never bind a Run.
-    pub async fn result(&self) -> Result<models::RunView, Error> {
+    /// Wait for incorporation and the authoritative Run. A blocked, failed, or withdrawn entry returns its disposition.
+    pub async fn wait(&self) -> Result<models::RunView, Error> {
         let deadline = Instant::now() + OBSERVATION_TIMEOUT;
         Ok(self
             .incorporated(deadline)
@@ -413,7 +423,7 @@ impl<M> ConversationRequest<M> {
             .or_else(|| chat.as_deref().and_then(Clone::clone).map(Target::Thread));
         let client = &self.agent.0.client;
         let agent = self.agent.id().to_owned();
-        let payload = self.input.into_wire();
+        let input = self.input.into_wire();
         let options = self.options.map(Box::new);
         let remaining = deadline.map(|end| end.saturating_duration_since(Instant::now()));
         macro_rules! dispatch {
@@ -430,19 +440,19 @@ impl<M> ConversationRequest<M> {
         }
         let response = match target {
             Some(Target::Thread(id)) => {
-                let mut body = models::Message::new(agent, payload);
+                let mut body = models::Message::new(agent, input);
                 body.options = options;
                 body.delivery = self.delivery;
                 dispatch!(client.threads().handle(id).inbox().create(body))
             }
             Some(Target::Fork(id)) => {
-                let mut body = models::Fork::new(agent, payload);
+                let mut body = models::Fork::new(agent, input);
                 body.options = options;
                 body.delivery = self.delivery;
                 dispatch!(client.runs().handle(id).fork(body))
             }
             None => {
-                let mut body = models::NewThread::new(agent, payload);
+                let mut body = models::NewThread::new(agent, input);
                 body.options = options;
                 body.delivery = self.delivery;
                 dispatch!(client.threads().create(body))
@@ -547,7 +557,7 @@ impl RunStream {
                                 .interrupt(crate::PreviewInterruptedKind::MissingTerminalBoundary)
                         })?
                 } else {
-                    // A 0.8.0 Thread stream follows the current Run only. Sealing can
+                    // A Thread stream follows the current Run only. Sealing can
                     // clear that pointer before the final boundary reaches this reader.
                     let settled = async {
                         tokio::time::sleep(PREVIEW_IDLE_CHECK).await;

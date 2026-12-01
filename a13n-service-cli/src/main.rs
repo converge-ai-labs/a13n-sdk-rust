@@ -18,6 +18,7 @@ pub struct CliError {
     exit: i32,
     status: Option<u16>,
     code: Option<String>,
+    reason: Option<String>,
     request_id: Option<String>,
 }
 impl CliError {
@@ -28,6 +29,7 @@ impl CliError {
             exit: 2,
             status: None,
             code: None,
+            reason: None,
             request_id: None,
         }
     }
@@ -38,6 +40,7 @@ impl CliError {
             exit: 5,
             status: None,
             code: None,
+            reason: None,
             request_id: None,
         }
     }
@@ -48,14 +51,14 @@ impl From<Error> for CliError {
             Error::Api(api) => {
                 let (kind, exit) = match api.status { 401 => ("auth", 3), 403 => ("permission", 3), 409 | 412 | 428 => ("conflict", 4), 400..=499 => ("request", 2), _ => ("service", 5) };
                 Self {kind,message:format!("Service returned HTTP {} ({kind}); inspect the request and --schema", api.status),exit,
-                    status:Some(api.status),code:Some(api.code),request_id:api.request_id}
+                    status:Some(api.status),code:Some(api.code),reason:api.reason,request_id:api.request_id}
             }
-            error @ Error::UnknownOutcome { http_status, .. } => Self { kind: "unknown_outcome", message: error.to_string(), exit: 5, status: http_status, code: None, request_id: None },
+            error @ Error::UnknownOutcome { http_status, .. } => Self { kind: "unknown_outcome", message: error.to_string(), exit: 5, status: http_status, code: None, reason: None, request_id: None },
             Error::PreviewInterrupted(error) => Self::protocol(error.to_string()),
             Error::MutationTimeout => Self::protocol("Mutation request deadline elapsed; inspect dispatch evidence"),
-            Error::Connection(_) => Self {kind:"transport",message:"Service transport failed. A mutation may have succeeded; inspect server state before replaying it.".into(),exit:5,status:None,code:None,request_id:None},
+            Error::Connection(_) => Self {kind:"transport",message:"Service transport failed. A mutation may have succeeded; inspect server state before replaying it.".into(),exit:5,status:None,code:None,reason:None,request_id:None},
             Error::UnexpectedResponse(_) => Self::protocol("Service response violates the pinned contract"),
-            Error::InboxEntry { entry, .. } => Self::protocol(format!("Entry {} settled as {} without incorporation", entry.id, entry.status)),
+            error @ Error::InboxEntry { .. } => Self::protocol(error.to_string()),
             Error::Timeout => Self::protocol("Local observation deadline elapsed; remote work may continue"),
             Error::InvalidInput => Self::input("invalid URL, resource identifier or request precondition"),
             Error::Closed => Self::protocol("client closed during operation"),
@@ -312,8 +315,8 @@ async fn run(args: impl IntoIterator<Item = OsString>) -> Result<(), CliError> {
         }
     };
     let result = tokio::select! {
-        _ = tokio::signal::ctrl_c() => Err(CliError {kind:"cancelled",message:"Local operation interrupted; remote work may continue".into(),exit:130,status:None,code:None,request_id:None}),
-        value = tokio::time::timeout(Duration::from_secs(config.timeout), operation) => value.unwrap_or_else(|_| Err(CliError {kind:"timeout",message:"Local timeout; remote mutation may have succeeded".into(),exit:5,status:None,code:None,request_id:None})),
+        _ = tokio::signal::ctrl_c() => Err(CliError {kind:"cancelled",message:"Local operation interrupted; remote work may continue".into(),exit:130,status:None,code:None,reason:None,request_id:None}),
+        value = tokio::time::timeout(Duration::from_secs(config.timeout), operation) => value.unwrap_or_else(|_| Err(CliError {kind:"timeout",message:"Local timeout; remote mutation may have succeeded".into(),exit:5,status:None,code:None,reason:None,request_id:None})),
     };
     client.close();
     result
@@ -329,8 +332,10 @@ async fn main() {
         if json_errors {
             eprintln!(
                 "{}",
-                json!({"error":{"kind":error.kind,"message":error.message,"status":error.status,"code":error.code,"request_id":error.request_id}})
+                json!({"error":{"kind":error.kind,"message":error.message,"status":error.status,"code":error.code,"reason":error.reason,"request_id":error.request_id}})
             );
+        } else if let Some(reason) = error.reason {
+            eprintln!("error: {} (reason: {reason:?})", error.message);
         } else {
             eprintln!("error: {}", error.message);
         }
@@ -423,7 +428,7 @@ mod tests {
             .iter()
             .position(|item| item.0 == "threads create")
             .unwrap();
-        let payload = json!({"agent_id":"agt_example","payload":{"content":[{"type":"text","text":"hello","txet":"typo"}]}});
+        let payload = json!({"agent_id":"agt_example","input":{"content":[{"type":"text","text":"hello","txet":"typo"}]}});
         assert!(input::validate(index, &payload).is_err());
     }
     #[test]
@@ -442,16 +447,16 @@ mod tests {
     #[test]
     fn event_item_labels_use_wire_snake_case() {
         assert_eq!(
-            serde_json::to_value(a13n::streaming::ItemKind::TextMessage).unwrap(),
+            serde_json::to_value(a13n::models::ItemKind::TextMessage).unwrap(),
             "text_message"
         );
         assert_eq!(
-            serde_json::to_value(a13n::streaming::ItemKind::ToolCall).unwrap(),
+            serde_json::to_value(a13n::models::ItemKind::ToolCall).unwrap(),
             "tool_call"
         );
         assert_eq!(
-            serde_json::to_value(a13n::streaming::ItemState::InProgress).unwrap(),
-            "in_progress"
+            serde_json::to_value(a13n::models::ItemState::Waiting).unwrap(),
+            "waiting"
         );
     }
     #[test]

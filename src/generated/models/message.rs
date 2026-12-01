@@ -27,25 +27,25 @@ pub struct Message {
     #[serde(rename = "delivery", skip_serializing_if = "Option::is_none")]
     pub delivery: Option<models::Delivery>,
 
+    #[serde(rename = "input")]
+    pub input: Box<models::MessagePayload>,
+
     #[serde(rename = "kind", skip_serializing_if = "Option::is_none")]
     pub kind: Option<Kind>,
 
     #[serde(rename = "options", skip_serializing_if = "Option::is_none")]
     pub options: Option<Box<models::RunOptions>>,
-
-    #[serde(rename = "payload")]
-    pub payload: Box<models::MessagePayload>,
 }
 
 impl Message {
-    pub fn new(agent_id: String, payload: models::MessagePayload) -> Message {
+    pub fn new(agent_id: String, input: models::MessagePayload) -> Message {
         Message {
             agent_id,
             agent_revision_id: None,
             delivery: None,
+            input: Box::new(input),
             kind: None,
             options: None,
-            payload: Box::new(payload),
         }
     }
 }

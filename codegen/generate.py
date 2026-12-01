@@ -233,7 +233,12 @@ def with_session_models(document: dict, stream: dict) -> dict:
             if target != name and isinstance(converted, dict):
                 converted["title"] = target
             schemas[target] = converted
-    # Preserve integer lower bounds on the Session snapshot's canonical models.
+    # The ItemChange discriminator is required on the wire, including when a caller writes a branch.
+    for branch in ("ItemCreation", "ItemUpdate"):
+        if branch in schemas and "op" not in schemas[branch].get("required", []):
+            schemas[branch]["required"].append("op")
+
+    # Preserve collection and integer lower bounds on the Session snapshot's canonical models.
     # Frame coordinates with no declared minimum remain unrestricted.
     for target in names.values():
         schema = schemas[target]
@@ -243,6 +248,9 @@ def with_session_models(document: dict, stream: dict) -> dict:
             )
             if name not in schema.get("required", []) and not nullable:
                 prop["x-rust-non-null"] = True
+            if prop.get("type") == "array" and prop.get("minItems", 0) > 0 and name in schema.get("required", []):
+                prop["x-rust-bounded-array"] = True
+                prop["x-rust-min-items"] = prop["minItems"]
             if prop.get("type") == "integer" and "minimum" in prop and name in schema.get("required", []):
                 prop["x-rust-bounded-integer"] = True
                 prop["x-rust-minimum"] = math.ceil(prop["minimum"])
@@ -376,7 +384,7 @@ def project_operations(document: dict, overlay: dict | None = None) -> dict:
     if overlay is None:
         overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
     assert overlay is not None
-    excluded = {name for name, policy in overlay["operations"].items() if policy["excluded"]}
+    excluded = overlay["excluded"].keys()
     methods = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
     for path, item in list(document["paths"].items()):
         removed = False
@@ -397,7 +405,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="a13n-codegen-") as temp:
         stream = json.loads((ROOT / "contract/session-stream.schema.json").read_text())
         output = generate(merge_models(with_session_models(document, stream)), Path(temp))
-        nodes, tests = generate_resources(document, output, overlay)
+        nodes, tests = generate_resources(document, output)
         generate_model_exports(document, output)
         generate_public(document, overlay, tests, output)
         cli = Path(temp) / "cli/generated.rs"

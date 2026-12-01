@@ -27,6 +27,7 @@ pub enum AuthorizeConnectionError {
 #[serde(untagged)]
 pub enum CompleteAuthorizationError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
