@@ -24,7 +24,6 @@ CORE = {
     "memories/{memory_id}/organization": "MemoryOrganizationStatusResource",
     "threads/{thread_id}/session-bindings/{environment_id}": "ThreadSessionBindingsEnvironmentResource",
 }
-OPTIONAL_MATCH = "/api/v1/memories/{memory_id}/revisions/{seq}/restore"
 DOMAIN_ENUMS = {
     ("/api/v1/provider-types/{kind}", "kind"): "ProviderKind",
     ("/api/v1/organizations/{organization_id}/members", "kind"): "MemberKind",
@@ -140,7 +139,16 @@ def resource_name(path: str) -> str:
     return "".join(pascal(part) for part in parts) + "Resource"
 
 
-def generate_resources(document: dict, output: Path, overlay: dict | None = None) -> tuple[dict, list[dict]]:
+def if_match_mode(operation: dict) -> str:
+    match = operation.get("x-a13n-if-match")
+    return ("required" if match["required"] else "conditional") if match is not None else "none"
+
+
+def success_statuses(operation: dict) -> list[int]:
+    return sorted(int(status) for status in operation["responses"] if status.startswith("2"))
+
+
+def generate_resources(document: dict, output: Path) -> tuple[dict, list[dict]]:
     bindings = "\n".join(p.read_text() for p in (output / "apis").glob("*.rs"))
     signatures = {}
     for match in re.finditer(r"pub async fn (\w+)\((.*?)\)\s*->\s*Result<(.*?)>\s*\{", bindings, re.S):
@@ -277,13 +285,8 @@ def generate_resources(document: dict, output: Path, overlay: dict | None = None
                 method = "list"
             assert method not in method_names, (name, method)
             method_names.add(method)
-            status = (
-                overlay["operations"][op["operationId"]]["success_statuses"].copy()
-                if overlay
-                else [int(code) for code, _ in responses]
-            )
-            if op["path"] == "/api/v1/connections/callback":
-                status.append(303)
+            status = success_statuses(op)
+            status.extend(int(code) for code in op["responses"] if code == "303")
             args = []
             fields = []
             field_docs = []
@@ -298,7 +301,7 @@ def generate_resources(document: dict, output: Path, overlay: dict | None = None
                 field = snake(p["name"])
                 typ = op["signature"][field].replace("&str", "String")
                 field = identifier(field)
-                required = p.get("required", False) or (p["name"] == "If-Match" and op["path"] != OPTIONAL_MATCH)
+                required = if_match_mode(op) == "required" if p["name"] == "If-Match" else p.get("required", False)
                 if required and typ.startswith("Option<"):
                     typ = typ[7:-1]
                 if enum_values(p["schema"]):

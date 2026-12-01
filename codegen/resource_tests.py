@@ -25,7 +25,7 @@ def sample(schema: dict, schemas: dict, depth: int = 0):
             if key in schema.get("required", []) or "const" in prop
         }
     if kind == "array":
-        return []
+        return [sample(schema.get("items", {}), schemas, depth + 1) for _ in range(schema.get("minItems", 0))]
     if kind in {"integer", "number"}:
         return 1
     if kind == "boolean":

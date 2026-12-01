@@ -71,6 +71,7 @@ pub enum ProtocolKind {
     RepeatedCursor,
     UnexpectedContentType,
     InvalidFrame,
+    InvalidItemPatch,
     FrameTooLarge,
     InvalidUtf8,
     IncompleteFrame,

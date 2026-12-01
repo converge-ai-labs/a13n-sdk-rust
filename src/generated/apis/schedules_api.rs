@@ -27,6 +27,7 @@ pub enum ArchiveScheduleError {
 #[serde(untagged)]
 pub enum CreateScheduleError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -45,6 +46,7 @@ pub enum DispatchScheduleError {
 #[serde(untagged)]
 pub enum DuplicateScheduleError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }

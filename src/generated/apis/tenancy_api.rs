@@ -38,6 +38,7 @@ pub enum ChangeOrganizationGrantError {
 #[serde(untagged)]
 pub enum ChangePasswordError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -182,6 +183,7 @@ pub enum DeleteWorkspaceIconError {
 #[serde(untagged)]
 pub enum DisableAccountError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -514,6 +516,7 @@ pub enum UpdateOrganizationError {
 #[serde(untagged)]
 pub enum UpdateProfileError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }

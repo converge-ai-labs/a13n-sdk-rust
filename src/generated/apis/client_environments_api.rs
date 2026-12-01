@@ -63,6 +63,7 @@ pub enum ConnectClientEnvironmentError {
 #[serde(untagged)]
 pub enum CreateClientPairingError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }

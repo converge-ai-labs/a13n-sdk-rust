@@ -24,7 +24,13 @@ pub enum RealtimeEvent {
         thread_id: String,
         session_id: String,
     },
-    Ready,
+    Ready {
+        supports_interruption: bool,
+        audio_input_hz: u32,
+        audio_output_hz: u32,
+        /// PCM compatibility rate; WebRTC readiness has no `audio_hz`.
+        audio_hz: Option<u32>,
+    },
     Pcm(Bytes),
     PlaybackPosition {
         offset: u64,
@@ -36,6 +42,29 @@ pub enum RealtimeEvent {
         final_chunk: bool,
     },
     Interrupted,
+    InputDiscontinuity,
+    PlaybackStart,
+    PlaybackEnd,
+    BargeIn,
+    ApprovalRequired {
+        call_id: String,
+        name: String,
+        arguments: String,
+    },
+    ApprovalExpired {
+        call_id: String,
+    },
+    LimitWarning {
+        remaining_seconds: u64,
+    },
+    Ending {
+        reason: String,
+    },
+    Draining,
+    /// A WebRTC signaling frame; the PCM client does not negotiate media.
+    WebRtcAnswer {
+        sdp: String,
+    },
     Error {
         code: String,
         message: String,
@@ -137,8 +166,9 @@ impl RealtimeSession {
     pub fn run(&self) -> &RunHandle {
         &self.run
     }
+    /// Send one mono PCM16LE frame of 2–16,384 bytes.
     pub async fn pcm(&mut self, samples_le: Bytes) -> Result<(), Error> {
-        if !samples_le.len().is_multiple_of(2) {
+        if !(2..=16_384).contains(&samples_le.len()) || !samples_le.len().is_multiple_of(2) {
             return Err(Error::InvalidInput);
         }
         self.socket
@@ -210,34 +240,85 @@ fn decode(value: Value) -> Result<RealtimeEvent, Error> {
             .map(str::to_owned)
             .ok_or(Error::RealtimeConnection)
     };
-    Ok(match value["type"].as_str() {
-        Some("accepted") => RealtimeEvent::Accepted {
-            run_id: text("run_id")?,
-            thread_id: text("thread_id")?,
-            session_id: text("session_id")?,
+    let flag = |name| value[name].as_bool().ok_or(Error::RealtimeConnection);
+    let count = |name| value[name].as_u64().ok_or(Error::RealtimeConnection);
+    let rate = |name| u32::try_from(count(name)?).map_err(|_| Error::RealtimeConnection);
+    Ok(
+        match value["type"].as_str().ok_or(Error::RealtimeConnection)? {
+            "accepted" => RealtimeEvent::Accepted {
+                run_id: text("run_id")?,
+                thread_id: text("thread_id")?,
+                session_id: text("session_id")?,
+            },
+            "ready" if flag("accepts_text")? => RealtimeEvent::Ready {
+                supports_interruption: flag("supports_interruption")?,
+                audio_input_hz: rate("audio_input_hz")?,
+                audio_output_hz: rate("audio_output_hz")?,
+                audio_hz: match value.get("transport") {
+                    None => Some(rate("audio_hz")?),
+                    Some(transport) if transport == "webrtc" => None,
+                    _ => return Err(Error::RealtimeConnection),
+                },
+            },
+            "ready" => return Err(Error::RealtimeConnection),
+            "playback_position" => RealtimeEvent::PlaybackPosition {
+                offset: count("offset")?,
+            },
+            "transcript" => RealtimeEvent::Transcript {
+                message_id: text("message_id")?,
+                role: match value["role"].as_str() {
+                    Some(role @ ("assistant" | "user")) => role.into(),
+                    _ => return Err(Error::RealtimeConnection),
+                },
+                text: text("text")?,
+                final_chunk: flag("final")?,
+            },
+            "interrupted" => RealtimeEvent::Interrupted,
+            "input_discontinuity" => RealtimeEvent::InputDiscontinuity,
+            "playback_start" => RealtimeEvent::PlaybackStart,
+            "playback_end" => RealtimeEvent::PlaybackEnd,
+            "barge_in" => RealtimeEvent::BargeIn,
+            "approval_required" => RealtimeEvent::ApprovalRequired {
+                call_id: text("call_id")?,
+                name: text("name")?,
+                arguments: text("arguments")?,
+            },
+            "approval_expired" => RealtimeEvent::ApprovalExpired {
+                call_id: text("call_id")?,
+            },
+            "limit_warning" if value["reason"] == "duration_limit" => RealtimeEvent::LimitWarning {
+                remaining_seconds: count("remaining_seconds")?,
+            },
+            "ending" => RealtimeEvent::Ending {
+                reason: text("reason")?,
+            },
+            "draining" if value["code"] == "worker_draining" => RealtimeEvent::Draining,
+            "limit_warning" | "draining" => return Err(Error::RealtimeConnection),
+            "answer" => RealtimeEvent::WebRtcAnswer { sdp: text("sdp")? },
+            "error" => RealtimeEvent::Error {
+                code: text("code")?,
+                message: text("message")?,
+                recoverable: match value["recoverable"] {
+                    Value::Bool(true) => true,
+                    Value::Null => false,
+                    _ => return Err(Error::RealtimeConnection),
+                },
+            },
+            "sealed" => RealtimeEvent::Sealed {
+                run_id: text("run_id")?,
+                status: match value["status"].as_str() {
+                    Some("completed") => RunStatus::Completed,
+                    Some("failed") => RunStatus::Failed,
+                    Some("cancelled") => RunStatus::Cancelled,
+                    _ => return Err(Error::RealtimeConnection),
+                },
+                reason: match &value["reason"] {
+                    Value::String(reason) => Some(reason.clone()),
+                    Value::Null => None,
+                    _ => return Err(Error::RealtimeConnection),
+                },
+            },
+            _ => RealtimeEvent::Unknown(value),
         },
-        Some("ready") => RealtimeEvent::Ready,
-        Some("playback_position") => RealtimeEvent::PlaybackPosition {
-            offset: value["offset"].as_u64().ok_or(Error::RealtimeConnection)?,
-        },
-        Some("transcript") => RealtimeEvent::Transcript {
-            message_id: text("message_id")?,
-            role: text("role")?,
-            text: text("text")?,
-            final_chunk: value["final"].as_bool().ok_or(Error::RealtimeConnection)?,
-        },
-        Some("interrupted") => RealtimeEvent::Interrupted,
-        Some("error") => RealtimeEvent::Error {
-            code: text("code")?,
-            message: text("message")?,
-            recoverable: value["recoverable"].as_bool().unwrap_or(false),
-        },
-        Some("sealed") => RealtimeEvent::Sealed {
-            run_id: text("run_id")?,
-            status: serde_json::from_value(value["status"].clone())
-                .map_err(|_| Error::RealtimeConnection)?,
-            reason: value["reason"].as_str().map(str::to_owned),
-        },
-        _ => RealtimeEvent::Unknown(value),
-    })
+    )
 }

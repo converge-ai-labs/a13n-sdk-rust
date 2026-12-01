@@ -1,7 +1,7 @@
 """Accept the packaged Rust SDK as an independent, extracted-crate consumer.
 
 Run with --offline for the local TCP/serialization checks. Without it, the
-caller must provide the disposable Service #564 fixture through A13N_* variables.
+caller must provide the disposable Service 0.9.0 fixture through A13N_* variables.
 This never publishes the crate or resolves an SDK path into the source checkout.
 """
 

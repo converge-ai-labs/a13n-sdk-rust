@@ -10,7 +10,7 @@ You need the source-built CLI, but not a credential or running Service for help,
 a13n-service-cli threads create --help
 a13n-service-cli threads create --schema > new-thread-schema.json
 cat > new-thread.json <<'JSON'
-{"agent_id":"replace-with-agent-id","message_history":[{"kind":"request","parts":[{"part_kind":"user-prompt","content":"Earlier question"}]}],"payload":{"content":[{"type":"text","text":"Hello"}]}}
+{"agent_id":"replace-with-agent-id","message_history":[{"kind":"request","parts":[{"part_kind":"user-prompt","content":"Earlier question"}]}],"input":{"content":[{"type":"text","text":"Hello"}]}}
 JSON
 a13n-service-cli --base-url 'https://service.example' --dry-run threads create \
   --body @new-thread.json --idempotency-key 'dry-run-only-key' > plan.json
@@ -34,7 +34,7 @@ printf 'Exit: %s\n' "$status"
 cat error.json
 ```
 
-The CLI uses exit 2 for input/request errors, 3 for authentication/permission, 4 for conditional-update conflicts, 5 for transport/protocol/timeout and 130 for Ctrl-C. `--error-format json` supplies a safe `kind`/`message` and, when available, Service `status`, `code` and `request_id`. Do not log token bytes or raw request bodies. `--timeout SECONDS` bounds a local call, wait or stream; neither timeout nor Ctrl-C proves that remote work stopped or a POST rolled back.
+The CLI uses exit 2 for input/request errors, 3 for authentication/permission, 4 for conflicts, 5 for transport/protocol/timeout and 130 for Ctrl-C. `--error-format json` supplies a safe `kind`/`message` and, when available, Service `status`, `code`, `reason`, and `request_id`. An incompatible steering submission uses `reason: "steer_incompatible"`. Do not log token bytes or raw request bodies. `--timeout SECONDS` bounds a local call, wait or stream; neither timeout nor Ctrl-C proves that remote work stopped or a POST rolled back.
 
 `ThreadView.last_run_id` is the most recently sealed Run of any outcome. Completed/failed/cancelled history continues through a new explicit normal `agents send` message; failure/cancellation pauses automatic advancement, not continuation history. Resume is only for the exact idle last waiting Run, not an all-status retry or implicit fork.
 

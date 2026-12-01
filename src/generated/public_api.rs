@@ -1460,6 +1460,28 @@ impl IntoFuture for GetCloudflareDeploymentRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct CancelCloudflareDeploymentUpgradeRequest(pub(crate) Request);
+impl CancelCloudflareDeploymentUpgradeRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Deployment>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for CancelCloudflareDeploymentUpgradeRequest {
+    type Output = Result<models::Deployment, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct RetireCloudflareDeploymentRequest(pub(crate) Request);
 impl RetireCloudflareDeploymentRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::Deployment>, Error> {
@@ -1497,6 +1519,28 @@ impl RetryCloudflareDeploymentRequest {
     }
 }
 impl IntoFuture for RetryCloudflareDeploymentRequest {
+    type Output = Result<models::Deployment, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct UpgradeCloudflareDeploymentRequest(pub(crate) Request);
+impl UpgradeCloudflareDeploymentRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Deployment>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for UpgradeCloudflareDeploymentRequest {
     type Output = Result<models::Deployment, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
@@ -3142,6 +3186,28 @@ impl RetryEnvironmentCreationRequest {
     }
 }
 impl IntoFuture for RetryEnvironmentCreationRequest {
+    type Output = Result<models::EnvironmentView, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct StartEnvironmentRequest(pub(crate) Request);
+impl StartEnvironmentRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::EnvironmentView>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for StartEnvironmentRequest {
     type Output = Result<models::EnvironmentView, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
@@ -6226,6 +6292,24 @@ impl IntoFuture for UpdateRunRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct CancelRunRequest(pub(crate) Request);
+impl CancelRunRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::RunView>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for CancelRunRequest {
+    type Output = Result<models::RunView, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct ForkRunRequest(pub(crate) Request);
 impl ForkRunRequest {
     pub async fn send_raw(self) -> Result<RawResponse<crate::InboxEntryHandle>, Error> {
@@ -6250,24 +6334,6 @@ impl ForkRunRequest {
 }
 impl IntoFuture for ForkRunRequest {
     type Output = Result<crate::InboxEntryHandle, Error>;
-    type IntoFuture = BoxFuture<'static, Self::Output>;
-    fn into_future(self) -> Self::IntoFuture {
-        Box::pin(async move { Ok(self.send_raw().await?.value) })
-    }
-}
-#[must_use = "a request must be awaited or sent"]
-pub struct InterruptRunRequest(pub(crate) Request);
-impl InterruptRunRequest {
-    pub async fn send_raw(self) -> Result<RawResponse<models::RunView>, Error> {
-        self.0.send_json().await
-    }
-    pub fn timeout(mut self, timeout: Duration) -> Self {
-        self.0.timeout = Some(timeout);
-        self
-    }
-}
-impl IntoFuture for InterruptRunRequest {
-    type Output = Result<models::RunView, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -7058,14 +7124,32 @@ impl IntoFuture for GetScheduleStatusRequest {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
     }
 }
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum ListSessionsItem {
+    SessionView(models::SessionView),
+    SessionSummary(models::SessionSummary),
+}
 #[must_use = "a request must be awaited or sent"]
 pub struct ListSessionsRequest(pub(crate) Request);
 impl ListSessionsRequest {
-    pub async fn send_raw(self) -> Result<RawResponse<models::SessionPage>, Error> {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ResponseListSessions>, Error> {
         self.0.send_json().await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn view(mut self, value: impl Into<String>) -> Self {
+        self.0.query("view", value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.0.query("title", value.into());
+        self
+    }
+    pub fn event_target(mut self, value: bool) -> Self {
+        self.0.query("event_target", value);
         self
     }
     pub fn text_query(mut self, value: impl Into<String>) -> Self {
@@ -7124,14 +7208,27 @@ impl ListSessionsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::SessionView, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SessionPage| {
-            (page.items, page.next_cursor)
+    pub fn all(self) -> impl Stream<Item = Result<ListSessionsItem, Error>> + Send + 'static {
+        paginate(self.0, |page: models::ResponseListSessions| match page {
+            models::ResponseListSessions::AnyOf0(page) => (
+                page.items
+                    .into_iter()
+                    .map(ListSessionsItem::SessionView)
+                    .collect(),
+                page.next_cursor,
+            ),
+            models::ResponseListSessions::AnyOf1(page) => (
+                page.items
+                    .into_iter()
+                    .map(ListSessionsItem::SessionSummary)
+                    .collect(),
+                page.next_cursor,
+            ),
         })
     }
 }
 impl IntoFuture for ListSessionsRequest {
-    type Output = Result<models::SessionPage, Error>;
+    type Output = Result<models::ResponseListSessions, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -7766,14 +7863,32 @@ impl IntoFuture for RedeliverRequest {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
     }
 }
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum ListThreadsItem {
+    ThreadView(models::ThreadView),
+    ThreadSummary(models::ThreadSummary),
+}
 #[must_use = "a request must be awaited or sent"]
 pub struct ListThreadsRequest(pub(crate) Request);
 impl ListThreadsRequest {
-    pub async fn send_raw(self) -> Result<RawResponse<models::ThreadPage>, Error> {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ResponseListThreads>, Error> {
         self.0.send_json().await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn view(mut self, value: impl Into<String>) -> Self {
+        self.0.query("view", value.into());
+        self
+    }
+    pub fn q(mut self, value: impl Into<String>) -> Self {
+        self.0.query("q", value.into());
+        self
+    }
+    pub fn event_target(mut self, value: bool) -> Self {
+        self.0.query("event_target", value);
         self
     }
     pub fn session_id(mut self, value: impl Into<String>) -> Self {
@@ -7808,14 +7923,27 @@ impl ListThreadsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::ThreadView, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ThreadPage| {
-            (page.items, page.next_cursor)
+    pub fn all(self) -> impl Stream<Item = Result<ListThreadsItem, Error>> + Send + 'static {
+        paginate(self.0, |page: models::ResponseListThreads| match page {
+            models::ResponseListThreads::AnyOf0(page) => (
+                page.items
+                    .into_iter()
+                    .map(ListThreadsItem::ThreadView)
+                    .collect(),
+                page.next_cursor,
+            ),
+            models::ResponseListThreads::AnyOf1(page) => (
+                page.items
+                    .into_iter()
+                    .map(ListThreadsItem::ThreadSummary)
+                    .collect(),
+                page.next_cursor,
+            ),
         })
     }
 }
 impl IntoFuture for ListThreadsRequest {
-    type Output = Result<models::ThreadPage, Error>;
+    type Output = Result<models::ResponseListThreads, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -10569,6 +10697,7 @@ impl Client {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10586,6 +10715,7 @@ impl Client {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10607,6 +10737,7 @@ impl Agents {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10624,6 +10755,7 @@ impl Agents {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10646,6 +10778,7 @@ impl Agents {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -10663,9 +10796,10 @@ impl Agents {
                     method: reqwest::Method::POST,
                     path: "/api/v1/agents/validate",
                     statuses: &[204],
-                    retry: Retry::None,
+                    retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -10698,6 +10832,7 @@ impl Findings {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10718,6 +10853,7 @@ impl Findings {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10740,6 +10876,7 @@ impl Findings {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -10766,6 +10903,7 @@ impl AgentsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10784,6 +10922,7 @@ impl AgentsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -10803,6 +10942,7 @@ impl AgentsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10821,6 +10961,7 @@ impl AgentsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -10840,6 +10981,7 @@ impl AgentsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10867,6 +11009,7 @@ impl AgentsHandleAvatar {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10884,6 +11027,7 @@ impl AgentsHandleAvatar {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10902,6 +11046,7 @@ impl AgentsHandleAvatar {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &["Content-Type"],
                 },
             )
@@ -10925,6 +11070,7 @@ impl AgentsHandleRevisions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10949,6 +11095,7 @@ impl AgentsHandleRevisions {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -10975,6 +11122,7 @@ impl AgentsHandleRevisionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -10992,6 +11140,7 @@ impl AgentsHandleRevisionsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11016,6 +11165,7 @@ impl AgentsHandleRevisionsHandleCompare {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["base_revision_id"],
             },
         ))
@@ -11037,6 +11187,7 @@ impl Assets {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11061,6 +11212,7 @@ impl Assets {
                     retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11093,6 +11245,7 @@ impl AssetsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11110,6 +11263,7 @@ impl AssetsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11134,6 +11288,7 @@ impl AssetsHandleContent {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11156,6 +11311,7 @@ impl Auth {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -11176,6 +11332,7 @@ impl Auth {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -11195,6 +11352,7 @@ impl Auth {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11231,6 +11389,7 @@ impl AuthConfiguration {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11253,6 +11412,7 @@ impl AuthEmailChange {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -11277,6 +11437,7 @@ impl AuthPasswordReset {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -11297,6 +11458,7 @@ impl AuthPasswordReset {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -11320,6 +11482,7 @@ impl AuthSession {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11369,6 +11532,7 @@ impl ProvidersBrowsers {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11391,6 +11555,7 @@ impl ProvidersBrowsers {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11417,6 +11582,7 @@ impl ProvidersBrowsersHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11434,6 +11600,7 @@ impl ProvidersBrowsersHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11452,6 +11619,7 @@ impl ProvidersBrowsersHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11471,6 +11639,7 @@ impl ProvidersBrowsersHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11492,6 +11661,7 @@ impl Browsers {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11514,6 +11684,7 @@ impl Browsers {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11534,6 +11705,7 @@ impl Browsers {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11560,6 +11732,7 @@ impl BrowsersHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11577,6 +11750,7 @@ impl BrowsersHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11594,6 +11768,7 @@ impl BrowsersHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11611,6 +11786,7 @@ impl BrowsersHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11629,6 +11805,7 @@ impl BrowsersHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11648,6 +11825,7 @@ impl BrowsersHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11669,6 +11847,7 @@ impl BrowsersHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11688,6 +11867,7 @@ impl BrowsersHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11712,6 +11892,7 @@ impl Skills {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11734,6 +11915,7 @@ impl Skills {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -11751,9 +11933,10 @@ impl Skills {
                     method: reqwest::Method::POST,
                     path: "/api/v1/skills/validate",
                     statuses: &[200],
-                    retry: Retry::None,
+                    retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -11780,6 +11963,7 @@ impl SkillsBuiltin {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11804,6 +11988,7 @@ impl SkillsBuiltinHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11828,6 +12013,7 @@ impl SkillsBuiltinHandleContent {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11858,6 +12044,7 @@ impl Environments {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -11882,6 +12069,7 @@ impl Environments {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11909,6 +12097,7 @@ impl EnvironmentsClients {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11929,6 +12118,7 @@ impl EnvironmentsClients {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -11958,6 +12148,7 @@ impl EnvironmentsClientsPairings {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: true,
                 required: &[],
             },
         ))
@@ -11982,6 +12173,7 @@ impl EnvironmentsClientsPairingsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12000,6 +12192,7 @@ impl EnvironmentsClientsPairingsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12019,6 +12212,7 @@ impl EnvironmentsClientsPairingsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12037,6 +12231,7 @@ impl EnvironmentsClientsPairingsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12057,6 +12252,7 @@ impl EnvironmentsClientsPairingsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12080,6 +12276,7 @@ impl EnvironmentsClientsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12097,6 +12294,7 @@ impl EnvironmentsClientsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12114,6 +12312,7 @@ impl EnvironmentsClientsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12139,6 +12338,7 @@ impl EnvironmentsClientsHandleStatus {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12162,6 +12362,7 @@ impl ProvidersCloudflareDeployments {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12180,6 +12381,7 @@ impl ProvidersCloudflareDeployments {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12206,6 +12408,25 @@ impl ProvidersCloudflareDeploymentsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Cancel Cloudflare Deployment Upgrade. Set `.if_match(etag)` before sending.
+    pub fn cancel_upgrade(&self) -> CancelCloudflareDeploymentUpgradeRequest {
+        CancelCloudflareDeploymentUpgradeRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "cancel_cloudflare_deployment_upgrade",
+                method: reqwest::Method::POST,
+                path: "/api/v1/cloudflare-deployments/{deployment_id}/cancel-upgrade",
+                statuses: &[202],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12223,6 +12444,7 @@ impl ProvidersCloudflareDeploymentsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12241,6 +12463,28 @@ impl ProvidersCloudflareDeploymentsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    /// Upgrade Cloudflare Deployment. Set `.if_match(etag)` before sending.
+    pub fn upgrade(&self, body: models::DeploymentUpgrade) -> UpgradeCloudflareDeploymentRequest {
+        UpgradeCloudflareDeploymentRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "upgrade_cloudflare_deployment",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/cloudflare-deployments/{deployment_id}/upgrade",
+                    statuses: &[202],
+                    retry: Retry::None,
+                    if_match: Match::Required,
+                    workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12264,6 +12508,7 @@ impl Connections {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12288,6 +12533,7 @@ impl Connections {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12323,6 +12569,7 @@ impl ConnectionsCallback {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: true,
                 required: &["state"],
             },
         ))
@@ -12344,6 +12591,7 @@ impl ConnectionsRedirectUri {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12365,6 +12613,7 @@ impl ConnectionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12383,6 +12632,7 @@ impl ConnectionsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12403,6 +12653,7 @@ impl ConnectionsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12422,6 +12673,7 @@ impl ConnectionsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12439,6 +12691,7 @@ impl ConnectionsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12463,6 +12716,7 @@ impl ConnectionsHandleTools {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12490,6 +12744,7 @@ impl ConnectionsHandleToolsDefinitions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["name"],
             },
         ))
@@ -12511,6 +12766,7 @@ impl ConnectionsHandleToolsIndex {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12548,6 +12804,7 @@ impl ConnectorsEvents {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12578,6 +12835,7 @@ impl ConnectorsEventsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12595,6 +12853,7 @@ impl ConnectorsEventsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12616,6 +12875,7 @@ impl ProvidersConnectors {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12638,6 +12898,7 @@ impl ProvidersConnectors {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12664,6 +12925,7 @@ impl ProvidersConnectorsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12681,6 +12943,7 @@ impl ProvidersConnectorsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12699,6 +12962,7 @@ impl ProvidersConnectorsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -12718,6 +12982,7 @@ impl ProvidersConnectorsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12745,6 +13010,7 @@ impl ProvidersConnectorsHandleApps {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12775,6 +13041,7 @@ impl ProvidersConnectorsHandleAppsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12802,6 +13069,7 @@ impl ProvidersConnectorsHandleAppsHandleActions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12829,6 +13097,7 @@ impl ProvidersConnectorsHandleAppsHandleActionsDefinitions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["name"],
             },
         ))
@@ -12850,6 +13119,7 @@ impl ProvidersConnectorsHandleAppsHandleActionsIndex {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12877,6 +13147,7 @@ impl ProvidersConnectorsHandleAppsHandleEventTypes {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12904,6 +13175,7 @@ impl ProvidersConnectorsHandleAppsHandleEventTypesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12925,6 +13197,7 @@ impl ProvidersConnectorsHandleEventWebhook {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12942,6 +13215,7 @@ impl ProvidersConnectorsHandleEventWebhook {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12963,6 +13237,7 @@ impl ConnectorsTriggers {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -12987,6 +13262,7 @@ impl ConnectorsTriggers {
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13013,6 +13289,7 @@ impl ConnectorsTriggersHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13031,6 +13308,7 @@ impl ConnectorsTriggersHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13057,6 +13335,7 @@ impl ConnectorsTriggersHandleHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13091,6 +13370,7 @@ impl MetricsDevices {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13113,6 +13393,7 @@ impl MetricsDevices {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13139,6 +13420,7 @@ impl MetricsDevicesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13156,6 +13438,7 @@ impl MetricsDevicesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13174,6 +13457,7 @@ impl MetricsDevicesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13193,6 +13477,7 @@ impl MetricsDevicesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13218,6 +13503,7 @@ impl MetricsDevicesHandleMetrics {
                     retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -13241,6 +13527,7 @@ impl EnvironmentsEgressCredentials {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13265,6 +13552,7 @@ impl EnvironmentsEgressCredentials {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13291,6 +13579,7 @@ impl EnvironmentsEgressCredentialsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13309,6 +13598,7 @@ impl EnvironmentsEgressCredentialsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13328,6 +13618,7 @@ impl EnvironmentsEgressCredentialsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13345,6 +13636,7 @@ impl EnvironmentsEgressCredentialsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13372,6 +13664,7 @@ impl EnvironmentsEgressCredentialsHandleSessions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13400,6 +13693,7 @@ impl EnvironmentsEgressCredentialsHandleValue {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13427,6 +13721,7 @@ impl ProvidersEnvironments {
                     retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13446,6 +13741,7 @@ impl ProvidersEnvironments {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13468,6 +13764,7 @@ impl ProvidersEnvironments {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13494,6 +13791,7 @@ impl ProvidersEnvironmentsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13511,6 +13809,7 @@ impl ProvidersEnvironmentsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13529,6 +13828,7 @@ impl ProvidersEnvironmentsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13548,6 +13848,7 @@ impl ProvidersEnvironmentsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13572,6 +13873,7 @@ impl ProvidersEnvironmentsHandleReferences {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13593,6 +13895,7 @@ impl EnvironmentsTemplates {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13615,6 +13918,7 @@ impl EnvironmentsTemplates {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13641,6 +13945,7 @@ impl EnvironmentsTemplatesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13659,6 +13964,7 @@ impl EnvironmentsTemplatesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13682,6 +13988,7 @@ impl EnvironmentsTemplatesHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13705,6 +14012,7 @@ impl EnvironmentsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13722,6 +14030,7 @@ impl EnvironmentsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13740,6 +14049,7 @@ impl EnvironmentsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13760,6 +14070,7 @@ impl EnvironmentsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13779,6 +14090,25 @@ impl EnvironmentsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Start Environment. Set `.if_match(etag)` before sending.
+    pub fn start(&self) -> StartEnvironmentRequest {
+        StartEnvironmentRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "start_environment",
+                method: reqwest::Method::POST,
+                path: "/api/v1/environments/{environment_id}/start",
+                statuses: &[202],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13796,6 +14126,7 @@ impl EnvironmentsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13844,6 +14175,7 @@ impl EnvironmentsHandleComputer {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13865,6 +14197,7 @@ impl EnvironmentsHandleCreation {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13886,6 +14219,7 @@ impl EnvironmentsHandleCredentialSessions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13914,6 +14248,7 @@ impl EnvironmentsHandleDebugHold {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13937,6 +14272,7 @@ impl EnvironmentsHandleDesktopControl {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13954,6 +14290,7 @@ impl EnvironmentsHandleDesktopControl {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -13972,6 +14309,7 @@ impl EnvironmentsHandleDesktopControl {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -13995,6 +14333,7 @@ impl EnvironmentsHandleDesktopControl {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14018,6 +14357,7 @@ impl EnvironmentsHandleDesktopPreview {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14049,6 +14389,7 @@ impl EnvironmentsHandleKubernetesDiagnostics {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14070,6 +14411,7 @@ impl EnvironmentsHandleKubernetesLogs {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14092,6 +14434,7 @@ impl EnvironmentsHandleMetricsBinding {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14116,6 +14459,7 @@ impl EnvironmentsHandleMetrics {
                     retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -14142,6 +14486,7 @@ impl EnvironmentsHandleMetricsCollector {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14163,6 +14508,7 @@ impl FindingsAnalyses {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14185,6 +14531,7 @@ impl FindingsAnalyses {
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14208,6 +14555,7 @@ impl FindingsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14226,6 +14574,7 @@ impl FindingsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14257,6 +14606,7 @@ impl AuthInvitationsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -14280,6 +14630,7 @@ impl ConnectionsMcpServers {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14313,6 +14664,7 @@ impl Models {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14335,6 +14687,7 @@ impl Models {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14361,6 +14714,7 @@ impl ModelsMediaDefaults {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14382,6 +14736,7 @@ impl ModelsMediaDefaults {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14405,6 +14760,7 @@ impl Memories {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14427,6 +14783,7 @@ impl Memories {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14462,6 +14819,7 @@ impl MemoriesGuidancePresets {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14483,6 +14841,7 @@ impl MemoriesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14500,6 +14859,7 @@ impl MemoriesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14518,6 +14878,7 @@ impl MemoriesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14553,6 +14914,7 @@ impl MemoriesHandleFiles {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14577,6 +14939,7 @@ impl MemoriesHandleFiles {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14597,6 +14960,7 @@ impl MemoriesHandleFiles {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14623,6 +14987,7 @@ impl MemoriesHandleFilesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14640,6 +15005,7 @@ impl MemoriesHandleFilesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14658,6 +15024,7 @@ impl MemoriesHandleFilesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14681,6 +15048,7 @@ impl MemoriesHandleOrganization {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14699,6 +15067,7 @@ impl MemoriesHandleOrganization {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14722,6 +15091,7 @@ impl MemoriesHandleRecords {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14746,6 +15116,7 @@ impl MemoriesHandleRecords {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14766,6 +15137,7 @@ impl MemoriesHandleRecords {
                     retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14792,6 +15164,7 @@ impl MemoriesHandleRecordsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14810,6 +15183,7 @@ impl MemoriesHandleRecordsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14833,6 +15207,7 @@ impl MemoriesHandleRevisions {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["path"],
             },
         ))
@@ -14850,6 +15225,7 @@ impl MemoriesHandleRevisions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14880,6 +15256,7 @@ impl MemoriesHandleRevisionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14897,6 +15274,7 @@ impl MemoriesHandleRevisionsHandle {
                 retry: Retry::None,
                 if_match: Match::Optional,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14918,6 +15296,7 @@ impl MemoriesOrganizations {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14942,6 +15321,7 @@ impl MemoriesOrganizations {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -14968,6 +15348,7 @@ impl MemoriesOrganizationsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -14992,6 +15373,7 @@ impl MemoriesOrganizationsHandleCandidate {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15010,6 +15392,7 @@ impl MemoriesOrganizationsHandleCandidate {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15029,6 +15412,7 @@ impl MemoriesOrganizationsHandleCandidate {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15059,6 +15443,7 @@ impl MemoriesOrganizationsHandleCandidateDiff {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["path"],
             },
         ))
@@ -15080,6 +15465,7 @@ impl MemoriesOrganizationsHandleCandidateFile {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["path", "candidate_seq"],
             },
         ))
@@ -15101,6 +15487,7 @@ impl MemoriesOrganizationsHandleCandidateReplacement {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["candidate_seq", "target_seq"],
             },
         ))
@@ -15122,6 +15509,7 @@ impl ProvidersMemories {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15144,6 +15532,7 @@ impl ProvidersMemories {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15170,6 +15559,7 @@ impl ProvidersMemoriesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15187,6 +15577,7 @@ impl ProvidersMemoriesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15205,6 +15596,7 @@ impl ProvidersMemoriesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15224,6 +15616,7 @@ impl ProvidersMemoriesHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15245,6 +15638,7 @@ impl MemoriesSpaces {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15269,6 +15663,7 @@ impl MemoriesSpaces {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15295,6 +15690,7 @@ impl MemoriesSpacesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15312,6 +15708,7 @@ impl MemoriesSpacesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15330,6 +15727,7 @@ impl MemoriesSpacesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15362,6 +15760,7 @@ impl MemoriesSpacesHandleOrganization {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15383,6 +15782,7 @@ impl MemoriesSpacesHandleOrganizations {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15406,6 +15806,7 @@ impl MemoriesSpacesHandleOrganizations {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15427,6 +15828,7 @@ impl MemoriesSpacesHandleSessions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15454,6 +15856,7 @@ impl MetricsDashboards {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15478,6 +15881,7 @@ impl MetricsDashboards {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15507,6 +15911,7 @@ impl MetricsDashboardsPreset {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15528,6 +15933,7 @@ impl MetricsDashboardsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15545,6 +15951,7 @@ impl MetricsDashboardsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15563,6 +15970,7 @@ impl MetricsDashboardsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15586,6 +15994,7 @@ impl MetricsDataSources {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15610,6 +16019,7 @@ impl MetricsDataSources {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15642,6 +16052,7 @@ impl MetricsDataSourcesCapabilities {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15663,6 +16074,7 @@ impl MetricsDataSourcesDeploymentPreset {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15684,6 +16096,7 @@ impl MetricsDataSourcesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15701,6 +16114,7 @@ impl MetricsDataSourcesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15719,6 +16133,7 @@ impl MetricsDataSourcesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15739,6 +16154,7 @@ impl MetricsDataSourcesHandle {
                     retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -15762,6 +16178,7 @@ impl ModelsCatalog {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15789,6 +16206,7 @@ impl ProvidersModels {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15811,6 +16229,7 @@ impl ProvidersModels {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15837,6 +16256,7 @@ impl ProvidersModelsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15854,6 +16274,7 @@ impl ProvidersModelsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15872,6 +16293,7 @@ impl ProvidersModelsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15892,6 +16314,7 @@ impl ProvidersModelsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -15911,6 +16334,7 @@ impl ProvidersModelsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15938,6 +16362,7 @@ impl ProvidersModelsHandleAuthorization {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15955,6 +16380,7 @@ impl ProvidersModelsHandleAuthorization {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -15980,6 +16406,7 @@ impl ProvidersModelsHandleAuthorizationCallback {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16003,6 +16430,7 @@ impl ProvidersModelsHandleModels {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16024,6 +16452,7 @@ impl ModelsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16042,6 +16471,7 @@ impl ModelsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16062,6 +16492,7 @@ impl ModelsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16085,6 +16516,7 @@ impl Organizations {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16115,6 +16547,7 @@ impl OrganizationsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16133,6 +16566,7 @@ impl OrganizationsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16180,6 +16614,7 @@ impl OrganizationsHandleAppPlugins {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16205,6 +16640,7 @@ impl OrganizationsHandleAppPluginsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16228,6 +16664,7 @@ impl OrganizationsHandleAuditEvents {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16255,6 +16692,7 @@ impl OrganizationsHandleGrants {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16279,6 +16717,7 @@ impl OrganizationsHandleGrants {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16305,6 +16744,7 @@ impl OrganizationsHandleGrantsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16323,6 +16763,7 @@ impl OrganizationsHandleGrantsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16346,6 +16787,7 @@ impl OrganizationsHandleIcon {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16363,6 +16805,7 @@ impl OrganizationsHandleIcon {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16381,6 +16824,7 @@ impl OrganizationsHandleIcon {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: false,
+                    retry_after: false,
                     required: &["Content-Type"],
                 },
             )
@@ -16404,6 +16848,7 @@ impl OrganizationsHandleInvitations {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16428,6 +16873,7 @@ impl OrganizationsHandleInvitations {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16454,6 +16900,7 @@ impl OrganizationsHandleInvitationsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16471,6 +16918,7 @@ impl OrganizationsHandleInvitationsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16492,6 +16940,7 @@ impl OrganizationsHandleMembers {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16529,6 +16978,7 @@ impl OrganizationsHandleMembersHandlePasswordReset {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16550,6 +17000,7 @@ impl OrganizationsHandleUpdateNotices {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16571,6 +17022,7 @@ impl OrganizationsHandleWorkspaces {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16595,6 +17047,7 @@ impl OrganizationsHandleWorkspaces {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16618,6 +17071,7 @@ impl AgentsPlugins {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16646,6 +17100,7 @@ impl ProvidersTypesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16667,6 +17122,7 @@ impl Realtime {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["agent_id"],
             },
         ))
@@ -16688,6 +17144,7 @@ impl Realtime {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16711,6 +17168,7 @@ impl Runs {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16742,6 +17200,7 @@ impl RunsHandle {
                     retry: Retry::SafeRead,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16762,11 +17221,30 @@ impl RunsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
             .json(&body),
         )
+    }
+    /// Cancel Run.
+    pub fn cancel(&self) -> CancelRunRequest {
+        CancelRunRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "cancel_run",
+                method: reqwest::Method::POST,
+                path: "/api/v1/runs/{run_id}/cancel",
+                statuses: &[200],
+                retry: Retry::SafeRepeatPost,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
     }
     /// Fork Run.
     pub fn fork(&self, body: models::Fork) -> ForkRunRequest {
@@ -16782,28 +17260,12 @@ impl RunsHandle {
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
             .json(&body),
         )
-    }
-    /// Interrupt Run.
-    pub fn cancel(&self) -> InterruptRunRequest {
-        InterruptRunRequest(Request::new(
-            self.0.client.clone(),
-            self.0.ids.clone(),
-            Operation {
-                name: "interrupt_run",
-                method: reqwest::Method::POST,
-                path: "/api/v1/runs/{run_id}/interrupt",
-                statuses: &[200],
-                retry: Retry::SafeRepeatPost,
-                if_match: Match::None,
-                workspace: true,
-                required: &[],
-            },
-        ))
     }
     /// Resume Run.
     pub(crate) fn resume_request(&self, body: models::Resume) -> ResumeRunRequest {
@@ -16819,6 +17281,7 @@ impl RunsHandle {
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -16866,6 +17329,7 @@ impl RunsHandleAgent {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16907,6 +17371,7 @@ impl RunsHandleAppsHandleOpen {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -16936,6 +17401,7 @@ impl RunsHandleAppsHandleResourcesRead {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16960,6 +17426,7 @@ impl RunsHandleAppsHandleTools {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -16983,6 +17450,7 @@ impl RunsHandleAttempts {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17007,6 +17475,7 @@ impl RunsHandleAttemptsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17031,6 +17500,7 @@ impl RunsHandleAttemptsHandleTrace {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17065,6 +17535,7 @@ impl RunsHandleContentsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17093,6 +17564,7 @@ impl RunsHandleImagesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17114,6 +17586,7 @@ impl RunsHandleItems {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17145,6 +17618,7 @@ impl RunsHandleItemsHandleContent {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["ordinal"],
             },
         ))
@@ -17166,6 +17640,7 @@ impl RunsHandleLineage {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17193,6 +17668,7 @@ impl RunsHandleMcpInputs {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17218,6 +17694,7 @@ impl RunsHandleMcpInputsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17241,6 +17718,7 @@ impl Schedules {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17263,6 +17741,7 @@ impl Schedules {
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -17293,6 +17772,7 @@ impl SchedulesPreview {
                     retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17316,6 +17796,7 @@ impl SchedulesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17333,6 +17814,7 @@ impl SchedulesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17351,6 +17833,7 @@ impl SchedulesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17371,6 +17854,7 @@ impl SchedulesHandle {
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17391,6 +17875,7 @@ impl SchedulesHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -17411,6 +17896,7 @@ impl SchedulesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17431,6 +17917,7 @@ impl SchedulesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17460,6 +17947,7 @@ impl SchedulesHandleOccurrences {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17490,6 +17978,7 @@ impl SchedulesHandleOccurrencesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17511,6 +18000,7 @@ impl SchedulesHandleStatus {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17532,14 +18022,13 @@ impl Sessions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
     }
     /// Lazily read all cursor pages, including empty pages with a continuation.
-    pub fn list_all(
-        &self,
-    ) -> impl Stream<Item = Result<models::SessionView, Error>> + Send + 'static {
+    pub fn list_all(&self) -> impl Stream<Item = Result<ListSessionsItem, Error>> + Send + 'static {
         self.list().all()
     }
     /// Create Session.
@@ -17556,6 +18045,7 @@ impl Sessions {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17582,6 +18072,7 @@ impl SessionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17600,6 +18091,7 @@ impl SessionsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17622,6 +18114,7 @@ impl SessionsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17646,6 +18139,7 @@ impl SessionsHandleMessageAuthors {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["entry_id"],
             },
         ))
@@ -17667,6 +18161,7 @@ impl SessionsHandleThreads {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17694,6 +18189,7 @@ impl SkillsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17712,6 +18208,7 @@ impl SkillsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17731,6 +18228,7 @@ impl SkillsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17749,6 +18247,7 @@ impl SkillsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -17768,6 +18267,7 @@ impl SkillsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17792,6 +18292,7 @@ impl SkillsHandleRevisions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17816,6 +18317,7 @@ impl SkillsHandleRevisions {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -17842,6 +18344,7 @@ impl SkillsHandleRevisionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17859,6 +18362,7 @@ impl SkillsHandleRevisionsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17886,6 +18390,7 @@ impl SkillsHandleRevisionsHandleContent {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17914,6 +18419,7 @@ impl SkillsHandleRevisionsHandleFilesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17935,6 +18441,7 @@ impl AssetsStorage {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17956,6 +18463,7 @@ impl Subscriptions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -17980,6 +18488,7 @@ impl Subscriptions {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18006,6 +18515,7 @@ impl SubscriptionsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18023,6 +18533,7 @@ impl SubscriptionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18041,6 +18552,7 @@ impl SubscriptionsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18067,6 +18579,7 @@ impl SubscriptionsHandleDeliveries {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18097,6 +18610,7 @@ impl SubscriptionsHandleDeliveriesHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18118,14 +18632,13 @@ impl Threads {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
     }
     /// Lazily read all cursor pages, including empty pages with a continuation.
-    pub fn list_all(
-        &self,
-    ) -> impl Stream<Item = Result<models::ThreadView, Error>> + Send + 'static {
+    pub fn list_all(&self) -> impl Stream<Item = Result<ListThreadsItem, Error>> + Send + 'static {
         self.list().all()
     }
     /// Create Thread.
@@ -18142,6 +18655,7 @@ impl Threads {
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18168,6 +18682,7 @@ impl ThreadsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18186,6 +18701,7 @@ impl ThreadsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18205,6 +18721,7 @@ impl ThreadsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18240,6 +18757,7 @@ impl ThreadsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18264,6 +18782,7 @@ impl ThreadsHandleBrowser {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18282,6 +18801,7 @@ impl ThreadsHandleBrowser {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18305,6 +18825,7 @@ impl ThreadsHandleEnvironments {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18323,6 +18844,7 @@ impl ThreadsHandleEnvironments {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18349,6 +18871,7 @@ impl ThreadsHandleEnvironmentsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18367,6 +18890,7 @@ impl ThreadsHandleEnvironmentsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18390,6 +18914,7 @@ impl ThreadsHandleInbox {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18412,6 +18937,7 @@ impl ThreadsHandleInbox {
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -18432,6 +18958,7 @@ impl ThreadsHandleInbox {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18458,6 +18985,7 @@ impl ThreadsHandleInboxHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18476,6 +19004,7 @@ impl ThreadsHandleInboxHandle {
                     retry: Retry::SafeRead,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18496,6 +19025,7 @@ impl ThreadsHandleInboxHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -18519,6 +19049,7 @@ impl ThreadsHandleMemories {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18537,6 +19068,7 @@ impl ThreadsHandleMemories {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18563,6 +19095,7 @@ impl ThreadsHandleMemoriesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18581,6 +19114,7 @@ impl ThreadsHandleMemoriesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18604,6 +19138,7 @@ impl ThreadsHandleRuns {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18645,6 +19180,7 @@ impl ThreadsHandleSessionBindingsHandleHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18663,6 +19199,7 @@ impl ThreadsHandleSessionBindingsHandleHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18686,6 +19223,7 @@ impl ThreadsHandleToolExecutions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18716,6 +19254,7 @@ impl ThreadsHandleToolExecutionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18733,6 +19272,7 @@ impl ThreadsHandleToolExecutionsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18751,6 +19291,7 @@ impl ThreadsHandleToolExecutionsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -18770,6 +19311,7 @@ impl ThreadsHandleToolExecutionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18787,6 +19329,7 @@ impl ThreadsHandleToolExecutionsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18808,6 +19351,7 @@ impl AgentsToolsets {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18835,6 +19379,7 @@ impl AgentsToolsetsDefinitions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["name"],
             },
         ))
@@ -18856,6 +19401,7 @@ impl AgentsToolsetsIndex {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18886,6 +19432,7 @@ impl Traces {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18917,6 +19464,7 @@ impl TracesBackend {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18938,6 +19486,7 @@ impl TracesSearch {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["started_after", "started_before"],
             },
         ))
@@ -18965,6 +19514,7 @@ impl TracesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -18989,6 +19539,7 @@ impl TracesHandleSpans {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19019,6 +19570,7 @@ impl TracesHandleSpansHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19043,6 +19595,7 @@ impl TracesHandleSpansHandleContent {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19061,10 +19614,11 @@ impl AssetsUploads {
                     name: "create_upload",
                     method: reqwest::Method::POST,
                     path: "/api/v1/uploads",
-                    statuses: &[200, 201],
+                    statuses: &[200],
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -19088,6 +19642,7 @@ impl Usage {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19133,6 +19688,7 @@ impl UsageAgents {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["start", "end"],
             },
         ))
@@ -19160,6 +19716,7 @@ impl UsageContext {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19181,6 +19738,7 @@ impl UsageMembers {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["start", "end"],
             },
         ))
@@ -19208,6 +19766,7 @@ impl UsageModels {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["start", "end"],
             },
         ))
@@ -19235,6 +19794,7 @@ impl UsageOverview {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["start", "end"],
             },
         ))
@@ -19270,6 +19830,7 @@ impl UsageRecordsHandleMetrics {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19291,6 +19852,7 @@ impl UsageRuns {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19316,6 +19878,7 @@ impl UsageSessions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &["start", "end", "agent_id"],
             },
         ))
@@ -19353,6 +19916,7 @@ impl UsersMe {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19371,6 +19935,7 @@ impl UsersMe {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -19391,6 +19956,7 @@ impl UsersMe {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -19411,6 +19977,7 @@ impl UsersMe {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: true,
                     required: &[],
                 },
             )
@@ -19446,6 +20013,7 @@ impl UsersMeAuditEvents {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19473,6 +20041,7 @@ impl UsersMeAvatar {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19491,6 +20060,7 @@ impl UsersMeAvatar {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: false,
+                    retry_after: false,
                     required: &["Content-Type"],
                 },
             )
@@ -19514,6 +20084,7 @@ impl UsersMeKeys {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19536,6 +20107,7 @@ impl UsersMeKeys {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -19562,6 +20134,7 @@ impl UsersMeKeysHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19583,6 +20156,7 @@ impl UsersMeLoginSessions {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19613,6 +20187,7 @@ impl UsersMeLoginSessionsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19641,6 +20216,7 @@ impl UsersHandleAvatar {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19662,6 +20238,7 @@ impl ProvidersWeb {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19684,6 +20261,7 @@ impl ProvidersWeb {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -19710,6 +20288,7 @@ impl ProvidersWebHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19727,6 +20306,7 @@ impl ProvidersWebHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19745,6 +20325,7 @@ impl ProvidersWebHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -19764,6 +20345,7 @@ impl ProvidersWebHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19785,6 +20367,7 @@ impl Workspaces {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19815,6 +20398,7 @@ impl WorkspacesHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19833,6 +20417,7 @@ impl WorkspacesHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -19852,6 +20437,7 @@ impl WorkspacesHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19891,6 +20477,7 @@ impl WorkspacesHandleAuditEvents {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19918,6 +20505,7 @@ impl WorkspacesHandleGrants {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19942,6 +20530,7 @@ impl WorkspacesHandleGrants {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -19968,6 +20557,7 @@ impl WorkspacesHandleGrantsHandle {
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -19986,6 +20576,7 @@ impl WorkspacesHandleGrantsHandle {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -20009,6 +20600,7 @@ impl WorkspacesHandleIcon {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20026,6 +20618,7 @@ impl WorkspacesHandleIcon {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20044,6 +20637,7 @@ impl WorkspacesHandleIcon {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: false,
+                    retry_after: false,
                     required: &["Content-Type"],
                 },
             )
@@ -20067,6 +20661,7 @@ impl WorkspacesHandleInvitations {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20091,6 +20686,7 @@ impl WorkspacesHandleInvitations {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -20117,6 +20713,7 @@ impl WorkspacesHandleInvitationsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20134,6 +20731,7 @@ impl WorkspacesHandleInvitationsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20155,6 +20753,7 @@ impl WorkspacesHandleKeys {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20183,6 +20782,7 @@ impl WorkspacesHandleKeysHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20204,6 +20804,7 @@ impl WorkspacesHandleServiceAccounts {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20228,6 +20829,7 @@ impl WorkspacesHandleServiceAccounts {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -20254,6 +20856,7 @@ impl WorkspacesHandleServiceAccountsHandle {
                 retry: Retry::None,
                 if_match: Match::Required,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20271,6 +20874,7 @@ impl WorkspacesHandleServiceAccountsHandle {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20289,6 +20893,7 @@ impl WorkspacesHandleServiceAccountsHandle {
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )
@@ -20315,6 +20920,7 @@ impl WorkspacesHandleServiceAccountsHandleKeys {
                 retry: Retry::SafeRead,
                 if_match: Match::None,
                 workspace: false,
+                retry_after: false,
                 required: &[],
             },
         ))
@@ -20337,6 +20943,7 @@ impl WorkspacesHandleServiceAccountsHandleKeys {
                     retry: Retry::None,
                     if_match: Match::None,
                     workspace: false,
+                    retry_after: false,
                     required: &[],
                 },
             )

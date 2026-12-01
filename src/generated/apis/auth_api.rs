@@ -20,6 +20,7 @@ use tokio_util::codec::{BytesCodec, FramedRead};
 #[serde(untagged)]
 pub enum AcceptError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -37,6 +38,7 @@ pub enum AuthConfigurationError {
 #[serde(untagged)]
 pub enum BootstrapAdministratorError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -46,6 +48,7 @@ pub enum BootstrapAdministratorError {
 #[serde(untagged)]
 pub enum ChangePasswordError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -55,6 +58,7 @@ pub enum ChangePasswordError {
 #[serde(untagged)]
 pub enum ConfirmEmailChangeError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -64,6 +68,7 @@ pub enum ConfirmEmailChangeError {
 #[serde(untagged)]
 pub enum ConfirmPasswordResetError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -91,6 +96,7 @@ pub enum DeleteUserAvatarError {
 #[serde(untagged)]
 pub enum DisableAccountError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -152,6 +158,7 @@ pub enum LogoutError {
 #[serde(untagged)]
 pub enum PasswordLoginError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -170,6 +177,7 @@ pub enum PutUserAvatarError {
 #[serde(untagged)]
 pub enum RequestPasswordResetError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -205,6 +213,7 @@ pub enum SessionProfileError {
 #[serde(untagged)]
 pub enum UpdateProfileError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }

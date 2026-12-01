@@ -72,6 +72,7 @@ pub(crate) struct Operation {
     pub statuses: &'static [u16],
     pub retry: Retry,
     pub if_match: Match,
+    pub retry_after: bool,
     pub workspace: bool,
     pub required: &'static [&'static str],
 }
@@ -266,7 +267,7 @@ impl Request {
                 let Some(delay) = result
                     .as_ref()
                     .err()
-                    .and_then(|err| retry_delay(err, attempt))
+                    .and_then(|err| retry_delay(err, attempt, self.operation.retry_after))
                 else {
                     return result;
                 };
@@ -335,7 +336,7 @@ impl Request {
     }
 }
 
-fn retry_delay(error: &Error, attempt: u32) -> Option<Duration> {
+fn retry_delay(error: &Error, attempt: u32, documented_retry_after: bool) -> Option<Duration> {
     match error {
         Error::Api(e) if matches!(e.status, 408 | 429 | 500..=599) => {
             if let Some(value) = &e.retry_after {
@@ -356,6 +357,10 @@ fn retry_delay(error: &Error, attempt: u32) -> Option<Duration> {
                     // Decline long waits rather than retrying before the server allows it.
                     return (delay <= Duration::from_secs(60)).then_some(delay);
                 }
+            }
+            if e.status == 429 && documented_retry_after {
+                // A documented throttle says when to retry. Do not invent a delay.
+                return None;
             }
         }
         Error::Connection(e) if !matches!(e.stage, crate::TransportStage::Build) => {}
@@ -432,6 +437,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn documented_throttle_only_retries_when_the_server_supplies_a_valid_delay() {
+        let error = |header: Option<&str>| {
+            Error::Api(Box::new(crate::ApiError {
+                status: 429,
+                code: "rate_limited".into(),
+                message: String::new(),
+                details: Value::Null,
+                reason: None,
+                request_id: None,
+                retry_after: header.map(str::to_owned),
+                headers: Default::default(),
+            }))
+        };
+        assert_eq!(retry_delay(&error(None), 0, true), None);
+        assert_eq!(retry_delay(&error(Some("invalid")), 0, true), None);
+        assert_eq!(
+            retry_delay(&error(Some("0")), 0, true),
+            Some(Duration::ZERO)
+        );
+        assert_eq!(
+            retry_delay(&error(None), 0, false),
+            Some(Duration::from_millis(100))
+        );
+    }
+
+    #[test]
     fn retry_after_waits_longer_than_the_budget_are_not_retried_early() {
         let error = |value: String| {
             Error::Api(Box::new(crate::ApiError {
@@ -446,10 +477,10 @@ mod tests {
             }))
         };
         let future = (chrono::Utc::now() + chrono::TimeDelta::minutes(5)).to_rfc2822();
-        assert_eq!(retry_delay(&error(future), 0), None);
-        assert_eq!(retry_delay(&error("61".into()), 0), None);
+        assert_eq!(retry_delay(&error(future), 0, true), None);
+        assert_eq!(retry_delay(&error("61".into()), 0, true), None);
         assert_eq!(
-            retry_delay(&error("60".into()), 0),
+            retry_delay(&error("60".into()), 0, true),
             Some(Duration::from_secs(60))
         );
     }

@@ -27,6 +27,7 @@ pub enum ArchiveSkillError {
 #[serde(untagged)]
 pub enum CreateSkillError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -36,6 +37,7 @@ pub enum CreateSkillError {
 #[serde(untagged)]
 pub enum CreateSkillRevisionError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
@@ -135,6 +137,7 @@ pub enum UpdateSkillError {
 #[serde(untagged)]
 pub enum ValidateSkillError {
     Status400(models::ErrorEnvelope),
+    Status429(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }

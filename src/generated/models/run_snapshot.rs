@@ -17,9 +17,6 @@ pub struct RunSnapshot {
     #[serde(rename = "complete")]
     pub complete: bool,
 
-    #[serde(rename = "continuation", deserialize_with = "Option::deserialize")]
-    pub continuation: Option<Box<models::DisplayContinuation>>,
-
     #[serde(rename = "first")]
     pub first: i32,
 
@@ -37,7 +34,6 @@ impl RunSnapshot {
     /// A run's committed items from ordinal `first` on. The receiver deletes the items it holds from `first` on and inserts these; earlier items are final. `complete` marks the run's final display.
     pub fn new(
         complete: bool,
-        continuation: Option<models::DisplayContinuation>,
         first: i32,
         items: Vec<models::Item>,
         run_id: String,
@@ -45,11 +41,6 @@ impl RunSnapshot {
     ) -> RunSnapshot {
         RunSnapshot {
             complete,
-            continuation: if let Some(x) = continuation {
-                Some(Box::new(x))
-            } else {
-                None
-            },
             first,
             items,
             run_id,

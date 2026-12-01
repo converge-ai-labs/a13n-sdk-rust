@@ -12,7 +12,7 @@ fn thread() -> Value {
     json!({"thread":sample("ThreadView"),"current_run":null,"last_run":null,"entries":[]})
 }
 fn items() -> Value {
-    json!({"thread_id":"t","run_id":"r","first":6,"items":[],"continuation":null,"complete":false})
+    json!({"thread_id":"t","run_id":"r","first":6,"items":[],"complete":false})
 }
 fn delta() -> Value {
     json!({"thread_id":"t","run_id":"r","attempt":1,"sequence":2,
@@ -72,7 +72,7 @@ async fn session_frames_are_typed_snapshot_based_and_distinct_from_thread_cursor
             matches!(reader.next().await.unwrap(),Some(SessionFrame::Thread(state)) if state.current_run.is_none() && state.entries.is_empty())
         );
         assert!(
-            matches!(reader.next().await.unwrap(),Some(SessionFrame::Items(state)) if state.first==6 && state.continuation.is_none() && !state.complete)
+            matches!(reader.next().await.unwrap(),Some(SessionFrame::Items(state)) if state.first==6 && !state.complete)
         );
         let Some(SessionFrame::Delta(event)) = reader.next().await.unwrap() else {
             panic!("delta")
@@ -130,18 +130,15 @@ async fn session_cancelled_read_retains_partial_utf8_and_close_is_local() {
 async fn known_session_frames_require_nullable_fields_and_reject_ids_wrong_shapes_and_truncation() {
     let mut no_item = delta();
     no_item.as_object_mut().unwrap().remove("item");
-    let mut no_continuation = items();
-    no_continuation
-        .as_object_mut()
-        .unwrap()
-        .remove("continuation");
+    let mut no_items = items();
+    no_items.as_object_mut().unwrap().remove("items");
     let mut no_current = thread();
     no_current.as_object_mut().unwrap().remove("current_run");
     let mut wrong = items();
     wrong["first"] = json!(false);
     for (body, kind) in [
         (frame("delta", no_item), ProtocolKind::InvalidFrame),
-        (frame("items", no_continuation), ProtocolKind::InvalidFrame),
+        (frame("items", no_items), ProtocolKind::InvalidFrame),
         (frame("thread", no_current), ProtocolKind::InvalidFrame),
         (frame("items", wrong), ProtocolKind::InvalidFrame),
         (
@@ -228,7 +225,6 @@ async fn session_nested_required_fields_and_display_bounds_stop_invalid_frames()
         .as_object_mut()
         .unwrap()
         .remove("output");
-    let continuation = json!({"run_id":"r","next_ordinal":1,"position":{"attempt":0,"sequence":0}});
     let mut invalid = vec![
         ("thread", missing_thread_field),
         ("thread", missing_run_field),
@@ -239,29 +235,11 @@ async fn session_nested_required_fields_and_display_bounds_stop_invalid_frames()
     let mut empty_item = items();
     empty_item["items"] = json!([{}]);
     invalid.push(("items", empty_item));
-    for (field, value) in [
-        ("position", json!({})),
-        ("position", json!({"attempt":-1,"sequence":0})),
-        ("position", json!({"attempt":0,"sequence":-1})),
-        ("next_ordinal", json!(0)),
-    ] {
-        let mut snapshot = items();
-        snapshot["continuation"] = continuation.clone();
-        snapshot["continuation"][field] = value;
-        invalid.push(("items", snapshot));
-    }
-    for field in [
-        "full_content",
-        "fragments",
-        "memory_sources",
-        "observer",
-        "response_groups",
-    ] {
-        let mut snapshot = items();
-        snapshot["continuation"] = continuation.clone();
-        snapshot["continuation"][field] = Value::Null;
-        invalid.push(("items", snapshot));
-    }
+    let mut missing_input = thread();
+    let mut entry = sample("EntryView");
+    entry.as_object_mut().unwrap().remove("input");
+    missing_input["entries"] = json!([entry]);
+    invalid.push(("thread", missing_input));
     for (kind, value) in invalid {
         let body = frame(kind, value);
         let fixture = server(move |_| Reply::sse(&body)).await;
@@ -290,8 +268,6 @@ async fn session_full_snapshots_reuse_canonical_models_and_preserve_skill_policy
         state["last_run"] = run;
         let mut snapshot = items();
         snapshot["items"] = json!([sample("Item")]);
-        snapshot["continuation"] =
-            json!({"run_id":"r","next_ordinal":1,"position":{"attempt":0,"sequence":0}});
         let body = format!("{}{}", frame("thread", state), frame("items", snapshot));
         let fixture = server(move |_| Reply::sse(&body)).await;
         let sdk = client(&fixture);
@@ -311,7 +287,7 @@ async fn session_full_snapshots_reuse_canonical_models_and_preserve_skill_policy
             policy
         );
         assert!(
-            matches!(reader.next().await.unwrap(),Some(SessionFrame::Items(value)) if value.continuation.as_ref().unwrap().position.attempt==0 && value.items.len()==1)
+            matches!(reader.next().await.unwrap(),Some(SessionFrame::Items(value)) if value.items.len()==1)
         );
         reader.close();
     }
@@ -563,11 +539,12 @@ async fn session_reassembles_citations_and_reconnects_without_a_cursor() {
     }}})
     .to_string();
     let (head, tail) = assembled.split_at(assembled.len() / 2);
+    let patch = json!({"changes":[{"op":"update","id":"m","set":{"citations":[]}}]});
     let fragment = |index, data| {
         frame(
             "delta",
             json!({"thread_id":"t","run_id":"r","attempt":1,"sequence":index+1,
-        "item":null,"event":{"type":"CUSTOM","name":"a13n.stream.fragment","value":{"id":"r:fragment","index":index,"count":2,"data":data}}}),
+        "item":if index == 0 { Value::Null } else { patch.clone() },"event":{"type":"CUSTOM","name":"a13n.stream.fragment","value":{"id":"r:fragment","index":index,"count":2,"data":data}}}),
         )
     };
     let wire = fragment(0, head) + &fragment(1, tail);
@@ -587,6 +564,7 @@ async fn session_reassembles_citations_and_reconnects_without_a_cursor() {
         panic!("expected a reassembled delta")
     };
     assert_eq!(delta.sequence, 2);
+    assert_eq!(serde_json::to_value(&delta.item).unwrap(), patch);
     let AgUiEvent::TextCitations(citations) = delta.ag_ui_event().unwrap() else {
         panic!("expected citations")
     };

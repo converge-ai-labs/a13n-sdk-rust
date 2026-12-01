@@ -2,6 +2,8 @@
 # Shared input selection for local imports and automatic proposals.
 files='{
   "openapi.json": "proto/a13n-service/openapi.json",
+  "sdk-overlay.json": "proto/a13n-service/sdk-overlay.json",
+  "realtime-stream.schema.json": "proto/a13n-service/realtime-stream.schema.json",
   "thread-stream.schema.json": "proto/a13n-service/thread-stream.schema.json",
   "session-stream.schema.json": "proto/a13n-service/session-stream.schema.json",
   "semantics/api-conventions.md": "spec/api-conventions.md",

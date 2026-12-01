@@ -1,10 +1,10 @@
 # a13n Rust SDK
 
-`a13n` is the async Rust client for a13n Service. This release targets Service 0.8.0. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
+`a13n` is the async Rust client for a13n Service. This release targets Service 0.9.0. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
 
 ```toml
 [dependencies]
-a13n = "0.8"
+a13n = "0.9"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -39,7 +39,7 @@ async fn main() -> Result<(), a13n::Error> {
         .idempotency_key("follow-up-42")
         .timeout(Duration::from_secs(20))
         .await?;
-    let run = entry.result().await?;
+    let run = entry.wait().await?;
     println!("{}: {}", run.id, run.status);
     Ok(())
 }

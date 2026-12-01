@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// EnvironmentUpdate : Fields left out stay unchanged. Only an external target has an endpoint and token; a new endpoint comes with its token, so a stored token never reaches an endpoint it was not entered for.
+/// EnvironmentUpdate : Omitted fields stay unchanged. Null idle_policy restores template inheritance. A new external endpoint requires its token.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EnvironmentUpdate {
     #[serde(
@@ -22,11 +22,25 @@ pub struct EnvironmentUpdate {
     pub endpoint: crate::Patch<String>,
 
     #[serde(
+        rename = "idle_policy",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub idle_policy: crate::Patch<Box<models::IdlePolicy>>,
+
+    #[serde(
         rename = "name",
         default,
         skip_serializing_if = "crate::Patch::is_omit"
     )]
     pub name: crate::Patch<String>,
+
+    #[serde(
+        rename = "reclamation",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub reclamation: crate::Patch<Box<models::Reclamation>>,
 
     #[serde(
         rename = "token",
@@ -37,11 +51,13 @@ pub struct EnvironmentUpdate {
 }
 
 impl EnvironmentUpdate {
-    /// Fields left out stay unchanged. Only an external target has an endpoint and token; a new endpoint comes with its token, so a stored token never reaches an endpoint it was not entered for.
+    /// Omitted fields stay unchanged. Null idle_policy restores template inheritance. A new external endpoint requires its token.
     pub fn new() -> EnvironmentUpdate {
         EnvironmentUpdate {
             endpoint: crate::Patch::Omit,
+            idle_policy: crate::Patch::Omit,
             name: crate::Patch::Omit,
+            reclamation: crate::Patch::Omit,
             token: crate::Patch::Omit,
         }
     }

@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MessagePayload {
+    #[serde(deserialize_with = "deserialize_array_content")]
     #[serde(rename = "content")]
     pub content: Vec<models::Part>,
 }
@@ -21,4 +22,15 @@ impl MessagePayload {
     pub fn new(content: Vec<models::Part>) -> MessagePayload {
         MessagePayload { content }
     }
+}
+fn deserialize_array_content<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<models::Part>, D::Error> {
+    let values = <Vec<models::Part>>::deserialize(deserializer)?;
+    if values.len() < 1 {
+        return Err(serde::de::Error::custom(
+            "array shorter than its required minimum",
+        ));
+    }
+    Ok(values)
 }

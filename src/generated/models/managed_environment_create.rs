@@ -15,6 +15,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ManagedEnvironmentCreate {
     #[serde(
+        rename = "idle_policy",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub idle_policy: Option<Option<Box<models::IdlePolicy>>>,
+
+    #[serde(
         rename = "metrics_data_source_id",
         default,
         with = "::serde_with::rust::double_option",
@@ -44,6 +52,7 @@ impl ManagedEnvironmentCreate {
     /// A workspace-managed sandbox reserved from a template, for threads to mount; maintenance creates it.
     pub fn new(template_id: String) -> ManagedEnvironmentCreate {
         ManagedEnvironmentCreate {
+            idle_policy: None,
             metrics_data_source_id: None,
             metrics_labels: None,
             name: None,

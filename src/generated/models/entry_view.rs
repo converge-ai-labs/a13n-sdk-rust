@@ -30,6 +30,14 @@ pub struct EntryView {
     #[serde(rename = "assigned_run_id", deserialize_with = "Option::deserialize")]
     pub assigned_run_id: Option<String>,
 
+    #[serde(
+        rename = "blocked_by_run_id",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub blocked_by_run_id: Option<Option<String>>,
+
     #[serde(rename = "child_run_id", deserialize_with = "Option::deserialize")]
     pub child_run_id: Option<String>,
 
@@ -54,6 +62,9 @@ pub struct EntryView {
     )]
     pub incorporated_checkpoint_seq: Option<i32>,
 
+    #[serde(rename = "input")]
+    pub input: std::collections::HashMap<String, serde_json::Value>,
+
     #[serde(rename = "kind")]
     pub kind: Kind,
 
@@ -62,9 +73,6 @@ pub struct EntryView {
 
     #[serde(rename = "origin_run_id", deserialize_with = "Option::deserialize")]
     pub origin_run_id: Option<String>,
-
-    #[serde(rename = "payload")]
-    pub payload: std::collections::HashMap<String, serde_json::Value>,
 
     #[serde(rename = "position")]
     pub position: i32,
@@ -91,10 +99,10 @@ impl EntryView {
         finished_at: Option<chrono::DateTime<chrono::FixedOffset>>,
         id: String,
         incorporated_checkpoint_seq: Option<i32>,
+        input: std::collections::HashMap<String, serde_json::Value>,
         kind: Kind,
         options: models::RunOptions,
         origin_run_id: Option<String>,
-        payload: std::collections::HashMap<String, serde_json::Value>,
         position: i32,
         principal_id: String,
         status: models::EntryStatus,
@@ -105,6 +113,7 @@ impl EntryView {
             agent_revision_id,
             app_id: None,
             assigned_run_id,
+            blocked_by_run_id: None,
             child_run_id,
             created_at,
             delivery,
@@ -116,10 +125,10 @@ impl EntryView {
             finished_at,
             id,
             incorporated_checkpoint_seq,
+            input,
             kind,
             options: Box::new(options),
             origin_run_id,
-            payload,
             position,
             principal_id,
             status,

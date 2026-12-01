@@ -30,6 +30,14 @@ pub struct EntrySummary {
     #[serde(rename = "assigned_run_id", deserialize_with = "Option::deserialize")]
     pub assigned_run_id: Option<String>,
 
+    #[serde(
+        rename = "blocked_by_run_id",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub blocked_by_run_id: Option<Option<String>>,
+
     #[serde(rename = "child_run_id", deserialize_with = "Option::deserialize")]
     pub child_run_id: Option<String>,
 
@@ -48,6 +56,9 @@ pub struct EntrySummary {
     #[serde(rename = "id")]
     pub id: String,
 
+    #[serde(rename = "input")]
+    pub input: Box<models::Preview>,
+
     #[serde(rename = "kind")]
     pub kind: Kind,
 
@@ -56,9 +67,6 @@ pub struct EntrySummary {
 
     #[serde(rename = "origin_run_id", deserialize_with = "Option::deserialize")]
     pub origin_run_id: Option<String>,
-
-    #[serde(rename = "payload")]
-    pub payload: Box<models::Preview>,
 
     #[serde(rename = "position")]
     pub position: i32,
@@ -87,9 +95,9 @@ impl EntrySummary {
         failure: Option<models::FailureSummary>,
         finished_at: Option<chrono::DateTime<chrono::FixedOffset>>,
         id: String,
+        input: models::Preview,
         kind: Kind,
         origin_run_id: Option<String>,
-        payload: models::Preview,
         position: i32,
         principal_id: String,
         status: models::EntryStatus,
@@ -100,6 +108,7 @@ impl EntrySummary {
             agent_revision_id,
             app_id: None,
             assigned_run_id,
+            blocked_by_run_id: None,
             child_run_id,
             created_at,
             delivery,
@@ -110,10 +119,10 @@ impl EntrySummary {
             },
             finished_at,
             id,
+            input: Box::new(input),
             kind,
             omitted_sections: None,
             origin_run_id,
-            payload: Box::new(payload),
             position,
             principal_id,
             status,

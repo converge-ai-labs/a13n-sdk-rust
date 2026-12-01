@@ -145,11 +145,21 @@ impl fmt::Display for Error {
             Self::WorkspaceRequiresLogin => f.write_str(
                 "Workspace selection requires a login session; an API key already has a workspace",
             ),
-            Self::InboxEntry { entry, .. } => write!(
-                f,
-                "Inbox entry {} settled as {} without incorporation",
-                entry.id, entry.status
-            ),
+            Self::InboxEntry { entry, .. } => {
+                if let Some(run_id) = entry.blocked_by_run_id.as_ref().and_then(Option::as_ref) {
+                    write!(
+                        f,
+                        "Inbox entry {} is blocked by Run {run_id}; resolve the Run before waiting again",
+                        entry.id
+                    )
+                } else {
+                    write!(
+                        f,
+                        "Inbox entry {} settled as {} without incorporation",
+                        entry.id, entry.status
+                    )
+                }
+            }
             #[cfg(feature = "realtime")]
             Self::RealtimeConnection => {
                 f.write_str("Realtime WebSocket failed; read the Run to recover its outcome")

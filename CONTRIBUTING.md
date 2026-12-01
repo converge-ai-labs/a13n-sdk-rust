@@ -28,7 +28,7 @@ Generation replaces generator-owned output directly. Validation exercises the co
 
 ### Disposable Service acceptance
 
-The disposable Service runner in `agent-foundation` provisions a Service 0.8.0 fixture and passes its `A13N_*` settings to the test command. Run `uv run --locked python scripts/accept-installed.py` for the extracted SDK crate and `uv run --locked python scripts/accept-cli.py` for the built CLI. These live checks exercise the scripted model, including streaming and blocking and asynchronous tools; the SDK also exercises human login when the runner supplies its credentials file. Both scripts accept `--offline` for local fixtures. Live requests verify the configured TLS trust chain and write to the disposable Service.
+The disposable Service runner in `agent-foundation` builds Service from the pinned 0.9.0 source revision and passes its `A13N_*` settings to the test command. Run `uv run --locked python scripts/accept-installed.py` for the extracted SDK crate and `uv run --locked python scripts/accept-cli.py` for the built CLI. These live checks exercise the scripted model, including streaming and blocking and asynchronous tools; the SDK also exercises human login when the runner supplies its credentials file. Both scripts accept `--offline` for local fixtures. Live requests verify the configured TLS trust chain and write to the disposable Service.
 
 ## Releases
 

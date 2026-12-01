@@ -38,6 +38,7 @@ typecheck:
 	uv run --locked pyright
 
 test:
+	cargo test --no-default-features --locked
 	cargo test --all-features --locked
 	uv run --locked python -m pytest
 

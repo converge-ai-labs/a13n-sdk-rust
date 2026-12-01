@@ -55,7 +55,7 @@ fn models_preserve_nullable_presence_unions_unknown_status_and_credentials() {
     roundtrip::<ToolSelection>(json!({"enabled":true,"permission":"inherit"}));
     assert!(serde_json::from_value::<ToolSelection>(json!({"enabled":"true"})).is_err());
     assert_eq!(
-        serde_json::to_value(a13n::raw::text_payload("hi")).unwrap(),
+        serde_json::to_value(a13n::raw::text_input("hi")).unwrap(),
         json!({"content":[{"type":"text","text":"hi"}]})
     );
 }

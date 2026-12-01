@@ -17,6 +17,8 @@ use serde::{Deserialize, Serialize};
 pub enum ItemState {
     InProgress,
 
+    Waiting,
+
     Completed,
 
     Interrupted,
@@ -30,6 +32,7 @@ impl std::fmt::Display for ItemState {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
             Self::InProgress => write!(f, "in_progress"),
+            Self::Waiting => write!(f, "waiting"),
             Self::Completed => write!(f, "completed"),
             Self::Interrupted => write!(f, "interrupted"),
             Self::Failed => write!(f, "failed"),
@@ -48,6 +51,7 @@ impl<'de> Deserialize<'de> for ItemState {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
             "in_progress" => Self::InProgress,
+            "waiting" => Self::Waiting,
             "completed" => Self::Completed,
             "interrupted" => Self::Interrupted,
             "failed" => Self::Failed,
