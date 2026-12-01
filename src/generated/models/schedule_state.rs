@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ScheduleState {
-    #[serde(rename = "paused")]
     Paused,
-    #[serde(rename = "enabled")]
+
     Enabled,
-    #[serde(rename = "completed")]
+
     Completed,
-    #[serde(rename = "archived")]
+
     Archived,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ScheduleState {
@@ -31,10 +33,29 @@ impl std::fmt::Display for ScheduleState {
             Self::Enabled => write!(f, "enabled"),
             Self::Completed => write!(f, "completed"),
             Self::Archived => write!(f, "archived"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ScheduleState {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ScheduleState {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "paused" => Self::Paused,
+            "enabled" => Self::Enabled,
+            "completed" => Self::Completed,
+            "archived" => Self::Archived,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ScheduleState {
     fn default() -> ScheduleState {
         Self::Paused

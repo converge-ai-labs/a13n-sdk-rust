@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum DesktopControlState {
-    #[serde(rename = "automation")]
     Automation,
-    #[serde(rename = "draining")]
+
     Draining,
-    #[serde(rename = "human")]
+
     Human,
-    #[serde(rename = "returning")]
+
     Returning,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for DesktopControlState {
@@ -31,10 +33,29 @@ impl std::fmt::Display for DesktopControlState {
             Self::Draining => write!(f, "draining"),
             Self::Human => write!(f, "human"),
             Self::Returning => write!(f, "returning"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for DesktopControlState {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for DesktopControlState {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "automation" => Self::Automation,
+            "draining" => Self::Draining,
+            "human" => Self::Human,
+            "returning" => Self::Returning,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for DesktopControlState {
     fn default() -> DesktopControlState {
         Self::Automation

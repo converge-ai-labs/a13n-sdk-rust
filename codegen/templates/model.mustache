@@ -46,15 +46,15 @@ impl std::fmt::Display for {{{classname}}} {
 {{#isEnum}}
 {{^isInteger}}
 /// {{{description}}}
-#[derive(Clone, {{^vendorExtensions.x-rust-unknown-enum}}Copy, {{/vendorExtensions.x-rust-unknown-enum}}Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, {{^vendorExtensions.x-rust-unknown-enum}}Copy, {{/vendorExtensions.x-rust-unknown-enum}}Debug, Eq, PartialEq, Ord, PartialOrd, Hash{{^vendorExtensions.x-rust-unknown-enum}}, Serialize, Deserialize{{/vendorExtensions.x-rust-unknown-enum}})]
+{{#vendorExtensions.x-rust-unknown-enum}}#[non_exhaustive]{{/vendorExtensions.x-rust-unknown-enum}}
 pub enum {{{classname}}} {
 {{#allowableValues}}
 {{#enumVars}}
-    #[serde(rename = "{{{value}}}")]
+    {{^vendorExtensions.x-rust-unknown-enum}}#[serde(rename = "{{{value}}}")]{{/vendorExtensions.x-rust-unknown-enum}}
     {{{name}}},
 {{/enumVars}}{{/allowableValues}}
-{{#vendorExtensions.x-rust-unknown-enum}}    #[serde(untagged)]
-    Unknown(String),
+{{#vendorExtensions.x-rust-unknown-enum}}    Unknown(String),
 {{/vendorExtensions.x-rust-unknown-enum}}}
 
 impl std::fmt::Display for {{{classname}}} {
@@ -70,6 +70,23 @@ impl std::fmt::Display for {{{classname}}} {
     }
 }
 
+{{#vendorExtensions.x-rust-unknown-enum}}
+impl Serialize for {{{classname}}} {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for {{{classname}}} {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            {{#allowableValues}}{{#enumVars}}"{{{value}}}" => Self::{{{name}}},
+            {{/enumVars}}{{/allowableValues}}
+            _ => Self::Unknown(value),
+        })
+    }
+}
+{{/vendorExtensions.x-rust-unknown-enum}}
 {{/isInteger}}
 impl Default for {{{classname}}} {
     fn default() -> {{{classname}}} {
@@ -157,10 +174,10 @@ impl<'de> Deserialize<'de> for {{classname}} {
     {{#vendorExtensions.x-rust-null-only}}#[serde(default, deserialize_with = "deserialize_optional_null")]{{/vendorExtensions.x-rust-null-only}}
     {{#vendorExtensions.x-rust-non-null}}#[serde(default, deserialize_with = "deserialize_non_null_{{{baseName}}}")]{{/vendorExtensions.x-rust-non-null}}
     {{#vendorExtensions.x-rust-bounded-integer}}#[serde(deserialize_with = "deserialize_bounded_{{{baseName}}}")]{{/vendorExtensions.x-rust-bounded-integer}}
-    #[serde(rename = "{{{baseName}}}"{{^required}}{{#isNullable}}, default{{^isByteArray}}, with = "::serde_with::rust::double_option"{{/isByteArray}}{{/isNullable}}{{/required}}{{^required}}, skip_serializing_if = "Option::is_none"{{/required}}{{#required}}{{#isNullable}}, deserialize_with = "Option::deserialize"{{/isNullable}}{{/required}})]
+    #[serde(rename = "{{{baseName}}}"{{#vendorExtensions.x-rust-patch}}, default, skip_serializing_if = "crate::Patch::is_omit"{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{^required}}{{#isNullable}}, default{{^isByteArray}}, with = "::serde_with::rust::double_option"{{/isByteArray}}{{/isNullable}}{{/required}}{{^required}}, skip_serializing_if = "Option::is_none"{{/required}}{{#required}}{{#isNullable}}, deserialize_with = "Option::deserialize"{{/isNullable}}{{/required}}{{/vendorExtensions.x-rust-patch}})]
     pub {{{name}}}: {{!
     ### Option Start
-    }}{{#isNullable}}Option<{{/isNullable}}{{^required}}Option<{{/required}}{{!
+    }}{{#vendorExtensions.x-rust-patch}}crate::Patch<{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{#isNullable}}Option<{{/isNullable}}{{^required}}Option<{{/required}}{{/vendorExtensions.x-rust-patch}}{{!
     ### Enums
     }}{{#isEnum}}{{#isArray}}{{#uniqueItems}}std::collections::HashSet<{{/uniqueItems}}{{^uniqueItems}}Vec<{{/uniqueItems}}{{/isArray}}{{{enumName}}}{{#isArray}}>{{/isArray}}{{/isEnum}}{{!
     ### Non-Enums Start
@@ -172,7 +189,7 @@ impl<'de> Deserialize<'de> for {{classname}} {
     ### Non-Enums End
     }}{{/isEnum}}{{!
     ### Option End (and trailing comma)
-    }}{{#isNullable}}>{{/isNullable}}{{^required}}>{{/required}},
+    }}{{#vendorExtensions.x-rust-patch}}>{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{#isNullable}}>{{/isNullable}}{{^required}}>{{/required}}{{/vendorExtensions.x-rust-patch}},
 {{/vars}}
 }
 
@@ -180,6 +197,9 @@ impl {{{classname}}} {
     {{#description}}
     /// {{{.}}}
     {{/description}}
+    {{#vendorExtensions.x-sdk-wire-only-constructor}}
+    #[cfg(feature = "raw")]
+    {{/vendorExtensions.x-sdk-wire-only-constructor}}
     pub fn new({{#requiredVars}}{{{name}}}: {{!
     ### Option Start
     }}{{#isNullable}}Option<{{/isNullable}}{{!
@@ -193,7 +213,7 @@ impl {{{classname}}} {
     }}{{^-last}}, {{/-last}}{{/requiredVars}}) -> {{{classname}}} {
         {{{classname}}} {
             {{#vars}}
-            {{{name}}}{{^required}}: None{{/required}}{{#required}}{{^isEnum}}{{#isModel}}{{^avoidBoxedModels}}: {{^isNullable}}Box::new({{{name}}}){{/isNullable}}{{#isNullable}}if let Some(x) = {{{name}}} {Some(Box::new(x))} else {None}{{/isNullable}}{{/avoidBoxedModels}}{{/isModel}}{{/isEnum}}{{/required}},
+            {{{name}}}{{^required}}: {{#vendorExtensions.x-rust-patch}}crate::Patch::Omit{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}None{{/vendorExtensions.x-rust-patch}}{{/required}}{{#required}}{{^isEnum}}{{#isModel}}{{^avoidBoxedModels}}: {{^isNullable}}Box::new({{{name}}}){{/isNullable}}{{#isNullable}}if let Some(x) = {{{name}}} {Some(Box::new(x))} else {None}{{/isNullable}}{{/avoidBoxedModels}}{{/isModel}}{{/isEnum}}{{/required}},
             {{/vars}}
         }
     }
@@ -275,15 +295,34 @@ impl std::fmt::Display for {{{enumName}}} {
 {{/isInteger}}
 {{^isInteger}}
 /// {{{description}}}
-#[derive(Clone, {{^vendorExtensions.x-rust-unknown-enum}}Copy, {{/vendorExtensions.x-rust-unknown-enum}}Debug, Eq, PartialEq, Ord, PartialOrd, Hash{{^vendorExtensions.x-rust-boolean-const}}, Serialize, Deserialize{{/vendorExtensions.x-rust-boolean-const}})]
+#[derive(Clone, {{^vendorExtensions.x-rust-unknown-enum}}Copy, {{/vendorExtensions.x-rust-unknown-enum}}Debug, Eq, PartialEq, Ord, PartialOrd, Hash{{^vendorExtensions.x-rust-unknown-enum}}{{^vendorExtensions.x-rust-boolean-const}}, Serialize, Deserialize{{/vendorExtensions.x-rust-boolean-const}}{{/vendorExtensions.x-rust-unknown-enum}})]
+{{#vendorExtensions.x-rust-unknown-enum}}#[non_exhaustive]{{/vendorExtensions.x-rust-unknown-enum}}
 pub enum {{{enumName}}} {
-{{#allowableValues}}
-{{#enumVars}}
-    {{^vendorExtensions.x-rust-boolean-const}}#[serde(rename = "{{{value}}}")]{{/vendorExtensions.x-rust-boolean-const}}
+{{#allowableValues}}{{#enumVars}}
+    {{^vendorExtensions.x-rust-unknown-enum}}{{^vendorExtensions.x-rust-boolean-const}}#[serde(rename = "{{{value}}}")]{{/vendorExtensions.x-rust-boolean-const}}{{/vendorExtensions.x-rust-unknown-enum}}
     {{{name}}},
-{{/enumVars}}
-{{/allowableValues}}
+{{/enumVars}}{{/allowableValues}}
+{{#vendorExtensions.x-rust-unknown-enum}}    Unknown(String),
+{{/vendorExtensions.x-rust-unknown-enum}}}
+{{#vendorExtensions.x-rust-unknown-enum}}
+impl Serialize for {{enumName}} {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            {{#allowableValues}}{{#enumVars}}Self::{{{name}}} => "{{{value}}}",
+            {{/enumVars}}{{/allowableValues}}Self::Unknown(value) => value,
+        })
+    }
 }
+impl<'de> Deserialize<'de> for {{enumName}} {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            {{#allowableValues}}{{#enumVars}}"{{{value}}}" => Self::{{{name}}},
+            {{/enumVars}}{{/allowableValues}}_ => Self::Unknown(value),
+        })
+    }
+}
+{{/vendorExtensions.x-rust-unknown-enum}}
 {{/isInteger}}
 
 {{#vendorExtensions.x-rust-boolean-const}}

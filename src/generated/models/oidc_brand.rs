@@ -12,32 +12,34 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum OidcBrand {
-    #[serde(rename = "generic")]
     Generic,
-    #[serde(rename = "google")]
+
     Google,
-    #[serde(rename = "microsoft")]
+
     Microsoft,
-    #[serde(rename = "okta")]
+
     Okta,
-    #[serde(rename = "auth0")]
+
     Auth0,
-    #[serde(rename = "github")]
+
     Github,
-    #[serde(rename = "gitlab")]
+
     Gitlab,
-    #[serde(rename = "cloudflare")]
+
     Cloudflare,
-    #[serde(rename = "authentik")]
+
     Authentik,
-    #[serde(rename = "keycloak")]
+
     Keycloak,
-    #[serde(rename = "authelia")]
+
     Authelia,
-    #[serde(rename = "zitadel")]
+
     Zitadel,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for OidcBrand {
@@ -55,10 +57,37 @@ impl std::fmt::Display for OidcBrand {
             Self::Keycloak => write!(f, "keycloak"),
             Self::Authelia => write!(f, "authelia"),
             Self::Zitadel => write!(f, "zitadel"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for OidcBrand {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for OidcBrand {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "generic" => Self::Generic,
+            "google" => Self::Google,
+            "microsoft" => Self::Microsoft,
+            "okta" => Self::Okta,
+            "auth0" => Self::Auth0,
+            "github" => Self::Github,
+            "gitlab" => Self::Gitlab,
+            "cloudflare" => Self::Cloudflare,
+            "authentik" => Self::Authentik,
+            "keycloak" => Self::Keycloak,
+            "authelia" => Self::Authelia,
+            "zitadel" => Self::Zitadel,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for OidcBrand {
     fn default() -> OidcBrand {
         Self::Generic

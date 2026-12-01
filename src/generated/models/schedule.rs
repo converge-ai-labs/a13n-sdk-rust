@@ -42,7 +42,7 @@ pub struct Schedule {
     pub id: String,
 
     #[serde(rename = "invocation")]
-    pub invocation: Box<models::ScheduleInvocationOutput>,
+    pub invocation: Box<models::ScheduleInvocation>,
 
     #[serde(rename = "labels", skip_serializing_if = "Option::is_none")]
     pub labels: Option<std::collections::HashMap<String, String>>,
@@ -96,7 +96,7 @@ impl Schedule {
         created_at: chrono::DateTime<chrono::FixedOffset>,
         created_by_id: String,
         id: String,
-        invocation: models::ScheduleInvocationOutput,
+        invocation: models::ScheduleInvocation,
         name: String,
         pause_reason: Option<PauseReason>,
         principal_id: String,
@@ -136,14 +136,37 @@ impl Schedule {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum PauseReason {
-    #[serde(rename = "manual")]
     Manual,
-    #[serde(rename = "authority_invalid")]
+
     AuthorityInvalid,
-    #[serde(rename = "target_invalid")]
+
     TargetInvalid,
+
+    Unknown(String),
+}
+impl Serialize for PauseReason {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Manual => "manual",
+            Self::AuthorityInvalid => "authority_invalid",
+            Self::TargetInvalid => "target_invalid",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for PauseReason {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "manual" => Self::Manual,
+            "authority_invalid" => Self::AuthorityInvalid,
+            "target_invalid" => Self::TargetInvalid,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for PauseReason {

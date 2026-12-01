@@ -16,70 +16,63 @@ pub struct MemorySpaceUpdate {
     #[serde(
         rename = "always_load",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub always_load: Option<Option<Vec<String>>>,
+    pub always_load: crate::Patch<Vec<String>>,
 
     #[serde(
         rename = "description",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub description: Option<Option<String>>,
+    pub description: crate::Patch<String>,
 
     #[serde(
         rename = "enabled",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub enabled: Option<Option<bool>>,
+    pub enabled: crate::Patch<bool>,
 
     #[serde(
         rename = "guidance",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub guidance: Option<Option<Box<models::FileMemoryGuidance>>>,
+    pub guidance: crate::Patch<Box<models::FileMemoryGuidance>>,
 
     #[serde(
         rename = "labels",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub labels: Option<Option<std::collections::HashMap<String, String>>>,
+    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 
     #[serde(
         rename = "organization",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub organization: Option<Option<Box<models::OrganizationPolicy>>>,
+    pub organization: crate::Patch<Box<models::OrganizationPolicy>>,
 }
 
 impl MemorySpaceUpdate {
     pub fn new() -> MemorySpaceUpdate {
         MemorySpaceUpdate {
-            always_load: None,
-            description: None,
-            enabled: None,
-            guidance: None,
-            labels: None,
-            name: None,
-            organization: None,
+            always_load: crate::Patch::Omit,
+            description: crate::Patch::Omit,
+            enabled: crate::Patch::Omit,
+            guidance: crate::Patch::Omit,
+            labels: crate::Patch::Omit,
+            name: crate::Patch::Omit,
+            organization: crate::Patch::Omit,
         }
     }
 }

@@ -17,44 +17,40 @@ pub struct EntryUpdate {
     #[serde(
         rename = "agent_revision_id",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub agent_revision_id: Option<Option<String>>,
+    pub agent_revision_id: crate::Patch<String>,
 
     #[serde(
         rename = "delivery",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub delivery: Option<Option<models::Delivery>>,
+    pub delivery: crate::Patch<models::Delivery>,
 
     #[serde(
         rename = "options",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub options: Option<Option<Box<models::RunOptionsInput>>>,
+    pub options: crate::Patch<Box<models::RunOptions>>,
 
     #[serde(
         rename = "payload",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub payload: Option<Option<Box<models::MessagePayload>>>,
+    pub payload: crate::Patch<Box<models::MessagePayload>>,
 }
 
 impl EntryUpdate {
     /// Pending entries only; the original request digest never changes.
     pub fn new() -> EntryUpdate {
         EntryUpdate {
-            agent_revision_id: None,
-            delivery: None,
-            options: None,
-            payload: None,
+            agent_revision_id: crate::Patch::Omit,
+            delivery: crate::Patch::Omit,
+            options: crate::Patch::Omit,
+            payload: crate::Patch::Omit,
         }
     }
 }

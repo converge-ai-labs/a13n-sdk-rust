@@ -138,14 +138,37 @@ impl RevokedConnection {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum RemoteRevocation {
-    #[serde(rename = "revoked")]
     Revoked,
-    #[serde(rename = "failed")]
+
     Failed,
-    #[serde(rename = "skipped")]
+
     Skipped,
+
+    Unknown(String),
+}
+impl Serialize for RemoteRevocation {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Revoked => "revoked",
+            Self::Failed => "failed",
+            Self::Skipped => "skipped",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for RemoteRevocation {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "revoked" => Self::Revoked,
+            "failed" => Self::Failed,
+            "skipped" => Self::Skipped,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for RemoteRevocation {

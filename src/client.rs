@@ -1,7 +1,4 @@
-use crate::{
-    ProtocolError, ProtocolKind, TransportError, TransportStage,
-    generated::apis::configuration::Configuration,
-};
+use crate::{ProtocolError, ProtocolKind, TransportError, TransportStage};
 use reqwest::{Method, Url, header};
 use serde::{Serialize, Serializer, de::DeserializeOwned};
 use serde_json::Value;
@@ -15,7 +12,13 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
-pub use crate::generated::apis::Response;
+/// A decoded HTTP response used by the shared transport and raw wire bindings.
+#[derive(Debug, Clone)]
+pub struct Response<T> {
+    pub data: T,
+    pub status: reqwest::StatusCode,
+    pub headers: header::HeaderMap,
+}
 
 /// Credentials serialize only through the authenticated transport.
 #[derive(Clone, Default)]
@@ -23,6 +26,16 @@ pub struct Secret(String);
 impl Secret {
     pub fn new(value: impl Into<String>) -> Self {
         Self(value.into())
+    }
+}
+impl From<String> for Secret {
+    fn from(value: String) -> Self {
+        Self::new(value)
+    }
+}
+impl From<&str> for Secret {
+    fn from(value: &str) -> Self {
+        Self::new(value)
     }
 }
 impl fmt::Debug for Secret {
@@ -37,54 +50,85 @@ impl fmt::Display for Secret {
 }
 impl Serialize for Secret {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str("[REDACTED]")
+        s.serialize_str(&self.0)
     }
 }
 
-#[derive(Debug)]
 pub struct ApiError {
     pub status: u16,
     pub code: String,
     pub message: String,
     pub details: Value,
+    pub reason: Option<String>,
     pub request_id: Option<String>,
     pub retry_after: Option<String>,
     pub headers: header::HeaderMap,
 }
-/// An accepted Entry that settled without incorporation. The snapshot is
-/// retained for inspection; its payload is never included in formatted errors.
-#[derive(Debug)]
-pub struct SubmissionError {
-    pub thread_id: String,
-    pub entry_id: String,
-    pub entry: Response<crate::generated::models::EntryView>,
+impl fmt::Debug for ApiError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ApiError")
+            .field("status", &self.status)
+            .field("code", &self.code)
+            .field("request_id", &self.request_id)
+            .finish_non_exhaustive()
+    }
 }
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum Error {
     Api(Box<ApiError>),
-    UnknownOutcome(Box<UnknownOutcomeError>),
+    UnknownOutcome {
+        operation: &'static str,
+        idempotency_key: String,
+        http_status: Option<u16>,
+        cause: Box<Error>,
+    },
     PreviewInterrupted(crate::PreviewInterruptedError),
-    Transport(TransportError),
-    Protocol(ProtocolError),
-    Submission(Box<SubmissionError>),
+    Connection(TransportError),
+    UnexpectedResponse(ProtocolError),
     Timeout,
     MutationTimeout,
     InvalidInput,
+    MissingParameter(&'static str),
+    MissingEnvironment(&'static str),
+    WorkspaceRequiresLogin,
+    InvalidCa,
+    File(std::io::Error),
+    #[cfg(feature = "realtime")]
+    RealtimeConnection,
+    InboxEntry {
+        entry: Box<crate::generated::models::EntryView>,
+        run: Option<Box<crate::generated::models::RunView>>,
+    },
     Closed,
 }
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::UnknownOutcome(e) => e.fmt(f),
-            Self::PreviewInterrupted(e) => e.fmt(f),
-            Self::Api(e) => write!(f, "{}: {} ({})", e.code, e.message, e.status),
-            Self::Transport(error) => error.fmt(f),
-            Self::Protocol(error) => error.fmt(f),
-            Self::Submission(error) => write!(
+            Self::UnknownOutcome {
+                operation,
+                idempotency_key,
+                cause,
+                ..
+            } => write!(
                 f,
-                "Entry {} settled as {} without incorporation",
-                error.entry_id, error.entry.data.status
+                "{operation} outcome unknown (key {idempotency_key}); check Service state or replay the same intent: {cause}"
             ),
+            Self::PreviewInterrupted(e) => e.fmt(f),
+            Self::Api(e) => {
+                write!(f, "{}: {} (HTTP {})", e.code, e.message, e.status)?;
+                if let Some(request_id) = &e.request_id {
+                    write!(f, "; request_id={request_id}")?;
+                }
+                if e.status == 412
+                    && let Some(etag) = e.details["current_etag"].as_str()
+                {
+                    write!(f, "; current_etag={etag}")?;
+                }
+                Ok(())
+            }
+            Self::Connection(error) => error.fmt(f),
+            Self::UnexpectedResponse(error) => error.fmt(f),
             Self::MutationTimeout => {
                 f.write_str("Mutation request deadline elapsed; inspect dispatch evidence")
             }
@@ -94,26 +138,56 @@ impl fmt::Display for Error {
             Self::InvalidInput => f.write_str(
                 "Invalid Service URL, resource identifier, content type, or precondition",
             ),
+            Self::MissingParameter(name) => write!(f, "Set the required {name} request parameter"),
+            Self::MissingEnvironment(name) => {
+                write!(f, "Set {name} before constructing an environment client")
+            }
+            Self::WorkspaceRequiresLogin => f.write_str(
+                "Workspace selection requires a login session; an API key already has a workspace",
+            ),
+            Self::InboxEntry { entry, .. } => write!(
+                f,
+                "Inbox entry {} settled as {} without incorporation",
+                entry.id, entry.status
+            ),
+            #[cfg(feature = "realtime")]
+            Self::RealtimeConnection => {
+                f.write_str("Realtime WebSocket failed; read the Run to recover its outcome")
+            }
+            Self::File(error) => write!(f, "Could not read upload file: {error}"),
+            Self::InvalidCa => f.write_str("Could not load a valid PEM CA bundle"),
             Self::Closed => f.write_str("Client is closed"),
+        }
+    }
+}
+impl Error {
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            Self::Api(error) => Some(error.status),
+            Self::UnexpectedResponse(error) => error.status,
+            Self::UnknownOutcome { http_status, .. } => *http_status,
+            _ => None,
         }
     }
 }
 impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::UnknownOutcome(error) => Some(error),
+            Self::UnknownOutcome { cause, .. } => Some(cause.as_ref()),
             Self::PreviewInterrupted(error) => Some(error),
-            Self::Transport(error) => Some(error),
-            Self::Protocol(error) => Some(error),
+            Self::Connection(error) => Some(error),
+            Self::UnexpectedResponse(error) => Some(error),
             _ => None,
         }
     }
 }
+#[cfg(feature = "raw")]
 #[derive(Debug)]
 pub enum CallError<E> {
     Closed,
     Operation(E),
 }
+#[cfg(feature = "raw")]
 impl<E: fmt::Display> fmt::Display for CallError<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -122,6 +196,7 @@ impl<E: fmt::Display> fmt::Display for CallError<E> {
         }
     }
 }
+#[cfg(feature = "raw")]
 impl<E: std::error::Error + 'static> std::error::Error for CallError<E> {}
 
 type CsrfSource = Arc<dyn Fn() -> Option<String> + Send + Sync>;
@@ -133,10 +208,12 @@ pub struct Client {
     inner: Arc<ClientInner>,
     // Private per-mutation provenance, never a global counter or retry policy.
     dispatch: Option<Arc<MutationDispatch>>,
+    workspace: Option<header::HeaderValue>,
 }
 #[derive(Default)]
 struct MutationDispatch {
     attempted: AtomicBool,
+    previous_ambiguous: AtomicBool,
     status: AtomicU16,
 }
 struct ClientInner {
@@ -144,33 +221,10 @@ struct ClientInner {
     http: Mutex<Option<reqwest::Client>>,
     shutdown: CancellationToken,
     csrf: Option<CsrfSource>,
-    workspace: Option<header::HeaderValue>,
     response_limit: usize,
-}
-
-/// A dispatched mutation without a trustworthy acknowledgement. No automatic replay.
-#[derive(Debug)]
-pub struct UnknownOutcomeError {
-    pub operation: &'static str,
-    pub idempotency_key: String,
-    pub thread_id: Option<String>,
-    pub run_id: Option<String>,
-    pub http_status: Option<u16>,
-    pub cause: Error,
-}
-impl fmt::Display for UnknownOutcomeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} outcome unknown (key {}): {}",
-            self.operation, self.idempotency_key, self.cause
-        )
-    }
-}
-impl std::error::Error for UnknownOutcomeError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        Some(&self.cause)
-    }
+    max_retries: u32,
+    #[cfg(feature = "realtime")]
+    ca_bundles: Vec<Vec<u8>>,
 }
 
 pub struct ClientBuilder {
@@ -181,6 +235,9 @@ pub struct ClientBuilder {
     csrf: Option<CsrfSource>,
     session: Option<Arc<reqwest::cookie::Jar>>,
     response_limit: usize,
+    max_retries: u32,
+    #[cfg(feature = "realtime")]
+    ca_bundles: Vec<Vec<u8>>,
 }
 impl ClientBuilder {
     pub fn bearer(mut self, token: Secret) -> Self {
@@ -211,6 +268,47 @@ impl ClientBuilder {
     pub fn response_limit(mut self, bytes: usize) -> Self {
         self.response_limit = bytes;
         self
+    }
+    /// Set the number of retries on operations the Service declares safe to replay.
+    pub fn max_retries(mut self, max_retries: u32) -> Self {
+        self.max_retries = max_retries;
+        self
+    }
+    /// Trust an additional PEM CA bundle without disabling certificate validation.
+    pub fn ca_bundle(mut self, pem: &[u8]) -> Result<Self, Error> {
+        let certs = reqwest::Certificate::from_pem_bundle(pem).map_err(|_| Error::InvalidCa)?;
+        if certs.is_empty() {
+            return Err(Error::InvalidCa);
+        }
+        #[cfg(feature = "realtime")]
+        self.ca_bundles.push(pem.to_vec());
+        for cert in certs {
+            self.http = self.http.add_root_certificate(cert);
+        }
+        Ok(self)
+    }
+    /// Establish a cookie session on this transport and share its CSRF state across clones.
+    pub async fn login_session(
+        self,
+        email: impl Into<String>,
+        password: impl Into<String>,
+    ) -> Result<Client, Error> {
+        let csrf = Arc::new(Mutex::new(None::<String>));
+        let read_token = csrf.clone();
+        let jar = Arc::new(reqwest::cookie::Jar::default());
+        let client = self
+            .session(jar, move || {
+                read_token.lock().unwrap_or_else(|e| e.into_inner()).clone()
+            })
+            .build()?;
+        let input = crate::generated::models::LoginInput::new(email.into(), password.into());
+        let request = client
+            .request(Method::POST, "/api/v1/auth/login", &[])?
+            .json(&input);
+        let login: Response<crate::generated::models::LoginOutput> =
+            client.json(request, &[200]).await?;
+        *csrf.lock().unwrap_or_else(|e| e.into_inner()) = Some(login.data.csrf_token);
+        Ok(client)
     }
     pub fn build(self) -> Result<Client, Error> {
         let base_url = Url::parse(&self.base_url).map_err(|_| Error::InvalidInput)?;
@@ -255,10 +353,13 @@ impl ClientBuilder {
                 http: Mutex::new(Some(http)),
                 shutdown: CancellationToken::new(),
                 csrf: self.csrf,
-                workspace,
                 response_limit: self.response_limit,
+                max_retries: self.max_retries,
+                #[cfg(feature = "realtime")]
+                ca_bundles: self.ca_bundles,
             }),
             dispatch: None,
+            workspace,
         })
     }
 }
@@ -272,19 +373,71 @@ impl Client {
             csrf: None,
             session: None,
             response_limit: 16 << 20,
+            max_retries: 2,
+            #[cfg(feature = "realtime")]
+            ca_bundles: Vec::new(),
         }
     }
-    pub fn new(base_url: &str, token: Secret) -> Result<Self, Error> {
-        Self::builder(base_url).bearer(token).build()
+    /// Authenticate with a key for an explicit URL. No environment fallback is used.
+    pub fn new(base_url: impl Into<String>, key: impl Into<Secret>) -> Result<Self, Error> {
+        let key = key.into();
+        if key.0.is_empty() {
+            return Err(Error::MissingParameter("API key"));
+        }
+        Self::builder(base_url).bearer(key).build()
     }
-    /// Complete native Service API on this Client's shared transport and authentication.
-    /// This borrowed graph binds resource IDs locally; leaf operations perform I/O.
-    /// The obsolete pre-0.1 resources accessor is intentionally absent.
-    /// ```compile_fail
-    /// use a13n::Client;
-    /// fn obsolete(client: &Client) { let _ = client.resources(); }
-    /// ```
-    pub fn api(&self) -> crate::resources::ServiceResources<'_> {
+    /// Authenticate with `A13N_SERVICE_URL` and `A13N_API_KEY`.
+    pub fn from_env() -> Result<Self, Error> {
+        fn required(name: &'static str) -> Result<String, Error> {
+            std::env::var(name)
+                .ok()
+                .filter(|s| !s.is_empty())
+                .ok_or(Error::MissingEnvironment(name))
+        }
+        let mut builder = Self::builder(required("A13N_SERVICE_URL")?)
+            .bearer(Secret::new(required("A13N_API_KEY")?));
+        if let Some(path) = std::env::var_os("A13N_CA_BUNDLE") {
+            builder = builder.ca_bundle(&std::fs::read(path).map_err(|_| Error::InvalidCa)?)?;
+        }
+        builder.build()
+    }
+    /// Connect without credentials.
+    pub fn public(base_url: impl Into<String>) -> Result<Self, Error> {
+        Self::builder(base_url).build()
+    }
+    pub async fn login_session(
+        base_url: impl Into<String>,
+        email: impl Into<String>,
+        password: impl Into<String>,
+    ) -> Result<Self, Error> {
+        Self::builder(base_url).login_session(email, password).await
+    }
+    /// Derive a scoped login client that shares the transport, cookies and CSRF token.
+    pub fn with_workspace(&self, id: impl AsRef<str>) -> Result<Self, Error> {
+        if self.inner.csrf.is_none() {
+            return Err(Error::WorkspaceRequiresLogin);
+        }
+        if id.as_ref().is_empty() {
+            return Err(Error::MissingParameter("workspace"));
+        }
+        let mut client = self.clone();
+        client.workspace =
+            Some(header::HeaderValue::from_str(id.as_ref()).map_err(|_| Error::InvalidInput)?);
+        Ok(client)
+    }
+    #[cfg(feature = "realtime")]
+    pub(crate) fn base_url(&self) -> &Url {
+        &self.inner.base_url
+    }
+    #[cfg(feature = "realtime")]
+    pub(crate) fn ca_bundles(&self) -> &[Vec<u8>] {
+        &self.inner.ca_bundles
+    }
+    pub(crate) fn max_retries(&self) -> u32 {
+        self.inner.max_retries
+    }
+    #[cfg(feature = "raw")]
+    pub(crate) fn raw_resources(&self) -> crate::resources::ServiceResources<'_> {
         crate::resources::ServiceResources(crate::resources::Binding {
             client: self,
             ids: Vec::new(),
@@ -314,14 +467,18 @@ impl Client {
     }
     /// Advanced generated protocol access. Consume raw bodies inside this closure
     /// when parent shutdown must cover their delivery. The generated parser is unbounded.
+    #[doc(hidden)]
+    #[cfg(feature = "raw")]
     pub async fn execute<T, E>(
         &self,
-        operation: impl AsyncFnOnce(&Configuration) -> Result<T, E>,
+        operation: impl AsyncFnOnce(
+            &crate::generated::apis::configuration::Configuration,
+        ) -> Result<T, E>,
     ) -> Result<T, CallError<E>> {
         let http = self.http().map_err(|_| CallError::Closed)?;
         // Configuration carries the current CSRF key for generated session mutations.
         let csrf = self.inner.csrf.as_ref().and_then(|source| source());
-        let configuration = Configuration {
+        let configuration = crate::generated::apis::configuration::Configuration {
             base_path: self.inner.base_url.as_str().trim_end_matches('/').into(),
             client: http,
             user_agent: None,
@@ -359,7 +516,10 @@ impl Client {
         if !matches!(method, Method::GET | Method::HEAD | Method::OPTIONS)
             && let Some(csrf) = self.inner.csrf.as_ref().and_then(|source| source())
         {
-            request = request.header("X-CSRF-Token", csrf);
+            let mut value =
+                header::HeaderValue::from_str(&csrf).map_err(|_| Error::InvalidInput)?;
+            value.set_sensitive(true);
+            request = request.header("X-CSRF-Token", value);
         }
         Ok(request)
     }
@@ -372,7 +532,7 @@ impl Client {
     ) -> reqwest::RequestBuilder {
         if let Some(value) = explicit {
             request.header("X-Workspace-ID", value)
-        } else if let Some(value) = &self.inner.workspace {
+        } else if let Some(value) = &self.workspace {
             request.header("X-Workspace-ID", value)
         } else {
             request
@@ -389,7 +549,10 @@ impl Client {
                 .map_err(|error| TransportError::classify(error, TransportStage::Build))?;
             let http = self.http()?;
             if let Some(dispatch) = &self.dispatch {
-                dispatch.attempted.store(true, Ordering::SeqCst);
+                if dispatch.attempted.swap(true, Ordering::SeqCst) {
+                    dispatch.previous_ambiguous.store(true, Ordering::SeqCst);
+                }
+                dispatch.status.store(0, Ordering::SeqCst);
             }
             let mut response = http
                 .execute(request)
@@ -409,6 +572,7 @@ impl Client {
                 // Only a canonical Service rejection acknowledges a mutation's failure.
                 // A gateway status/HTML page cannot prove that the intent was rejected.
                 if let Some(dispatch) = &self.dispatch
+                    && status < 500
                     && e["code"].as_str().is_some_and(|code| !code.is_empty())
                     && e["message"].is_string()
                     && e["details"].is_object()
@@ -425,6 +589,7 @@ impl Client {
                         .unwrap_or("Service request failed")
                         .into(),
                     details: e["details"].clone(),
+                    reason: e["details"]["reason"].as_str().map(str::to_owned),
                     request_id: e["request_id"]
                         .as_str()
                         .map(str::to_owned)
@@ -480,8 +645,6 @@ impl Client {
         &self,
         operation: &'static str,
         key: String,
-        thread_id: Option<String>,
-        run_id: Option<String>,
         deadline: Option<tokio::time::Instant>,
         work: impl AsyncFnOnce(&Client) -> Result<T, Error>,
     ) -> Result<T, Error> {
@@ -489,6 +652,7 @@ impl Client {
         let tracked = Client {
             inner: self.inner.clone(),
             dispatch: Some(dispatch.clone()),
+            workspace: self.workspace.clone(),
         };
         // An already expired absolute caller deadline cannot dispatch a mutation.
         if deadline.is_some_and(|d| d <= tokio::time::Instant::now()) {
@@ -501,18 +665,19 @@ impl Client {
             None => work(&tracked).await,
         };
         match result {
-            Err(cause) if dispatch.attempted.load(Ordering::SeqCst) => {
-                Err(Error::UnknownOutcome(Box::new(UnknownOutcomeError {
+            Err(cause)
+                if dispatch.attempted.load(Ordering::SeqCst)
+                    || dispatch.previous_ambiguous.load(Ordering::SeqCst) =>
+            {
+                Err(Error::UnknownOutcome {
                     operation,
                     idempotency_key: key,
-                    thread_id,
-                    run_id,
                     http_status: match dispatch.status.load(Ordering::SeqCst) {
                         0 => None,
                         status => Some(status),
                     },
-                    cause,
-                })))
+                    cause: Box::new(cause),
+                })
             }
             result => result,
         }
@@ -531,6 +696,7 @@ impl Drop for ClientInner {
 pub(crate) fn text_header<'a>(headers: &'a header::HeaderMap, name: &str) -> Option<&'a str> {
     headers.get(name).and_then(|v| v.to_str().ok())
 }
+#[cfg(feature = "raw")]
 impl<T> Response<T> {
     pub fn etag(&self) -> Option<&str> {
         text_header(&self.headers, "etag")

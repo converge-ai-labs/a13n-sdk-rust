@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Lineage {
-    #[serde(rename = "root")]
     Root,
-    #[serde(rename = "continue")]
+
     Continue,
-    #[serde(rename = "fork")]
+
     Fork,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Lineage {
@@ -28,10 +30,28 @@ impl std::fmt::Display for Lineage {
             Self::Root => write!(f, "root"),
             Self::Continue => write!(f, "continue"),
             Self::Fork => write!(f, "fork"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Lineage {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Lineage {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "root" => Self::Root,
+            "continue" => Self::Continue,
+            "fork" => Self::Fork,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Lineage {
     fn default() -> Lineage {
         Self::Root

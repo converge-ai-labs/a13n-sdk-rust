@@ -12,7 +12,7 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 /// SessionProfile : What a browser restores from its HttpOnly cookie: the account and the token it sends on mutations.
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SessionProfile {
     #[serde(rename = "csrf_token")]
     pub csrf_token: String,
@@ -28,5 +28,10 @@ impl SessionProfile {
             csrf_token,
             user: Box::new(user),
         }
+    }
+}
+impl std::fmt::Debug for SessionProfile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SessionProfile { .. }")
     }
 }

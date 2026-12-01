@@ -92,18 +92,45 @@ impl PairingCreated {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum State {
-    #[serde(rename = "waiting")]
     Waiting,
-    #[serde(rename = "claimed")]
+
     Claimed,
-    #[serde(rename = "approving")]
+
     Approving,
-    #[serde(rename = "approved")]
+
     Approved,
-    #[serde(rename = "cancelled")]
+
     Cancelled,
+
+    Unknown(String),
+}
+impl Serialize for State {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Waiting => "waiting",
+            Self::Claimed => "claimed",
+            Self::Approving => "approving",
+            Self::Approved => "approved",
+            Self::Cancelled => "cancelled",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for State {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "waiting" => Self::Waiting,
+            "claimed" => Self::Claimed,
+            "approving" => Self::Approving,
+            "approved" => Self::Approved,
+            "cancelled" => Self::Cancelled,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for State {

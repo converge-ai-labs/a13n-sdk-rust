@@ -1,6 +1,7 @@
+#![cfg(feature = "raw")]
 //! Service contract wire regression; no live Service required.
 mod common;
-use a13n::{generated::models, resources::OrganizationAppPluginReplaceOptions};
+use a13n::{raw::models, raw::resources::OrganizationAppPluginReplaceOptions};
 use common::{Reply, client, server};
 use serde_json::json;
 
@@ -14,7 +15,10 @@ async fn app_plugins_get_put_preserves_false_and_if_match() {
     })
     .await;
     let sdk = client(&fixture);
-    let collection = sdk.api().organizations().at("org_1").app_plugins();
+    let collection = a13n::raw::resources(&sdk)
+        .organizations()
+        .at("org_1")
+        .app_plugins();
     let result = collection.list().await.unwrap();
     assert_eq!(result.data.version, 2);
     collection
@@ -88,20 +92,23 @@ fn cloudflare_deployment_cleanup_is_a_typed_map_on_the_wire() {
     assert_eq!(serde_json::to_value(&deployment).unwrap(), value);
     let mut invalid = value;
     invalid["cleanup"]["worker"] = json!("unexpected");
-    assert!(serde_json::from_value::<models::Deployment>(invalid).is_err());
+    let future: models::Deployment = serde_json::from_value(invalid.clone()).unwrap();
+    assert!(
+        matches!(&future.cleanup["worker"], models::DeploymentCleanupStatus::Unknown(value) if value == "unexpected")
+    );
+    assert_eq!(serde_json::to_value(future).unwrap(), invalid);
 }
 
 #[tokio::test]
 async fn session_usage_selectors_and_typed_page_round_trip() {
-    use a13n::resources::UsageSessionsListOptions;
+    use a13n::raw::resources::UsageSessionsListOptions;
     let mut fixture = server(|_| Reply::json(200, json!({
         "items": [{"session_id":"ses_123", "title":null,
             "usage":{"requests":2,"input_tokens":12,"output_tokens":4,"cache_read_tokens":0,"cache_hit_rate":null,"cost":null,"unpriced_requests":1},
             "runs":{"runs":3,"average_duration_seconds":null}}], "next_cursor":"later"
     }))).await;
     let sdk = client(&fixture);
-    let response = sdk
-        .api()
+    let response = a13n::raw::resources(&sdk)
         .usage()
         .sessions()
         .list(UsageSessionsListOptions {
@@ -128,7 +135,7 @@ async fn session_usage_selectors_and_typed_page_round_trip() {
 
 #[tokio::test]
 async fn scoped_password_reset_and_trace_decimal_filters_preserve_wire_values() {
-    use a13n::resources::TracesSearchListOptions;
+    use a13n::raw::resources::TracesSearchListOptions;
     let mut fixture = server(|request| {
         if request.target.contains("password-reset") {
             Reply::json(200, json!({"email_queued":false,"reset_url":null}))
@@ -137,8 +144,7 @@ async fn scoped_password_reset_and_trace_decimal_filters_preserve_wire_values() 
         }
     }).await;
     let sdk = client(&fixture);
-    let reset = sdk
-        .api()
+    let reset = a13n::raw::resources(&sdk)
         .organizations()
         .at("org /1")
         .members()
@@ -157,7 +163,12 @@ async fn scoped_password_reset_and_trace_decimal_filters_preserve_wire_values() 
         max_cost_usd: Some("1".into()),
         ..Default::default()
     };
-    sdk.api().traces().search().list(options).await.unwrap();
+    a13n::raw::resources(&sdk)
+        .traces()
+        .search()
+        .list(options)
+        .await
+        .unwrap();
     let first = fixture.requests.recv().await.unwrap();
     let second = fixture.requests.recv().await.unwrap();
     assert_eq!(first.method, "POST");

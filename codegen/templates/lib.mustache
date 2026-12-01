@@ -15,5 +15,6 @@ extern crate futures;
 extern crate reqwest;
 {{/reqwest}}
 
+#[cfg(feature = "raw")]
 pub mod apis;
 pub mod models;

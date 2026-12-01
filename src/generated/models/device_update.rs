@@ -16,34 +16,31 @@ pub struct DeviceUpdate {
     #[serde(
         rename = "enabled",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub enabled: Option<Option<bool>>,
+    pub enabled: crate::Patch<bool>,
 
     #[serde(
         rename = "metrics_data_source_id",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub metrics_data_source_id: Option<Option<String>>,
+    pub metrics_data_source_id: crate::Patch<String>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl DeviceUpdate {
     pub fn new() -> DeviceUpdate {
         DeviceUpdate {
-            enabled: None,
-            metrics_data_source_id: None,
-            name: None,
+            enabled: crate::Patch::Omit,
+            metrics_data_source_id: crate::Patch::Omit,
+            name: crate::Patch::Omit,
         }
     }
 }

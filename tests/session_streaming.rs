@@ -1,7 +1,8 @@
+#![cfg(feature = "raw")]
 mod common;
 use a13n::{
     Error, ProtocolKind,
-    streaming::{SessionFrame, SessionStream, SessionStreamOptions},
+    streaming::{SessionFrame, SessionStreamOptions},
 };
 use common::*;
 use serde_json::{Value, json};
@@ -34,7 +35,7 @@ async fn session_schedule_and_occurrence_frames_preserve_native_payloads() {
     );
     let fixture = server(move |_| Reply::sse(&body)).await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     let Some(SessionFrame::Schedule(value)) = reader.next().await.unwrap() else {
@@ -61,7 +62,7 @@ async fn session_frames_are_typed_snapshot_based_and_distinct_from_thread_cursor
     let mut fixture = server(move |_| Reply::sse(&body)).await;
     let sdk = client(&fixture);
     for _ in 0..2 {
-        let mut reader = SessionStream::open(sdk.api().sessions().at("s /"), Default::default())
+        let mut reader = a13n::raw::session_stream(&sdk, "s /", Default::default())
             .await
             .unwrap();
         let (status, headers) = reader.response().unwrap();
@@ -107,7 +108,7 @@ async fn session_cancelled_read_retains_partial_utf8_and_close_is_local() {
     })
     .await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     assert!(
@@ -154,16 +155,19 @@ async fn known_session_frames_require_nullable_fields_and_reject_ids_wrong_shape
     ] {
         let fixture = server(move |_| Reply::sse(&body)).await;
         let sdk = client(&fixture);
-        let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+        let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
             .await
             .unwrap();
-        assert!(matches!(reader.next().await,Err(Error::Protocol(ref e)) if e.kind==kind));
+        assert!(
+            matches!(reader.next().await,Err(Error::UnexpectedResponse(ref e)) if e.kind==kind)
+        );
         assert!(reader.next().await.unwrap().is_none());
     }
     let fixture = server(|_| Reply::sse("event: future\ndata: oversized\n\n")).await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(
-        sdk.api().sessions().at("s"),
+    let mut reader = a13n::raw::session_stream(
+        &sdk,
+        "s",
         SessionStreamOptions {
             max_frame_bytes: Some(8),
         },
@@ -171,7 +175,7 @@ async fn known_session_frames_require_nullable_fields_and_reject_ids_wrong_shape
     .await
     .unwrap();
     assert!(
-        matches!(reader.next().await,Err(Error::Protocol(ref e)) if e.kind==ProtocolKind::FrameTooLarge)
+        matches!(reader.next().await,Err(Error::UnexpectedResponse(ref e)) if e.kind==ProtocolKind::FrameTooLarge)
     );
 }
 
@@ -188,14 +192,15 @@ async fn session_open_preserves_http_errors_content_type_and_parent_cancellation
     .await;
     let sdk = client(&fixture);
     assert!(
-        matches!(SessionStream::open(sdk.api().sessions().at("denied"),Default::default()).await,Err(Error::Api(e)) if e.status==403)
+        matches!(a13n::raw::session_stream(&sdk, "denied",Default::default()).await,Err(Error::Api(e)) if e.status==403)
     );
     assert!(
-        matches!(SessionStream::open(sdk.api().sessions().at("wrong"),Default::default()).await,Err(Error::Protocol(e)) if e.kind==ProtocolKind::UnexpectedContentType)
+        matches!(a13n::raw::session_stream(&sdk, "wrong",Default::default()).await,Err(Error::UnexpectedResponse(e)) if e.kind==ProtocolKind::UnexpectedContentType)
     );
     assert!(matches!(
-        SessionStream::open(
-            sdk.api().sessions().at("s"),
+        a13n::raw::session_stream(
+            &sdk,
+            "s",
             SessionStreamOptions {
                 max_frame_bytes: Some(0)
             }
@@ -203,7 +208,7 @@ async fn session_open_preserves_http_errors_content_type_and_parent_cancellation
         .await,
         Err(Error::InvalidInput)
     ));
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     sdk.close();
@@ -261,11 +266,11 @@ async fn session_nested_required_fields_and_display_bounds_stop_invalid_frames()
         let body = frame(kind, value);
         let fixture = server(move |_| Reply::sse(&body)).await;
         let sdk = client(&fixture);
-        let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+        let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
             .await
             .unwrap();
         assert!(
-            matches!(reader.next().await,Err(Error::Protocol(ref error)) if error.kind==ProtocolKind::InvalidFrame),
+            matches!(reader.next().await,Err(Error::UnexpectedResponse(ref error)) if error.kind==ProtocolKind::InvalidFrame),
             "invalid {kind} accepted"
         );
         assert!(reader.next().await.unwrap().is_none());
@@ -290,7 +295,7 @@ async fn session_full_snapshots_reuse_canonical_models_and_preserve_skill_policy
         let body = format!("{}{}", frame("thread", state), frame("items", snapshot));
         let fixture = server(move |_| Reply::sse(&body)).await;
         let sdk = client(&fixture);
-        let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+        let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
             .await
             .unwrap();
         let Some(SessionFrame::Thread(value)) = reader.next().await.unwrap() else {
@@ -322,15 +327,16 @@ async fn session_default_accepts_large_native_snapshots_and_callers_can_bound_fr
     assert!(body.len() > 1 << 20);
     let fixture = server(move |_| Reply::sse(&body)).await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     assert!(
         matches!(reader.next().await.unwrap(),Some(SessionFrame::Items(value)) if value.items.len()==40)
     );
     reader.close();
-    let mut bounded = SessionStream::open(
-        sdk.api().sessions().at("s"),
+    let mut bounded = a13n::raw::session_stream(
+        &sdk,
+        "s",
         SessionStreamOptions {
             max_frame_bytes: Some(1 << 20),
         },
@@ -338,7 +344,7 @@ async fn session_default_accepts_large_native_snapshots_and_callers_can_bound_fr
     .await
     .unwrap();
     assert!(
-        matches!(bounded.next().await,Err(Error::Protocol(ref e)) if e.kind==ProtocolKind::FrameTooLarge)
+        matches!(bounded.next().await,Err(Error::UnexpectedResponse(ref e)) if e.kind==ProtocolKind::FrameTooLarge)
     );
     assert!(bounded.next().await.unwrap().is_none());
 }
@@ -354,7 +360,7 @@ async fn session_desktop_wait_preserves_pending_snapshot_without_control() {
     let body = frame("thread", snapshot.clone());
     let mut fixture = server(move |_| Reply::sse(&body)).await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     let Some(SessionFrame::Thread(value)) = reader.next().await.unwrap() else {
@@ -364,11 +370,11 @@ async fn session_desktop_wait_preserves_pending_snapshot_without_control() {
     let run = value.current_run.unwrap();
     assert_eq!(
         run.wait_reason,
-        Some(a13n::generated::models::WaitReason::DesktopControl)
+        Some(a13n::raw::models::WaitReason::DesktopControl)
     );
     assert!(matches!(
         run.pending.as_deref(),
-        Some(a13n::generated::models::Pending1::AnyOf1(p)) if p.desktop_control_id == "desktop" && p.calls[0].tool_call_id == "c" && p.approvals[0].tool_call_id == "a"
+        Some(a13n::raw::models::Pending1::AnyOf1(p)) if p.desktop_control_id == "desktop" && p.calls[0].tool_call_id == "c" && p.approvals[0].tool_call_id == "a"
     ));
     reader.close();
     assert_eq!(fixture.requests.recv().await.unwrap().method, "GET");
@@ -384,7 +390,7 @@ async fn app_ready_is_typed_repeatable_and_rejects_malformed_payloads_and_ids() 
     let body = frame("app_ready", value.clone()).repeat(2);
     let fixture = server(move |_| Reply::sse(&body)).await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     for _ in 0..2 {
@@ -413,10 +419,13 @@ async fn app_ready_is_typed_repeatable_and_rejects_malformed_payloads_and_ids() 
     for body in invalid {
         let fixture = server(move |_| Reply::sse(&body)).await;
         let sdk = client(&fixture);
-        let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+        let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
             .await
             .unwrap();
-        assert!(matches!(reader.next().await, Err(Error::Protocol(_))));
+        assert!(matches!(
+            reader.next().await,
+            Err(Error::UnexpectedResponse(_))
+        ));
     }
 }
 
@@ -430,14 +439,14 @@ async fn session_current_pending_preserves_calls_and_approvals() {
     let body = frame("thread", snapshot);
     let fixture = server(move |_| Reply::sse(&body)).await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     let Some(SessionFrame::Thread(value)) = reader.next().await.unwrap() else {
         panic!("thread")
     };
     assert!(
-        matches!(value.current_run.unwrap().pending.as_deref(), Some(a13n::generated::models::Pending1::AnyOf0(p)) if p.calls[0].tool_call_id == "c" && p.approvals[0].tool_call_id == "a")
+        matches!(value.current_run.unwrap().pending.as_deref(), Some(a13n::raw::models::Pending1::AnyOf0(p)) if p.calls[0].tool_call_id == "c" && p.approvals[0].tool_call_id == "a")
     );
 }
 
@@ -454,7 +463,7 @@ async fn session_run_finding_analysis_id_preserves_absence_null_and_value() {
         let body = frame("thread", state);
         let fixture = server(move |_| Reply::sse(&body)).await;
         let sdk = client(&fixture);
-        let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+        let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
             .await
             .unwrap();
         let Some(SessionFrame::Thread(value)) = reader.next().await.unwrap() else {
@@ -484,7 +493,7 @@ async fn session_thread_preserves_no_environment_and_platform_groups() {
     let body = frame("thread", state);
     let fixture = server(move |_| Reply::sse(&body)).await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     let Some(SessionFrame::Thread(value)) = reader.next().await.unwrap() else {
@@ -511,7 +520,7 @@ async fn interactions_replace_and_clear_pending_without_dispatch() {
     let body = frame("interactions", requests) + &frame("interactions", clear);
     let mut fixture = server(move |_| Reply::sse(&body)).await;
     let sdk = client(&fixture);
-    let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+    let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
         .await
         .unwrap();
     let Some(SessionFrame::Interactions(value)) = reader.next().await.unwrap() else {
@@ -535,9 +544,63 @@ async fn interactions_replace_and_clear_pending_without_dispatch() {
     ] {
         let fixture = server(move |_| Reply::sse(&body)).await;
         let sdk = client(&fixture);
-        let mut reader = SessionStream::open(sdk.api().sessions().at("s"), Default::default())
+        let mut reader = a13n::raw::session_stream(&sdk, "s", Default::default())
             .await
             .unwrap();
-        assert!(matches!(reader.next().await, Err(Error::Protocol(_))));
+        assert!(matches!(
+            reader.next().await,
+            Err(Error::UnexpectedResponse(_))
+        ));
+    }
+}
+
+#[tokio::test]
+async fn session_reassembles_citations_and_reconnects_without_a_cursor() {
+    use a13n::AgUiEvent;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let assembled = json!({"type":"CUSTOM","name":"a13n.text_citations","value":{"event":{
+        "message_id":"m","citations":[{"sources":[{"kind":"web","url":"https://example.invalid/"}]}]
+    }}})
+    .to_string();
+    let (head, tail) = assembled.split_at(assembled.len() / 2);
+    let fragment = |index, data| {
+        frame(
+            "delta",
+            json!({"thread_id":"t","run_id":"r","attempt":1,"sequence":index+1,
+        "item":null,"event":{"type":"CUSTOM","name":"a13n.stream.fragment","value":{"id":"r:fragment","index":index,"count":2,"data":data}}}),
+        )
+    };
+    let wire = fragment(0, head) + &fragment(1, tail);
+    let snapshot = frame("thread", thread());
+    let connections = AtomicUsize::new(0);
+    let mut fixture = server(move |_| {
+        if connections.fetch_add(1, Ordering::Relaxed) == 0 {
+            Reply::sse(&wire)
+        } else {
+            Reply::sse(&snapshot)
+        }
+    })
+    .await;
+    let sdk = client(&fixture);
+    let mut stream = sdk.sessions().handle("s").stream().await.unwrap();
+    let Some(SessionFrame::Delta(delta)) = stream.next().await.unwrap() else {
+        panic!("expected a reassembled delta")
+    };
+    assert_eq!(delta.sequence, 2);
+    let AgUiEvent::TextCitations(citations) = delta.ag_ui_event().unwrap() else {
+        panic!("expected citations")
+    };
+    assert_eq!(citations.message_id, "m");
+    assert_eq!(citations.citations.len(), 1);
+    assert!(stream.next().await.unwrap().is_none());
+    stream.reconnect().await.unwrap();
+    assert!(matches!(
+        stream.next().await.unwrap(),
+        Some(SessionFrame::Thread(_))
+    ));
+    for _ in 0..2 {
+        let request = fixture.requests.recv().await.unwrap();
+        assert!(request.target.ends_with("/sessions/s/stream"));
+        assert!(request.header("last-event-id").is_none());
     }
 }

@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum WaitReason {
-    #[serde(rename = "approval")]
     Approval,
-    #[serde(rename = "call")]
+
     Call,
-    #[serde(rename = "multiple")]
+
     Multiple,
-    #[serde(rename = "desktop_control")]
+
     DesktopControl,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for WaitReason {
@@ -31,10 +33,29 @@ impl std::fmt::Display for WaitReason {
             Self::Call => write!(f, "call"),
             Self::Multiple => write!(f, "multiple"),
             Self::DesktopControl => write!(f, "desktop_control"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for WaitReason {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for WaitReason {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "approval" => Self::Approval,
+            "call" => Self::Call,
+            "multiple" => Self::Multiple,
+            "desktop_control" => Self::DesktopControl,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for WaitReason {
     fn default() -> WaitReason {
         Self::Approval

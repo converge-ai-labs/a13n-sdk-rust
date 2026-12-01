@@ -32,6 +32,8 @@ pub enum AgentRevisionCompareSection {
     ClientTools,
     #[serde(rename = "user_questions")]
     UserQuestions,
+    #[serde(rename = "async_user_questions")]
+    AsyncUserQuestions,
     #[serde(rename = "subagents")]
     Subagents,
     #[serde(rename = "reviewer")]
@@ -72,6 +74,7 @@ impl AgentRevisionCompareSection {
             Self::BuiltinSkills => "builtin_skills",
             Self::ClientTools => "client_tools",
             Self::UserQuestions => "user_questions",
+            Self::AsyncUserQuestions => "async_user_questions",
             Self::Subagents => "subagents",
             Self::Reviewer => "reviewer",
             Self::MediaUnderstanding => "media_understanding",
@@ -156,6 +159,34 @@ impl AssetsOrder {
     }
 }
 impl std::fmt::Display for AssetsOrder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+/// Allowed values for the `command` selector. Serialized using Service wire values.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum ConnectorTriggerCommandCommand {
+    #[serde(rename = "enable")]
+    Enable,
+    #[serde(rename = "pause")]
+    Pause,
+    #[serde(rename = "retire")]
+    Retire,
+    #[serde(rename = "reconcile")]
+    Reconcile,
+}
+impl ConnectorTriggerCommandCommand {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Enable => "enable",
+            Self::Pause => "pause",
+            Self::Retire => "retire",
+            Self::Reconcile => "reconcile",
+        }
+    }
+}
+impl std::fmt::Display for ConnectorTriggerCommandCommand {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
@@ -378,6 +409,8 @@ pub enum RunAgentPart {
     ClientTools,
     #[serde(rename = "user_questions")]
     UserQuestions,
+    #[serde(rename = "async_user_questions")]
+    AsyncUserQuestions,
     #[serde(rename = "subagents")]
     Subagents,
     #[serde(rename = "reviewer")]
@@ -418,6 +451,7 @@ impl RunAgentPart {
             Self::BuiltinSkills => "builtin_skills",
             Self::ClientTools => "client_tools",
             Self::UserQuestions => "user_questions",
+            Self::AsyncUserQuestions => "async_user_questions",
             Self::Subagents => "subagents",
             Self::Reviewer => "reviewer",
             Self::MediaUnderstanding => "media_understanding",
@@ -955,9 +989,17 @@ impl<'a> ServiceResources<'a> {
     pub fn connections(&self) -> ConnectionsResource<'a> {
         ConnectionsResource(self.0.clone())
     }
+    /// Access `connector-events` locally, sharing the client and explicit scope.
+    pub fn connector_events(&self) -> ConnectorEventsResource<'a> {
+        ConnectorEventsResource(self.0.clone())
+    }
     /// Access `connector-providers` locally, sharing the client and explicit scope.
     pub fn connector_providers(&self) -> ConnectorProvidersResource<'a> {
         ConnectorProvidersResource(self.0.clone())
+    }
+    /// Access `connector-triggers` locally, sharing the client and explicit scope.
+    pub fn connector_triggers(&self) -> ConnectorTriggersResource<'a> {
+        ConnectorTriggersResource(self.0.clone())
     }
     /// Access `devices` locally, sharing the client and explicit scope.
     pub fn devices(&self) -> DevicesResource<'a> {
@@ -1050,6 +1092,10 @@ impl<'a> ServiceResources<'a> {
     /// Access `provider-types` locally, sharing the client and explicit scope.
     pub fn provider_types(&self) -> ProviderTypesResource<'a> {
         ProviderTypesResource(self.0.clone())
+    }
+    /// Access `realtime` locally, sharing the client and explicit scope.
+    pub fn realtime(&self) -> RealtimeResource<'a> {
+        RealtimeResource(self.0.clone())
     }
     /// Access `runs` locally, sharing the client and explicit scope.
     pub fn runs(&self) -> RunsResource<'a> {
@@ -4337,6 +4383,159 @@ impl<'a> ConnectionToolsIndexResource<'a> {
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
 
 #[derive(Clone)]
+pub struct ConnectorEventsResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorEventsResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorEventsListOptions {
+    /// Query parameter `trigger_id`. `None` omits this parameter.
+    pub trigger_id: Option<String>,
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Page source owned by [`ConnectorEventsResource::pages`].
+pub struct ConnectorEventsPages<'a> {
+    resource: ConnectorEventsResource<'a>,
+    options: ConnectorEventsListOptions,
+}
+impl PageSource for ConnectorEventsPages<'_> {
+    type Page = models::EventPage;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
+}
+impl<'a> ConnectorEventsResource<'a> {
+    /// Bind `event_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> ConnectorEventResource<'a> {
+        ConnectorEventResource(self.0.select(id.into()))
+    }
+    /// List Connector Events.
+    ///
+    /// `GET /api/v1/connector-events`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: ConnectorEventsListOptions,
+    ) -> Result<Response<models::EventPage>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/connector-events",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        if let Some(value) = &options.trigger_id {
+            request = query(request, "trigger_id", value)?;
+        }
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(&self, options: ConnectorEventsListOptions) -> Pages<ConnectorEventsPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            ConnectorEventsPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ConnectorEventResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorEventResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorEventGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`ConnectorEventResource::retry`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorEventRetryOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ConnectorEventResource<'a> {
+    /// Get Connector Event.
+    ///
+    /// `GET /api/v1/connector-events/{event_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: ConnectorEventGetOptions,
+    ) -> Result<Response<models::ConnectorEvent>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/connector-events/{event_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Retry Connector Event.
+    ///
+    /// `POST /api/v1/connector-events/{event_id}/retry`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn retry(
+        &self,
+        options: ConnectorEventRetryOptions,
+    ) -> Result<Response<models::ConnectorEvent>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/connector-events/{event_id}/retry",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
 pub struct ConnectorProvidersResource<'a>(pub(crate) Binding<'a>);
 /// Query and header options for [`ConnectorProvidersResource::list`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
@@ -4482,6 +4681,10 @@ impl<'a> ConnectorProviderResource<'a> {
     /// Access `apps` locally, sharing the client and explicit scope.
     pub fn apps(&self) -> ConnectorProviderAppsResource<'a> {
         ConnectorProviderAppsResource(self.0.clone())
+    }
+    /// Access `event-webhook` locally, sharing the client and explicit scope.
+    pub fn event_webhook(&self) -> ConnectorProviderEventWebhookResource<'a> {
+        ConnectorProviderEventWebhookResource(self.0.clone())
     }
     /// Delete Connector Provider.
     ///
@@ -4696,6 +4899,10 @@ impl<'a> ConnectorProviderAppResource<'a> {
     pub fn actions(&self) -> ConnectorProviderAppActionsResource<'a> {
         ConnectorProviderAppActionsResource(self.0.clone())
     }
+    /// Access `event-types` locally, sharing the client and explicit scope.
+    pub fn event_types(&self) -> ConnectorProviderAppEventTypesResource<'a> {
+        ConnectorProviderAppEventTypesResource(self.0.clone())
+    }
     /// Get Connector App.
     ///
     /// `GET /api/v1/connector-providers/{provider_id}/apps/{app}`.
@@ -4899,6 +5106,408 @@ impl<'a> ConnectorProviderAppActionsIndexResource<'a> {
             },
             cursor,
         )
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ConnectorProviderAppEventTypesResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorProviderAppEventTypesResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorProviderAppEventTypesListOptions {
+    /// Query parameter `refresh`. `None` omits this parameter.
+    pub refresh: Option<bool>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ConnectorProviderAppEventTypesResource<'a> {
+    /// Bind `event_type` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> ConnectorProviderAppEventTypeResource<'a> {
+        ConnectorProviderAppEventTypeResource(self.0.select(id.into()))
+    }
+    /// List Connector Event Types.
+    ///
+    /// `GET /api/v1/connector-providers/{provider_id}/apps/{app}/event-types`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: ConnectorProviderAppEventTypesListOptions,
+    ) -> Result<Response<models::EventTypePage>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/connector-providers/{provider_id}/apps/{app}/event-types",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        if let Some(value) = &options.refresh {
+            request = query(request, "refresh", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ConnectorProviderAppEventTypeResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorProviderAppEventTypeResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorProviderAppEventTypeGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ConnectorProviderAppEventTypeResource<'a> {
+    /// Get Connector Event Type.
+    ///
+    /// `GET /api/v1/connector-providers/{provider_id}/apps/{app}/event-types/{event_type}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: ConnectorProviderAppEventTypeGetOptions,
+    ) -> Result<Response<models::EventType>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/connector-providers/{provider_id}/apps/{app}/event-types/{event_type}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ConnectorProviderEventWebhookResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorProviderEventWebhookResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorProviderEventWebhookGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`ConnectorProviderEventWebhookResource::create`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorProviderEventWebhookCreateOptions {
+    /// Query parameter `rotate`. `None` omits this parameter.
+    pub rotate: Option<bool>,
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ConnectorProviderEventWebhookResource<'a> {
+    /// Get Connector Event Webhook.
+    ///
+    /// `GET /api/v1/connector-providers/{provider_id}/event-webhook`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: ConnectorProviderEventWebhookGetOptions,
+    ) -> Result<Response<models::Webhook>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/connector-providers/{provider_id}/event-webhook",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Configure Connector Event Webhook.
+    ///
+    /// `POST /api/v1/connector-providers/{provider_id}/event-webhook`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        options: ConnectorProviderEventWebhookCreateOptions,
+    ) -> Result<Response<models::Webhook>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/connector-providers/{provider_id}/event-webhook",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        if let Some(value) = &options.rotate {
+            request = query(request, "rotate", value)?;
+        }
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ConnectorTriggersResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorTriggersResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggersListOptions {
+    /// Query parameter `connection_id`. `None` omits this parameter.
+    pub connection_id: Option<String>,
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Page source owned by [`ConnectorTriggersResource::pages`].
+pub struct ConnectorTriggersPages<'a> {
+    resource: ConnectorTriggersResource<'a>,
+    options: ConnectorTriggersListOptions,
+}
+impl PageSource for ConnectorTriggersPages<'_> {
+    type Page = models::TriggerPage;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
+}
+/// Query and header options for [`ConnectorTriggersResource::create`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggersCreateOptions {
+    /// Header parameter `Idempotency-Key`. Caller-owned request key; uncertain mutations are not automatically replayed. Required; an empty string is rejected locally.
+    pub idempotency_key: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ConnectorTriggersResource<'a> {
+    /// Bind `trigger_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> ConnectorTriggerResource<'a> {
+        ConnectorTriggerResource(self.0.select(id.into()))
+    }
+    /// List Connector Triggers.
+    ///
+    /// `GET /api/v1/connector-triggers`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: ConnectorTriggersListOptions,
+    ) -> Result<Response<models::TriggerPage>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/connector-triggers",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        if let Some(value) = &options.connection_id {
+            request = query(request, "connection_id", value)?;
+        }
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(
+        &self,
+        options: ConnectorTriggersListOptions,
+    ) -> Pages<ConnectorTriggersPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            ConnectorTriggersPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
+    }
+    /// Create Connector Trigger.
+    ///
+    /// `POST /api/v1/connector-triggers`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        body: &models::TriggerCreate,
+        options: ConnectorTriggersCreateOptions,
+    ) -> Result<Response<models::ConnectorTrigger>, Error> {
+        if options.idempotency_key.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/connector-triggers",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("Idempotency-Key", &options.idempotency_key);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200, 201]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ConnectorTriggerResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorTriggerResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggerGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`ConnectorTriggerResource::update`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggerUpdateOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ConnectorTriggerResource<'a> {
+    /// Bind `command` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: ConnectorTriggerCommandCommand) -> ConnectorTriggerCommandResource<'a> {
+        ConnectorTriggerCommandResource(self.0.select(id.as_str().into()))
+    }
+    /// Get Connector Trigger.
+    ///
+    /// `GET /api/v1/connector-triggers/{trigger_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: ConnectorTriggerGetOptions,
+    ) -> Result<Response<models::ConnectorTrigger>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/connector-triggers/{trigger_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Update Connector Trigger.
+    ///
+    /// `PATCH /api/v1/connector-triggers/{trigger_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn update(
+        &self,
+        body: &models::TriggerUpdate,
+        options: ConnectorTriggerUpdateOptions,
+    ) -> Result<Response<models::ConnectorTrigger>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::PATCH,
+            "/api/v1/connector-triggers/{trigger_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ConnectorTriggerCommandResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorTriggerCommandResource::create`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggerCommandCreateOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ConnectorTriggerCommandResource<'a> {
+    /// Transition Connector Trigger.
+    ///
+    /// `POST /api/v1/connector-triggers/{trigger_id}/{command}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        options: ConnectorTriggerCommandCreateOptions,
+    ) -> Result<Response<models::ConnectorTrigger>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/connector-triggers/{trigger_id}/{command}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
     }
 }
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
@@ -7219,7 +7828,7 @@ impl<'a> FindingAnalysesResource<'a> {
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
-        let response = self.0.client.json(request, &[201]).await?;
+        let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
     }
 }
@@ -12019,6 +12628,109 @@ impl<'a> ProviderTypeResource<'a> {
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
 
 #[derive(Clone)]
+pub struct RealtimeResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`RealtimeResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct RealtimeGetOptions {
+    /// Query parameter `agent_id`. Required; an empty string is rejected locally.
+    pub agent_id: String,
+    /// Query parameter `agent_revision_id`. `None` omits this parameter.
+    pub agent_revision_id: Option<String>,
+    /// Query parameter `thread_id`. `None` omits this parameter.
+    pub thread_id: Option<String>,
+    /// Query parameter `fork_run_id`. `None` omits this parameter.
+    pub fork_run_id: Option<String>,
+    /// Query parameter `model`. `None` omits this parameter.
+    pub model: Option<String>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> RealtimeResource<'a> {
+    /// Access `sessions` locally, sharing the client and explicit scope.
+    pub fn sessions(&self) -> RealtimeSessionsResource<'a> {
+        RealtimeSessionsResource(self.0.clone())
+    }
+    /// Check Realtime availability (Alpha).
+    ///
+    /// `GET /api/v1/realtime`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: RealtimeGetOptions,
+    ) -> Result<Response<models::RealtimeAvailability>, Error> {
+        if options.agent_id.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request =
+            self.0
+                .client
+                .request(reqwest::Method::GET, "/api/v1/realtime", &self.0.ids)?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = query(request, "agent_id", &options.agent_id)?;
+        if let Some(value) = &options.agent_revision_id {
+            request = query(request, "agent_revision_id", value)?;
+        }
+        if let Some(value) = &options.thread_id {
+            request = query(request, "thread_id", value)?;
+        }
+        if let Some(value) = &options.fork_run_id {
+            request = query(request, "fork_run_id", value)?;
+        }
+        if let Some(value) = &options.model {
+            request = query(request, "model", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct RealtimeSessionsResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`RealtimeSessionsResource::create`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct RealtimeSessionsCreateOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> RealtimeSessionsResource<'a> {
+    /// Create a Realtime session ticket (Alpha).
+    ///
+    /// `POST /api/v1/realtime/sessions`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        body: &models::RealtimeSessionCreate,
+        options: RealtimeSessionsCreateOptions,
+    ) -> Result<Response<models::RealtimeSessionTicket>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/realtime/sessions",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.json(body);
+        let response = self.0.client.json(request, &[201]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
 pub struct RunsResource<'a>(pub(crate) Binding<'a>);
 /// Query and header options for [`RunsResource::list`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
@@ -13301,7 +14013,7 @@ impl<'a> SchedulesResource<'a> {
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
-        let response = self.0.client.json(request, &[201]).await?;
+        let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
     }
     /// Preview Schedule.
@@ -13515,7 +14227,7 @@ impl<'a> ScheduleResource<'a> {
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
-        let response = self.0.client.json(request, &[202]).await?;
+        let response = self.0.client.json(request, &[200, 202]).await?;
         Ok(response)
     }
     /// Duplicate Schedule.
@@ -15402,7 +16114,7 @@ impl<'a> ThreadResource<'a> {
     pub async fn get(
         &self,
         options: ThreadGetOptions,
-    ) -> Result<Response<models::ThreadView>, Error> {
+    ) -> Result<Response<models::ThreadDetail>, Error> {
         let mut request = self.0.client.request(
             reqwest::Method::GET,
             "/api/v1/threads/{thread_id}",
@@ -16456,6 +17168,8 @@ pub struct ThreadToolExecutionsListOptions {
     pub limit: Option<i32>,
     /// Query parameter `cursor`. `None` omits this parameter.
     pub cursor: Option<String>,
+    /// Query parameter `kind`. `None` omits this parameter.
+    pub kind: Option<String>,
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
@@ -16512,6 +17226,9 @@ impl<'a> ThreadToolExecutionsResource<'a> {
         if let Some(value) = &options.cursor {
             request = query(request, "cursor", value)?;
         }
+        if let Some(value) = &options.kind {
+            request = query(request, "kind", value)?;
+        }
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -16543,6 +17260,12 @@ pub struct ThreadToolExecutionGetOptions {
 /// Query and header options for [`ThreadToolExecutionResource::cancel`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct ThreadToolExecutionCancelOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`ThreadToolExecutionResource::respond`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ThreadToolExecutionRespondOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
@@ -16599,6 +17322,33 @@ impl<'a> ThreadToolExecutionResource<'a> {
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
         let response = self.0.client.json(request, &[202]).await?;
+        Ok(response)
+    }
+    /// Respond To Tool Execution.
+    ///
+    /// `POST /api/v1/threads/{thread_id}/tool-executions/{execution_id}/respond`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn respond(
+        &self,
+        body: &models::Response,
+        options: ThreadToolExecutionRespondOptions,
+    ) -> Result<Response<models::ExecutionView>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/threads/{thread_id}/tool-executions/{execution_id}/respond",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
 }
@@ -16915,6 +17665,8 @@ pub struct TracesListOptions {
     pub thread_id: Option<String>,
     /// Query parameter `run_id`. `None` omits this parameter.
     pub run_id: Option<String>,
+    /// Query parameter `agent_id`. Match the owning Service Run's recorded Agent ID. Traces without Agent correlation are excluded; omit this filter to retain historical lookup behavior. `None` omits this parameter.
+    pub agent_id: Option<String>,
     /// Query parameter `attribute`. key:value, an exact root span attribute `None` omits this parameter.
     pub attribute: Option<Vec<String>>,
     /// Query parameter `started_after`. `None` omits this parameter.
@@ -16992,6 +17744,9 @@ impl<'a> TracesResource<'a> {
         if let Some(value) = &options.run_id {
             request = query(request, "run_id", value)?;
         }
+        if let Some(value) = &options.agent_id {
+            request = query(request, "agent_id", value)?;
+        }
         if let Some(value) = &options.attribute {
             request = query(request, "attribute", value)?;
         }
@@ -17047,6 +17802,8 @@ pub struct TracesSearchListOptions {
     pub thread_id: Option<String>,
     /// Query parameter `run_id`. `None` omits this parameter.
     pub run_id: Option<String>,
+    /// Query parameter `agent_id`. Match the owning Service Run's recorded Agent ID. Traces without Agent correlation are excluded; omit this filter to retain historical lookup behavior. `None` omits this parameter.
+    pub agent_id: Option<String>,
     /// Query parameter `attribute`. `None` omits this parameter.
     pub attribute: Option<Vec<String>>,
     /// Query parameter `started_after`. Required; an empty string is rejected locally.
@@ -17116,6 +17873,9 @@ impl<'a> TracesSearchResource<'a> {
         }
         if let Some(value) = &options.run_id {
             request = query(request, "run_id", value)?;
+        }
+        if let Some(value) = &options.agent_id {
+            request = query(request, "agent_id", value)?;
         }
         if let Some(value) = &options.attribute {
             request = query(request, "attribute", value)?;
@@ -17463,7 +18223,7 @@ impl<'a> UploadsResource<'a> {
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.multipart(file.form()?);
-        let response = self.0.client.json(request, &[200]).await?;
+        let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
     }
 }
@@ -20416,6 +21176,24 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/api/v1/connector-events",
+        "ConnectorEventsResource",
+        "list",
+    ),
+    (
+        "GET",
+        "/api/v1/connector-events/{event_id}",
+        "ConnectorEventResource",
+        "get",
+    ),
+    (
+        "POST",
+        "/api/v1/connector-events/{event_id}/retry",
+        "ConnectorEventResource",
+        "retry",
+    ),
+    (
+        "GET",
         "/api/v1/connector-providers",
         "ConnectorProvidersResource",
         "list",
@@ -20479,6 +21257,60 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/connector-providers/{provider_id}/apps/{app}/actions/index",
         "ConnectorProviderAppActionsIndexResource",
         "list",
+    ),
+    (
+        "GET",
+        "/api/v1/connector-providers/{provider_id}/apps/{app}/event-types",
+        "ConnectorProviderAppEventTypesResource",
+        "list",
+    ),
+    (
+        "GET",
+        "/api/v1/connector-providers/{provider_id}/apps/{app}/event-types/{event_type}",
+        "ConnectorProviderAppEventTypeResource",
+        "get",
+    ),
+    (
+        "GET",
+        "/api/v1/connector-providers/{provider_id}/event-webhook",
+        "ConnectorProviderEventWebhookResource",
+        "get",
+    ),
+    (
+        "POST",
+        "/api/v1/connector-providers/{provider_id}/event-webhook",
+        "ConnectorProviderEventWebhookResource",
+        "create",
+    ),
+    (
+        "GET",
+        "/api/v1/connector-triggers",
+        "ConnectorTriggersResource",
+        "list",
+    ),
+    (
+        "POST",
+        "/api/v1/connector-triggers",
+        "ConnectorTriggersResource",
+        "create",
+    ),
+    (
+        "GET",
+        "/api/v1/connector-triggers/{trigger_id}",
+        "ConnectorTriggerResource",
+        "get",
+    ),
+    (
+        "PATCH",
+        "/api/v1/connector-triggers/{trigger_id}",
+        "ConnectorTriggerResource",
+        "update",
+    ),
+    (
+        "POST",
+        "/api/v1/connector-triggers/{trigger_id}/{command}",
+        "ConnectorTriggerCommandResource",
+        "create",
     ),
     ("GET", "/api/v1/devices", "DevicesResource", "list"),
     ("POST", "/api/v1/devices", "DevicesResource", "create"),
@@ -21392,6 +22224,13 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "ProviderTypeResource",
         "list",
     ),
+    ("GET", "/api/v1/realtime", "RealtimeResource", "get"),
+    (
+        "POST",
+        "/api/v1/realtime/sessions",
+        "RealtimeSessionsResource",
+        "create",
+    ),
     ("GET", "/api/v1/runs", "RunsResource", "list"),
     ("GET", "/api/v1/runs/{run_id}", "RunResource", "get"),
     ("PATCH", "/api/v1/runs/{run_id}", "RunResource", "update"),
@@ -21861,6 +22700,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/threads/{thread_id}/tool-executions/{execution_id}/cancel",
         "ThreadToolExecutionResource",
         "cancel",
+    ),
+    (
+        "POST",
+        "/api/v1/threads/{thread_id}/tool-executions/{execution_id}/respond",
+        "ThreadToolExecutionResource",
+        "respond",
     ),
     (
         "GET",

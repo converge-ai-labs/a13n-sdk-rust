@@ -391,6 +391,15 @@ pub enum RespondToMcpInputError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`respond_to_tool_execution`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RespondToToolExecutionError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`resume_run`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -1814,7 +1823,7 @@ pub async fn get_thread(
     configuration: &configuration::Configuration,
     thread_id: &str,
     x_workspace_id: Option<&str>,
-) -> Result<Response<models::ThreadView>, Error<GetThreadError>> {
+) -> Result<Response<models::ThreadDetail>, Error<GetThreadError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_thread_id = thread_id;
     let p_header_x_workspace_id = x_workspace_id;
@@ -1860,12 +1869,12 @@ pub async fn get_thread(
                 .map_err(Error::from),
             ContentType::Text => {
                 return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::ThreadView`",
+                    "Received `text/plain` content type response that cannot be converted to `models::ThreadDetail`",
                 )));
             }
             ContentType::Unsupported(unknown_type) => {
                 return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::ThreadView`"
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ThreadDetail`"
                 ))));
             }
         }
@@ -3499,6 +3508,7 @@ pub async fn list_tool_executions(
     active: Option<bool>,
     limit: Option<i32>,
     cursor: Option<&str>,
+    kind: Option<&str>,
     x_workspace_id: Option<&str>,
 ) -> Result<Response<models::ExecutionPage>, Error<ListToolExecutionsError>> {
     // add a prefix to parameters to efficiently prevent name collisions
@@ -3507,6 +3517,7 @@ pub async fn list_tool_executions(
     let p_query_active = active;
     let p_query_limit = limit;
     let p_query_cursor = cursor;
+    let p_query_kind = kind;
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!(
@@ -3527,6 +3538,9 @@ pub async fn list_tool_executions(
     }
     if let Some(ref param_value) = p_query_cursor {
         req_builder = req_builder.query(&[("cursor", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_kind {
+        req_builder = req_builder.query(&[("kind", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
@@ -3691,6 +3705,7 @@ pub async fn list_traces(
     session_id: Option<&str>,
     thread_id: Option<&str>,
     run_id: Option<&str>,
+    agent_id: Option<&str>,
     attribute: Option<Vec<String>>,
     started_after: Option<chrono::DateTime<chrono::FixedOffset>>,
     started_before: Option<chrono::DateTime<chrono::FixedOffset>>,
@@ -3706,6 +3721,7 @@ pub async fn list_traces(
     let p_query_session_id = session_id;
     let p_query_thread_id = thread_id;
     let p_query_run_id = run_id;
+    let p_query_agent_id = agent_id;
     let p_query_attribute = attribute;
     let p_query_started_after = started_after;
     let p_query_started_before = started_before;
@@ -3728,6 +3744,9 @@ pub async fn list_traces(
     }
     if let Some(ref param_value) = p_query_run_id {
         req_builder = req_builder.query(&[("run_id", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_agent_id {
+        req_builder = req_builder.query(&[("agent_id", &param_value.to_string())]);
     }
     if let Some(ref param_value) = p_query_attribute {
         req_builder = match "multi" {
@@ -4431,6 +4450,94 @@ pub async fn respond_to_mcp_input(
     }
 }
 
+/// Settle an external tool execution and queue its result for the conversation.
+pub async fn respond_to_tool_execution(
+    configuration: &configuration::Configuration,
+    thread_id: &str,
+    execution_id: &str,
+    response: models::Response,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::ExecutionView>, Error<RespondToToolExecutionError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_thread_id = thread_id;
+    let p_path_execution_id = execution_id;
+    let p_body_response = response;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/threads/{thread_id}/tool-executions/{execution_id}/respond",
+        configuration.base_path,
+        thread_id = crate::generated::apis::urlencode(p_path_thread_id),
+        execution_id = crate::generated::apis::urlencode(p_path_execution_id)
+    );
+    let mut req_builder = configuration
+        .client
+        .request(reqwest::Method::POST, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-CSRF-Token", value);
+    };
+    req_builder = req_builder.json(&p_body_response);
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::ExecutionView`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ExecutionView`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<RespondToToolExecutionError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
 /// Answer the exact waiting run's approvals, client tools and user questions; the successor continues from them.
 pub async fn resume_run(
     configuration: &configuration::Configuration,
@@ -4577,6 +4684,7 @@ pub async fn search_traces(
     session_id: Option<&str>,
     thread_id: Option<&str>,
     run_id: Option<&str>,
+    agent_id: Option<&str>,
     attribute: Option<Vec<String>>,
     order_by: Option<&str>,
     direction: Option<&str>,
@@ -4594,6 +4702,7 @@ pub async fn search_traces(
     let p_query_session_id = session_id;
     let p_query_thread_id = thread_id;
     let p_query_run_id = run_id;
+    let p_query_agent_id = agent_id;
     let p_query_attribute = attribute;
     let p_query_order_by = order_by;
     let p_query_direction = direction;
@@ -4616,6 +4725,9 @@ pub async fn search_traces(
     }
     if let Some(ref param_value) = p_query_run_id {
         req_builder = req_builder.query(&[("run_id", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_agent_id {
+        req_builder = req_builder.query(&[("agent_id", &param_value.to_string())]);
     }
     if let Some(ref param_value) = p_query_attribute {
         req_builder = match "multi" {

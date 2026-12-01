@@ -12,18 +12,20 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Assessment {
-    #[serde(rename = "unreviewed")]
     Unreviewed,
-    #[serde(rename = "confirmed")]
+
     Confirmed,
-    #[serde(rename = "expected")]
+
     Expected,
-    #[serde(rename = "insufficient")]
+
     Insufficient,
-    #[serde(rename = "false_positive")]
+
     FalsePositive,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Assessment {
@@ -34,10 +36,30 @@ impl std::fmt::Display for Assessment {
             Self::Expected => write!(f, "expected"),
             Self::Insufficient => write!(f, "insufficient"),
             Self::FalsePositive => write!(f, "false_positive"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Assessment {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Assessment {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "unreviewed" => Self::Unreviewed,
+            "confirmed" => Self::Confirmed,
+            "expected" => Self::Expected,
+            "insufficient" => Self::Insufficient,
+            "false_positive" => Self::FalsePositive,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Assessment {
     fn default() -> Assessment {
         Self::Unreviewed

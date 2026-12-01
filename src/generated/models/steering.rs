@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Steering {
-    #[serde(rename = "boundary")]
     Boundary,
-    #[serde(rename = "immediate")]
+
     Immediate,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Steering {
@@ -25,10 +27,27 @@ impl std::fmt::Display for Steering {
         match self {
             Self::Boundary => write!(f, "boundary"),
             Self::Immediate => write!(f, "immediate"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Steering {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Steering {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "boundary" => Self::Boundary,
+            "immediate" => Self::Immediate,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Steering {
     fn default() -> Steering {
         Self::Boundary

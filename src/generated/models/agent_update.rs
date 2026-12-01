@@ -16,34 +16,31 @@ pub struct AgentUpdate {
     #[serde(
         rename = "description",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub description: Option<Option<String>>,
+    pub description: crate::Patch<String>,
 
     #[serde(
         rename = "labels",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub labels: Option<Option<std::collections::HashMap<String, String>>>,
+    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl AgentUpdate {
     pub fn new() -> AgentUpdate {
         AgentUpdate {
-            description: None,
-            labels: None,
-            name: None,
+            description: crate::Patch::Omit,
+            labels: crate::Patch::Omit,
+            name: crate::Patch::Omit,
         }
     }
 }

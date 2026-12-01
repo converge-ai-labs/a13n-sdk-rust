@@ -24,6 +24,7 @@ impl Default for OutputAlternative {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Kind {
     #[serde(rename = "client_tool")]
     ClientTool,
@@ -32,5 +33,18 @@ pub enum Kind {
 impl Default for Kind {
     fn default() -> Kind {
         Self::ClientTool
+    }
+}
+///
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
+pub enum Mode {
+    #[serde(rename = "blocking")]
+    Blocking,
+}
+
+impl Default for Mode {
+    fn default() -> Mode {
+        Self::Blocking
     }
 }

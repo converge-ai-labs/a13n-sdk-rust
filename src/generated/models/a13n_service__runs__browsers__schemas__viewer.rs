@@ -12,7 +12,7 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 /// A13nServiceRunsBrowsersSchemasViewer : Sensitive, authorized control response; excluded from ordinary Browser reads.
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct A13nServiceRunsBrowsersSchemasViewer {
     #[serde(rename = "episode")]
     pub episode: i32,
@@ -69,13 +69,39 @@ impl A13nServiceRunsBrowsersSchemasViewer {
         }
     }
 }
+impl std::fmt::Debug for A13nServiceRunsBrowsersSchemasViewer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("A13nServiceRunsBrowsersSchemasViewer { .. }")
+    }
+}
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Protocol {
-    #[serde(rename = "iframe")]
     Iframe,
-    #[serde(rename = "vnc")]
+
     Vnc,
+
+    Unknown(String),
+}
+impl Serialize for Protocol {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Iframe => "iframe",
+            Self::Vnc => "vnc",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Protocol {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "iframe" => Self::Iframe,
+            "vnc" => Self::Vnc,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Protocol {

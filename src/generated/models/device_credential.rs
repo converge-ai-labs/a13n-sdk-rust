@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct DeviceCredential {
     #[serde(rename = "device")]
     pub device: Box<models::Device>,
@@ -26,5 +26,10 @@ impl DeviceCredential {
             device: Box::new(device),
             token,
         }
+    }
+}
+impl std::fmt::Debug for DeviceCredential {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("DeviceCredential { .. }")
     }
 }

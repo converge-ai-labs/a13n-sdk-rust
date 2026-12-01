@@ -12,30 +12,36 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum PlatformGroup {
-    #[serde(rename = "agents")]
     Agents,
-    #[serde(rename = "models")]
+
     Models,
-    #[serde(rename = "connections")]
+
     Connections,
-    #[serde(rename = "skills")]
+
     Skills,
-    #[serde(rename = "environment_templates")]
+
     EnvironmentTemplates,
-    #[serde(rename = "providers")]
+
+    Environments,
+
     Providers,
-    #[serde(rename = "execution")]
+
     Execution,
-    #[serde(rename = "schedules")]
+
+    ExecutionControl,
+
     Schedules,
-    #[serde(rename = "usage")]
+
     Usage,
-    #[serde(rename = "subscriptions")]
+
     Subscriptions,
-    #[serde(rename = "egress_credentials")]
+
     EgressCredentials,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for PlatformGroup {
@@ -46,16 +52,46 @@ impl std::fmt::Display for PlatformGroup {
             Self::Connections => write!(f, "connections"),
             Self::Skills => write!(f, "skills"),
             Self::EnvironmentTemplates => write!(f, "environment_templates"),
+            Self::Environments => write!(f, "environments"),
             Self::Providers => write!(f, "providers"),
             Self::Execution => write!(f, "execution"),
+            Self::ExecutionControl => write!(f, "execution_control"),
             Self::Schedules => write!(f, "schedules"),
             Self::Usage => write!(f, "usage"),
             Self::Subscriptions => write!(f, "subscriptions"),
             Self::EgressCredentials => write!(f, "egress_credentials"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for PlatformGroup {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for PlatformGroup {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "agents" => Self::Agents,
+            "models" => Self::Models,
+            "connections" => Self::Connections,
+            "skills" => Self::Skills,
+            "environment_templates" => Self::EnvironmentTemplates,
+            "environments" => Self::Environments,
+            "providers" => Self::Providers,
+            "execution" => Self::Execution,
+            "execution_control" => Self::ExecutionControl,
+            "schedules" => Self::Schedules,
+            "usage" => Self::Usage,
+            "subscriptions" => Self::Subscriptions,
+            "egress_credentials" => Self::EgressCredentials,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for PlatformGroup {
     fn default() -> PlatformGroup {
         Self::Agents

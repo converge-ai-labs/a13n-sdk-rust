@@ -24,6 +24,10 @@ pub struct ClientOutputAlternative {
     #[serde(rename = "kind")]
     pub kind: Kind,
 
+    #[serde(default, deserialize_with = "deserialize_non_null_mode")]
+    #[serde(rename = "mode", skip_serializing_if = "Option::is_none")]
+    pub mode: Option<Mode>,
+
     #[serde(rename = "name")]
     pub name: String,
 
@@ -44,6 +48,7 @@ impl ClientOutputAlternative {
         ClientOutputAlternative {
             description: None,
             kind,
+            mode: None,
             name,
             resources: None,
             schema,
@@ -52,6 +57,7 @@ impl ClientOutputAlternative {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Kind {
     #[serde(rename = "client_tool")]
     ClientTool,
@@ -61,6 +67,24 @@ impl Default for Kind {
     fn default() -> Kind {
         Self::ClientTool
     }
+}
+///
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
+pub enum Mode {
+    #[serde(rename = "blocking")]
+    Blocking,
+}
+
+impl Default for Mode {
+    fn default() -> Mode {
+        Self::Blocking
+    }
+}
+fn deserialize_non_null_mode<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }
 fn deserialize_non_null_resources<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
     deserializer: D,

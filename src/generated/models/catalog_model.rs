@@ -15,16 +15,24 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CatalogModel {
     #[serde(rename = "characteristics")]
-    pub characteristics: Box<models::HarnessModelCharacteristicsOutput>,
+    pub characteristics: Box<models::HarnessModelCharacteristics>,
 
     #[serde(rename = "identity")]
     pub identity: String,
+
+    #[serde(
+        rename = "model_api",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub model_api: Option<Option<String>>,
 
     #[serde(rename = "name")]
     pub name: String,
 
     #[serde(rename = "pricing", deserialize_with = "Option::deserialize")]
-    pub pricing: Option<Box<models::ModelPricingEntryOutput>>,
+    pub pricing: Option<Box<models::ModelPricingEntry>>,
 
     #[serde(rename = "pricing_warning", deserialize_with = "Option::deserialize")]
     pub pricing_warning: Option<String>,
@@ -42,10 +50,10 @@ pub struct CatalogModel {
 impl CatalogModel {
     /// A catalog model, with the characteristics and pricing a model created from it starts with.
     pub fn new(
-        characteristics: models::HarnessModelCharacteristicsOutput,
+        characteristics: models::HarnessModelCharacteristics,
         identity: String,
         name: String,
-        pricing: Option<models::ModelPricingEntryOutput>,
+        pricing: Option<models::ModelPricingEntry>,
         pricing_warning: Option<String>,
         provider_name: String,
         r#ref: models::CatalogRef,
@@ -54,6 +62,7 @@ impl CatalogModel {
         CatalogModel {
             characteristics: Box::new(characteristics),
             identity,
+            model_api: None,
             name,
             pricing: if let Some(x) = pricing {
                 Some(Box::new(x))

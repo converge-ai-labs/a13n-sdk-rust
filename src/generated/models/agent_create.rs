@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AgentCreate {
     #[serde(rename = "config")]
-    pub config: Box<models::AgentConfigInput>,
+    pub config: Box<models::AgentConfig>,
 
     #[serde(rename = "description", skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -27,7 +27,7 @@ pub struct AgentCreate {
 }
 
 impl AgentCreate {
-    pub fn new(config: models::AgentConfigInput, name: String) -> AgentCreate {
+    pub fn new(config: models::AgentConfig, name: String) -> AgentCreate {
         AgentCreate {
             config: Box::new(config),
             description: None,

@@ -1,7 +1,7 @@
 """Accept the packaged Rust SDK as an independent, extracted-crate consumer.
 
 Run with --offline for the local TCP/serialization checks. Without it, the
-caller must provide a disposable HTTPS Service fixture through A13N_* variables.
+caller must provide the disposable Service #564 fixture through A13N_* variables.
 This never publishes the crate or resolves an SDK path into the source checkout.
 """
 
@@ -31,11 +31,18 @@ def packages(lock: Path) -> dict[tuple[str, str], str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--archive", type=Path, help="Use an already packaged SDK instead of running cargo package")
     args = parser.parse_args()
-    subprocess.run(["cargo", "package", "--locked", "--allow-dirty", "--offline"], cwd=ROOT, check=True)
-    with tempfile.TemporaryDirectory(prefix="a13n-rust-consumer-") as directory:
+    archive_path = args.archive or ARCHIVE
+    if args.archive is None:
+        subprocess.run(
+            ["cargo", "package", "--no-verify", "--locked", "--allow-dirty", "--offline"], cwd=ROOT, check=True
+        )
+    scratch = ROOT / "tmp"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="a13n-rust-consumer-", dir=scratch) as directory:
         temporary = Path(directory)
-        with tarfile.open(ARCHIVE) as archive:
+        with tarfile.open(archive_path) as archive:
             for member in archive.getnames():
                 relative = member.split("/", 1)[-1]
                 if relative.startswith(("tmp/", "a13n-service-cli/")):
@@ -46,21 +53,12 @@ def main() -> None:
             raise AssertionError("The .crate archive lacks its library source")
         consumer = temporary / "consumer"
         (consumer / "src").mkdir(parents=True)
-        for name in (
-            "main.rs",
-            "sse.rs",
-            "display.rs",
-            "workflow.rs",
-            "catchup.rs",
-            "spaces_and_runs.rs",
-            "desktop_and_context.rs",
-        ):
-            shutil.copyfile(ROOT / "scripts/acceptance" / name, consumer / "src" / name)
+        shutil.copyfile(ROOT / "scripts/acceptance/main.rs", consumer / "src/main.rs")
         (consumer / "Cargo.toml").write_text(
             '[package]\nname = "a13n-consumer-acceptance"\nversion = "0.0.0"\n'
-            'edition = "2024"\n\n[dependencies]\n'
+            'edition = "2024"\n\n[workspace]\n\n[dependencies]\n'
             f'a13n = {{ path = "{package.as_posix()}" }}\n'
-            'reqwest = { version = "0.13", default-features = false, features = ["rustls"] }\n'
+            'futures-util = { version = "0.3", default-features = false, features = ["std"] }\n'
             'serde_json = "1"\n'
             'tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "net", "io-util"] }\n'
         )

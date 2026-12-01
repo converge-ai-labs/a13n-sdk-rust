@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum OAuthGrant {
-    #[serde(rename = "authorization_code")]
     AuthorizationCode,
-    #[serde(rename = "client_credentials")]
+
     ClientCredentials,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for OAuthGrant {
@@ -25,10 +27,27 @@ impl std::fmt::Display for OAuthGrant {
         match self {
             Self::AuthorizationCode => write!(f, "authorization_code"),
             Self::ClientCredentials => write!(f, "client_credentials"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for OAuthGrant {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for OAuthGrant {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "authorization_code" => Self::AuthorizationCode,
+            "client_credentials" => Self::ClientCredentials,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for OAuthGrant {
     fn default() -> OAuthGrant {
         Self::AuthorizationCode

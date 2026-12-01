@@ -8,6 +8,8 @@ from resource_tests import generate_tests
 
 VERBS = {"get": "get", "post": "create", "put": "replace", "patch": "update", "delete": "delete"}
 CORE = {
+    "connector-triggers/{trigger_id}/{command}": "ConnectorTriggerCommandResource",
+    "auth/oidc/{provider_id}": "AuthOidcProviderResource",
     "workspaces/{workspace_id}": "WorkspaceResource",
     "threads": "ThreadsResource",
     "threads/{thread_id}": "ThreadResource",
@@ -138,7 +140,7 @@ def resource_name(path: str) -> str:
     return "".join(pascal(part) for part in parts) + "Resource"
 
 
-def generate_resources(document: dict, output: Path) -> tuple[dict, list[dict]]:
+def generate_resources(document: dict, output: Path, overlay: dict | None = None) -> tuple[dict, list[dict]]:
     bindings = "\n".join(p.read_text() for p in (output / "apis").glob("*.rs"))
     signatures = {}
     for match in re.finditer(r"pub async fn (\w+)\((.*?)\)\s*->\s*Result<(.*?)>\s*\{", bindings, re.S):
@@ -275,7 +277,11 @@ def generate_resources(document: dict, output: Path) -> tuple[dict, list[dict]]:
                 method = "list"
             assert method not in method_names, (name, method)
             method_names.add(method)
-            status = [int(code) for code, _ in responses]
+            status = (
+                overlay["operations"][op["operationId"]]["success_statuses"].copy()
+                if overlay
+                else [int(code) for code, _ in responses]
+            )
             if op["path"] == "/api/v1/connections/callback":
                 status.append(303)
             args = []

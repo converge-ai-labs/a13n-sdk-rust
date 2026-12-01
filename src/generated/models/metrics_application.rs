@@ -53,14 +53,37 @@ impl MetricsApplication {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Collection {
-    #[serde(rename = "native")]
     Native,
-    #[serde(rename = "proxy")]
+
     Proxy,
-    #[serde(rename = "pull")]
+
     Pull,
+
+    Unknown(String),
+}
+impl Serialize for Collection {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Native => "native",
+            Self::Proxy => "proxy",
+            Self::Pull => "pull",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Collection {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "native" => Self::Native,
+            "proxy" => Self::Proxy,
+            "pull" => Self::Pull,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Collection {

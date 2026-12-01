@@ -23,12 +23,12 @@ pub struct AgentValidate {
     pub agent_id: Option<Option<String>>,
 
     #[serde(rename = "config")]
-    pub config: Box<models::AgentConfigInput>,
+    pub config: Box<models::AgentConfig>,
 }
 
 impl AgentValidate {
     /// A configuration to check as creating a revision would, storing nothing.  `agent_id` names the agent it would become a revision of, whose inline subagents may not lead back to it; omit it for a new agent.
-    pub fn new(config: models::AgentConfigInput) -> AgentValidate {
+    pub fn new(config: models::AgentConfig) -> AgentValidate {
         AgentValidate {
             agent_id: None,
             config: Box::new(config),

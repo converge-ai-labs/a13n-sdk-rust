@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Delivery {
-    #[serde(rename = "steer")]
     Steer,
-    #[serde(rename = "next_run")]
+
     NextRun,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Delivery {
@@ -25,10 +27,27 @@ impl std::fmt::Display for Delivery {
         match self {
             Self::Steer => write!(f, "steer"),
             Self::NextRun => write!(f, "next_run"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Delivery {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Delivery {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "steer" => Self::Steer,
+            "next_run" => Self::NextRun,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Delivery {
     fn default() -> Delivery {
         Self::Steer

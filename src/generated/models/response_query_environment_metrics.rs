@@ -24,6 +24,7 @@ impl Default for ResponseQueryEnvironmentMetrics {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Status {
     #[serde(rename = "success")]
     Success,
@@ -36,6 +37,7 @@ impl Default for Status {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Source {
     #[serde(rename = "temporary")]
     Temporary,

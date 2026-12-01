@@ -14,11 +14,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MountUpdate {
     #[serde(rename = "permission_ceiling")]
-    pub permission_ceiling: Box<models::EnvironmentPermissionSetInput>,
+    pub permission_ceiling: Box<models::EnvironmentPermissionSet>,
 }
 
 impl MountUpdate {
-    pub fn new(permission_ceiling: models::EnvironmentPermissionSetInput) -> MountUpdate {
+    pub fn new(permission_ceiling: models::EnvironmentPermissionSet) -> MountUpdate {
         MountUpdate {
             permission_ceiling: Box::new(permission_ceiling),
         }

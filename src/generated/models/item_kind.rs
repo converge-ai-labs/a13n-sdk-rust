@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ItemKind {
-    #[serde(rename = "text_message")]
     TextMessage,
-    #[serde(rename = "reasoning_message")]
+
     ReasoningMessage,
-    #[serde(rename = "tool_call")]
+
     ToolCall,
-    #[serde(rename = "observation")]
+
     Observation,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ItemKind {
@@ -31,10 +33,29 @@ impl std::fmt::Display for ItemKind {
             Self::ReasoningMessage => write!(f, "reasoning_message"),
             Self::ToolCall => write!(f, "tool_call"),
             Self::Observation => write!(f, "observation"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ItemKind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ItemKind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "text_message" => Self::TextMessage,
+            "reasoning_message" => Self::ReasoningMessage,
+            "tool_call" => Self::ToolCall,
+            "observation" => Self::Observation,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ItemKind {
     fn default() -> ItemKind {
         Self::TextMessage

@@ -1,0 +1,69 @@
+name: Service integration
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  acceptance:
+    name: Service 0.8.0 SDK and CLI acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: '2'
+      RUST_TEST_THREADS: '1'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            a13n-service-cli -> target
+      - name: Package SDK and build CLI
+        run: |
+          make install
+          cargo package --no-verify --locked --allow-dirty --offline
+          make cli-build
+      - uses: actions/checkout@v6
+        with:
+          repository: converge-ai-labs/agent-foundation
+          ref: e1ce9960b7df2c5349b3a26c7a66245f038197a4
+          path: _sdk_env
+          persist-credentials: false
+          sparse-checkout: |
+            dev/sdk_env
+            dev/fixtures
+      - name: Run against the pinned Service OCI image and verify teardown
+        working-directory: _sdk_env
+        shell: bash
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/a13n-service-integration.log"
+          status=0
+          python3 -m dev.sdk_env run --profile human --cwd "$GITHUB_WORKSPACE" --timeout 900 -- \
+            bash -ec 'uv run --locked python scripts/accept-installed.py --archive target/package/a13n-0.0.0.crate && uv run --locked python scripts/accept-cli.py' \
+            2>&1 | tee "$log" || status=$?
+          bash "$GITHUB_WORKSPACE/scripts/verify-service-cleanup.sh" "$log"
+          exit "$status"

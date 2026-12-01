@@ -16,61 +16,55 @@ pub struct ConnectionUpdate {
     #[serde(
         rename = "auth",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub auth: Option<Option<models::ConnectionAuth>>,
+    pub auth: crate::Patch<models::ConnectionAuth>,
 
     #[serde(
         rename = "client_secret",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub client_secret: Option<Option<String>>,
+    pub client_secret: crate::Patch<String>,
 
     #[serde(
         rename = "config",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub config: Option<Option<Box<models::ConnectionConfig>>>,
+    pub config: crate::Patch<Box<models::ConnectionConfig>>,
 
     #[serde(
         rename = "credential",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub credential: Option<Option<Box<models::EnteredCredential>>>,
+    pub credential: crate::Patch<Box<models::EnteredCredential>>,
 
     #[serde(
         rename = "enabled",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub enabled: Option<Option<bool>>,
+    pub enabled: crate::Patch<bool>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl ConnectionUpdate {
     pub fn new() -> ConnectionUpdate {
         ConnectionUpdate {
-            auth: None,
-            client_secret: None,
-            config: None,
-            credential: None,
-            enabled: None,
-            name: None,
+            auth: crate::Patch::Omit,
+            client_secret: crate::Patch::Omit,
+            config: crate::Patch::Omit,
+            credential: crate::Patch::Omit,
+            enabled: crate::Patch::Omit,
+            name: crate::Patch::Omit,
         }
     }
 }

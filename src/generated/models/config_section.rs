@@ -12,58 +12,62 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ConfigSection {
-    #[serde(rename = "all")]
     All,
-    #[serde(rename = "model")]
+
     Model,
-    #[serde(rename = "model_settings")]
+
     ModelSettings,
-    #[serde(rename = "model_characteristics")]
+
     ModelCharacteristics,
-    #[serde(rename = "summarize")]
+
     Summarize,
-    #[serde(rename = "instructions")]
+
     Instructions,
-    #[serde(rename = "toolsets")]
+
     Toolsets,
-    #[serde(rename = "skills")]
+
     Skills,
-    #[serde(rename = "skill_sync")]
+
     SkillSync,
-    #[serde(rename = "connection_tools")]
+
     ConnectionTools,
-    #[serde(rename = "tool_search")]
+
     ToolSearch,
-    #[serde(rename = "builtin_skills")]
+
     BuiltinSkills,
-    #[serde(rename = "client_tools")]
+
     ClientTools,
-    #[serde(rename = "user_questions")]
+
     UserQuestions,
-    #[serde(rename = "subagents")]
+
+    AsyncUserQuestions,
+
     Subagents,
-    #[serde(rename = "reviewer")]
+
     Reviewer,
-    #[serde(rename = "media_understanding")]
+
     MediaUnderstanding,
-    #[serde(rename = "plugins")]
+
     Plugins,
-    #[serde(rename = "output_spec")]
+
     OutputSpec,
-    #[serde(rename = "retries")]
+
     Retries,
-    #[serde(rename = "default_environment_template_id")]
+
     DefaultEnvironmentTemplateId,
-    #[serde(rename = "default_environment_id")]
+
     DefaultEnvironmentId,
-    #[serde(rename = "lazy_environment")]
+
     LazyEnvironment,
-    #[serde(rename = "memory_mounts")]
+
     MemoryMounts,
-    #[serde(rename = "memory")]
+
     Memory,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ConfigSection {
@@ -83,6 +87,7 @@ impl std::fmt::Display for ConfigSection {
             Self::BuiltinSkills => write!(f, "builtin_skills"),
             Self::ClientTools => write!(f, "client_tools"),
             Self::UserQuestions => write!(f, "user_questions"),
+            Self::AsyncUserQuestions => write!(f, "async_user_questions"),
             Self::Subagents => write!(f, "subagents"),
             Self::Reviewer => write!(f, "reviewer"),
             Self::MediaUnderstanding => write!(f, "media_understanding"),
@@ -94,10 +99,51 @@ impl std::fmt::Display for ConfigSection {
             Self::LazyEnvironment => write!(f, "lazy_environment"),
             Self::MemoryMounts => write!(f, "memory_mounts"),
             Self::Memory => write!(f, "memory"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ConfigSection {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ConfigSection {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "all" => Self::All,
+            "model" => Self::Model,
+            "model_settings" => Self::ModelSettings,
+            "model_characteristics" => Self::ModelCharacteristics,
+            "summarize" => Self::Summarize,
+            "instructions" => Self::Instructions,
+            "toolsets" => Self::Toolsets,
+            "skills" => Self::Skills,
+            "skill_sync" => Self::SkillSync,
+            "connection_tools" => Self::ConnectionTools,
+            "tool_search" => Self::ToolSearch,
+            "builtin_skills" => Self::BuiltinSkills,
+            "client_tools" => Self::ClientTools,
+            "user_questions" => Self::UserQuestions,
+            "async_user_questions" => Self::AsyncUserQuestions,
+            "subagents" => Self::Subagents,
+            "reviewer" => Self::Reviewer,
+            "media_understanding" => Self::MediaUnderstanding,
+            "plugins" => Self::Plugins,
+            "output_spec" => Self::OutputSpec,
+            "retries" => Self::Retries,
+            "default_environment_template_id" => Self::DefaultEnvironmentTemplateId,
+            "default_environment_id" => Self::DefaultEnvironmentId,
+            "lazy_environment" => Self::LazyEnvironment,
+            "memory_mounts" => Self::MemoryMounts,
+            "memory" => Self::Memory,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ConfigSection {
     fn default() -> ConfigSection {
         Self::All

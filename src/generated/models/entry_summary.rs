@@ -123,12 +123,33 @@ impl EntrySummary {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Delivery {
-    #[serde(rename = "steer")]
     Steer,
-    #[serde(rename = "next_run")]
+
     NextRun,
+
+    Unknown(String),
+}
+impl Serialize for Delivery {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Steer => "steer",
+            Self::NextRun => "next_run",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Delivery {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "steer" => Self::Steer,
+            "next_run" => Self::NextRun,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Delivery {
@@ -137,14 +158,37 @@ impl Default for Delivery {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Kind {
-    #[serde(rename = "message")]
     Message,
-    #[serde(rename = "child_result")]
+
     ChildResult,
-    #[serde(rename = "child_message")]
+
     ChildMessage,
+
+    Unknown(String),
+}
+impl Serialize for Kind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Message => "message",
+            Self::ChildResult => "child_result",
+            Self::ChildMessage => "child_message",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Kind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "message" => Self::Message,
+            "child_result" => Self::ChildResult,
+            "child_message" => Self::ChildMessage,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Kind {
@@ -154,6 +198,7 @@ impl Default for Kind {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum View {
     #[serde(rename = "compact")]
     Compact,

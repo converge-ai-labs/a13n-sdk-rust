@@ -1,7 +1,9 @@
+#![cfg(feature = "raw")]
 mod common;
 use a13n::{
-    CallError, Secret,
-    generated::{
+    Patch, Secret,
+    raw::CallError,
+    raw::{
         apis::{self, tenancy_api::*},
         models::*,
     },
@@ -24,8 +26,8 @@ fn models_preserve_nullable_presence_unions_unknown_status_and_credentials() {
     }
     let omitted: AgentUpdate = serde_json::from_value(json!({})).unwrap();
     let null: AgentUpdate = serde_json::from_value(json!({"name":null})).unwrap();
-    assert_eq!(omitted.name, None);
-    assert_eq!(null.name, Some(None));
+    assert_eq!(omitted.name, Patch::Omit);
+    assert_eq!(null.name, Patch::Null);
     for value in [json!("completed"), json!("future_status")] {
         roundtrip::<RunStatus>(value);
     }
@@ -53,7 +55,7 @@ fn models_preserve_nullable_presence_unions_unknown_status_and_credentials() {
     roundtrip::<ToolSelection>(json!({"enabled":true,"permission":"inherit"}));
     assert!(serde_json::from_value::<ToolSelection>(json!({"enabled":"true"})).is_err());
     assert_eq!(
-        serde_json::to_value(a13n::text_payload("hi")).unwrap(),
+        serde_json::to_value(a13n::raw::text_payload("hi")).unwrap(),
         json!({"content":[{"type":"text","text":"hi"}]})
     );
 }
@@ -64,14 +66,14 @@ fn model_price_rule_selectors_preserve_omission_null_and_values() {
         json!({"prices":[],"rule_id":"default","max_input_tokens":null,"service_tier":null}),
         json!({"prices":[],"rule_id":"default","max_input_tokens":128000,"service_tier":"priority"}),
     ] {
-        roundtrip::<ModelPriceRuleInput>(value.clone());
-        roundtrip::<ModelPriceRuleOutput>(value);
+        roundtrip::<ModelPriceRule>(value.clone());
+        roundtrip::<ModelPriceRule>(value);
     }
-    let mut input = ModelPriceRuleInput::new(vec![], "default".into());
-    assert_eq!(input.max_input_tokens, None);
-    assert_eq!(input.service_tier, None);
-    input.max_input_tokens = Some(None);
-    input.service_tier = Some(Some("priority".into()));
+    let mut input = ModelPriceRule::new(vec![], "default".into());
+    assert_eq!(input.max_input_tokens, Patch::Omit);
+    assert_eq!(input.service_tier, Patch::Omit);
+    input.max_input_tokens = Patch::Null;
+    input.service_tier = Patch::Value("priority".into());
     assert_eq!(
         serde_json::to_value(input).unwrap(),
         json!({"prices":[],"rule_id":"default","max_input_tokens":null,"service_tier":"priority"})
@@ -182,8 +184,8 @@ fn run_items_and_native_model_settings_preserve_wire_values() {
     ] {
         let value =
             json!({"model_api":"provider:model","model_name":"example","settings":settings});
-        roundtrip::<ModelConfigInput>(value.clone());
-        roundtrip::<ModelConfigOutput>(value);
+        roundtrip::<ModelConfig>(value.clone());
+        roundtrip::<ModelConfig>(value);
     }
     roundtrip::<AssetCreate>(
         json!({"name":"asset","upload_id":"upl_0123456789abcdef0123456789abcdef"}),
@@ -205,8 +207,7 @@ async fn generated_resources_forward_native_model_settings_and_upload_id() {
     let client = client(&fixture);
     let body: ModelCreate = serde_json::from_value(json!({"name":"model","provider_id":"provider","config":{"model_api":"provider:model","model_name":"example","settings":{"nested":{"array":[true,null,4]},"timeout":2.5}}})).unwrap();
     assert!(
-        client
-            .api()
+        a13n::raw::resources(&client)
             .models()
             .create(&body, Default::default())
             .await
@@ -224,8 +225,7 @@ async fn generated_resources_forward_native_model_settings_and_upload_id() {
         "upl_0123456789abcdef0123456789abcdef".into(),
     );
     assert!(
-        client
-            .api()
+        a13n::raw::resources(&client)
             .assets()
             .create(&body, Default::default())
             .await
@@ -248,8 +248,8 @@ fn run_configuration_and_media_characteristics_preserve_omission_null_empty_and_
         json!({"configuration":{"allowed_hosts":[],"extensions":{}}}),
         json!({"configuration":{"allowed_hosts":["UPPER.Example.","regex:.*\\.example"],"extensions":{"org.example":{"false":false,"zero":0,"empty":[],"nested":{"null":null}}}}}),
     ] {
-        roundtrip::<RunOptionsInput>(value.clone());
-        roundtrip::<RunOptionsOutput>(value);
+        roundtrip::<RunOptions>(value.clone());
+        roundtrip::<RunOptions>(value);
     }
     for image in [
         None,
@@ -264,8 +264,8 @@ fn run_configuration_and_media_characteristics_preserve_omission_null_empty_and_
         if let Some(image) = image {
             value["image_input"] = image;
         }
-        roundtrip::<HarnessModelCharacteristicsInput>(value.clone());
-        roundtrip::<HarnessModelCharacteristicsOutput>(value);
+        roundtrip::<HarnessModelCharacteristics>(value.clone());
+        roundtrip::<HarnessModelCharacteristics>(value);
     }
     roundtrip::<ProviderAuthorizationRequest>(json!({"new_registration":false}));
     roundtrip::<AuthorizationDisconnect>(
@@ -289,7 +289,7 @@ async fn native_model_media_policy_forwarding_never_applies_client_side_defaults
     .await;
     let sdk = client(&fixture);
     let body: ModelCreate = serde_json::from_value(json!({"name":"model","provider_id":"p","config":{"model_api":"provider:model","model_name":"m","characteristics":{"image_input":{"split_large_images":false,"max_image_bytes":0,"max_images":0},"url_input":{"video":["youtube"]},"video_input":{"max_video_bytes":4096}}}})).unwrap();
-    sdk.api()
+    a13n::raw::resources(&sdk)
         .models()
         .create(&body, Default::default())
         .await

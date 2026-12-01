@@ -1,8 +1,11 @@
 use crate::{CliError, config::Effective, input, output, required};
 use a13n::{
-    Client, SendOptions, StartOptions,
-    generated::models,
-    streaming::{SessionStream, SessionStreamOptions, StreamOptions, ThreadFrame, ThreadStream},
+    Client,
+    raw::{
+        self, Response, models,
+        resources::{EntryGetOptions, InboxCreateOptions, RunGetOptions, ThreadsCreateOptions},
+    },
+    streaming::{SessionStreamOptions, StreamOptions, ThreadFrame},
 };
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use serde_json::json;
@@ -61,13 +64,13 @@ pub async fn run(
     client: &Client,
     config: &Effective,
 ) -> Result<(), CliError> {
-    let resources = client.api();
+    let resources = raw::resources(client);
     match matches.subcommand() {
         Some(("agents", agents)) => {
             let (action, leaf) = agents
                 .subcommand()
                 .ok_or_else(|| CliError::input("missing Agent command"))?;
-            let agent = client.agent(required(leaf, "id")?);
+            let agent = required(leaf, "id")?.to_owned();
             let key = required(leaf, "idempotency_key")?;
             let payload = if let Some(raw) = leaf.get_one::<String>("payload") {
                 let value = input::body(raw).await?;
@@ -75,83 +78,106 @@ pub async fn run(
                 serde_json::from_value::<models::MessagePayload>(value)
                     .map_err(|_| CliError::input("payload does not match MessagePayload schema"))?
             } else {
-                a13n::text_payload(required(leaf, "text")?)
+                raw::text_payload(required(leaf, "text")?)
             };
             let options = if let Some(raw) = leaf.get_one::<String>("options") {
                 let value = input::body(raw).await?;
                 input::validate_model("RunOptions-Input", &value)?;
                 Some(Box::new(
-                    serde_json::from_value::<models::RunOptionsInput>(value)
+                    serde_json::from_value::<models::RunOptions>(value)
                         .map_err(|_| CliError::input("options do not match RunOptions schema"))?,
                 ))
             } else {
                 None
             };
-            let mut interaction = match action {
-                "start" => {
-                    agent
-                        .start_with(
-                            payload,
-                            StartOptions {
-                                idempotency_key: Some(key.to_owned()),
-                                run_options: options.map(|v| a13n::RunOptions::from_wire(*v)),
-                                ..Default::default()
-                            },
-                        )
-                        .await?
-                }
-                "send" => {
-                    agent
-                        .send_with(
-                            required(leaf, "thread_id")?,
-                            payload,
-                            SendOptions {
-                                idempotency_key: Some(key.to_owned()),
-                                run_options: options.map(|v| a13n::RunOptions::from_wire(*v)),
-                                ..Default::default()
-                            },
-                        )
-                        .await?
-                }
-                _ => return Err(CliError::input("unknown Agent command")),
+            let thread = if action == "send" {
+                Some(required(leaf, "thread_id")?)
+            } else {
+                None
             };
+            let receipt =
+                raw::mutation(client, "agent submission", key.to_owned(), async |client| {
+                    let receipt = match thread {
+                        Some(thread) => {
+                            let mut body = models::Message::new(agent, payload);
+                            body.options = options;
+                            raw::resources(client)
+                                .threads()
+                                .at(thread)
+                                .inbox()
+                                .create(
+                                    &body,
+                                    InboxCreateOptions {
+                                        idempotency_key: key.into(),
+                                        ..Default::default()
+                                    },
+                                )
+                                .await?
+                        }
+                        None => {
+                            let mut body = models::NewThread::new(agent, payload);
+                            body.options = options;
+                            raw::resources(client)
+                                .threads()
+                                .create(
+                                    &body,
+                                    ThreadsCreateOptions {
+                                        idempotency_key: key.into(),
+                                        ..Default::default()
+                                    },
+                                )
+                                .await?
+                        }
+                    };
+                    if receipt.data.thread.id.is_empty()
+                        || receipt.data.entry.id.is_empty()
+                        || receipt.data.entry.thread_id != receipt.data.thread.id
+                        || thread.is_some_and(|id| id != receipt.data.thread.id)
+                    {
+                        return Err(a13n::Error::UnexpectedResponse(a13n::ProtocolError {
+                            kind: a13n::ProtocolKind::InvalidReceipt,
+                            status: Some(receipt.status.as_u16()),
+                            request_id: receipt.request_id().map(str::to_owned),
+                        }));
+                    }
+                    Ok(receipt)
+                })
+                .await?;
             if leaf.get_flag("wait") {
-                let outcome = interaction.result().await?;
-                let receipt = output::envelope(
-                    interaction
-                        .evidence
-                        .submission()
-                        .expect("Agent submission")
-                        .clone(),
-                    config,
-                )?;
-                let run = output::envelope(outcome.http_response, config)?;
+                let entry = wait_entry(
+                    client,
+                    &receipt.data.thread.id,
+                    &receipt.data.entry.id,
+                    Duration::from_millis(100),
+                )
+                .await?
+                .data;
+                if entry.status != models::EntryStatus::Consumed {
+                    return Err(CliError::protocol(format!(
+                        "Entry {} settled as {} without incorporation",
+                        entry.id, entry.status
+                    )));
+                }
+                let run_id = entry
+                    .assigned_run_id
+                    .ok_or_else(|| CliError::protocol("consumed Entry has no Run"))?;
+                let outcome = wait_run(client, &run_id, Duration::from_millis(100)).await?;
+                if outcome.data.thread_id != entry.thread_id {
+                    return Err(CliError::protocol("mismatched incorporated Run"));
+                }
+                let receipt = output::envelope(receipt, config)?;
+                let run = output::envelope(outcome, config)?;
                 output::print(&json!({"submitted":receipt,"outcome":run}), config).await
             } else {
-                output::response(
-                    interaction
-                        .evidence
-                        .submission()
-                        .expect("Agent submission")
-                        .clone(),
-                    config,
-                )
-                .await
+                output::response(receipt, config).await
             }
         }
         Some(("runs", runs)) => match runs.subcommand() {
             Some(("wait", leaf)) => {
                 let interval =
                     Duration::from_millis(*leaf.get_one::<u64>("interval_ms").unwrap_or(&500));
-                let outcome = client
-                    .run(required(leaf, "id")?)
-                    .result(a13n::ObservationOptions {
-                        timeout: Duration::from_secs(config.timeout),
-                        poll_interval: interval,
-                        ..Default::default()
-                    })
-                    .await?;
-                output::response(outcome.http_response, config).await
+                let outcome = wait_run(client, required(leaf, "id")?, interval).await?;
+                output::response(outcome, config).await
             }
             Some(("result", leaf)) => {
                 let result = resources
@@ -168,8 +194,9 @@ pub async fn run(
             let (_, leaf) = sessions
                 .subcommand()
                 .ok_or_else(|| CliError::input("missing Session helper"))?;
-            let mut stream = SessionStream::open(
-                resources.sessions().at(required(leaf, "id")?),
+            let mut stream = raw::session_stream(
+                client,
+                required(leaf, "id")?,
                 SessionStreamOptions::default(),
             )
             .await?;
@@ -195,16 +222,19 @@ pub async fn run(
                     .ok_or_else(|| CliError::input("missing wait command"))?;
                 let interval =
                     Duration::from_millis(*leaf.get_one::<u64>("interval_ms").unwrap_or(&500));
-                let result = client
-                    .entry(required(leaf, "thread_id")?, required(leaf, "id")?)
-                    .wait(interval)
-                    .await?;
+                let result = wait_entry(
+                    client,
+                    required(leaf, "thread_id")?,
+                    required(leaf, "id")?,
+                    interval,
+                )
+                .await?;
                 output::response(result, config).await
             }
             Some(("events", leaf)) => {
-                let thread = resources.threads().at(required(leaf, "thread_id")?);
-                let mut stream = ThreadStream::open(
-                    thread,
+                let mut stream = raw::thread_stream(
+                    client,
+                    required(leaf, "thread_id")?,
                     StreamOptions {
                         after: leaf.get_one::<String>("after").cloned(),
                         run: leaf.get_one::<String>("run").cloned(),
@@ -249,5 +279,84 @@ pub async fn run(
             _ => Err(CliError::input("unknown Thread helper")),
         },
         _ => Err(CliError::input("unknown helper")),
+    }
+}
+
+async fn wait_entry(
+    client: &Client,
+    thread: &str,
+    id: &str,
+    interval: Duration,
+) -> Result<Response<models::EntryView>, CliError> {
+    let resource = raw::resources(client).threads().at(thread).inbox().at(id);
+    loop {
+        let response = resource
+            .get(EntryGetOptions {
+                view: Some("detailed".into()),
+                ..Default::default()
+            })
+            .await?;
+        let models::ResponseGetInboxEntry::AnyOf0(data) = response.data else {
+            return Err(CliError::protocol("expected detailed Entry"));
+        };
+        if data.id != id || data.thread_id != thread {
+            return Err(CliError::protocol("mismatched Entry"));
+        }
+        if matches!(
+            data.status,
+            models::EntryStatus::Consumed
+                | models::EntryStatus::Failed
+                | models::EntryStatus::Withdrawn
+        ) {
+            return Ok(Response {
+                data,
+                status: response.status,
+                headers: response.headers,
+            });
+        }
+        tokio::time::sleep(interval).await;
+    }
+}
+pub(crate) async fn get_run(
+    client: &Client,
+    id: &str,
+) -> Result<Response<models::RunView>, CliError> {
+    let response = raw::resources(client)
+        .runs()
+        .at(id)
+        .get(RunGetOptions {
+            view: Some("detailed".into()),
+            ..Default::default()
+        })
+        .await?;
+    let models::ResponseGetRun::AnyOf0(data) = response.data else {
+        return Err(CliError::protocol("expected detailed Run"));
+    };
+    if data.id != id {
+        return Err(CliError::protocol("mismatched Run"));
+    }
+    Ok(Response {
+        data,
+        status: response.status,
+        headers: response.headers,
+    })
+}
+async fn wait_run(
+    client: &Client,
+    id: &str,
+    interval: Duration,
+) -> Result<Response<models::RunView>, CliError> {
+    loop {
+        let response = get_run(client, id).await?;
+        if matches!(
+            response.data.status,
+            models::RunStatus::Completed
+                | models::RunStatus::Waiting
+                | models::RunStatus::Failed
+                | models::RunStatus::Cancelled
+        ) {
+            return Ok(response);
+        }
+        tokio::time::sleep(interval).await;
     }
 }

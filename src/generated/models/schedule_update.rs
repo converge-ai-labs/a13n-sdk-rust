@@ -16,70 +16,63 @@ pub struct ScheduleUpdate {
     #[serde(
         rename = "description",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub description: Option<Option<String>>,
+    pub description: crate::Patch<String>,
 
     #[serde(
         rename = "invocation",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub invocation: Option<Option<Box<models::ScheduleInvocationInput>>>,
+    pub invocation: crate::Patch<Box<models::ScheduleInvocation>>,
 
     #[serde(
         rename = "labels",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub labels: Option<Option<std::collections::HashMap<String, String>>>,
+    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
 
     #[serde(
         rename = "max_lateness_seconds",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub max_lateness_seconds: Option<Option<i32>>,
+    pub max_lateness_seconds: crate::Patch<i32>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 
     #[serde(
         rename = "schedule",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub schedule: Option<Option<Box<models::ScheduleRule>>>,
+    pub schedule: crate::Patch<Box<models::ScheduleRule>>,
 
     #[serde(
         rename = "target",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub target: Option<Option<Box<models::ScheduleTarget>>>,
+    pub target: crate::Patch<Box<models::ScheduleTarget>>,
 }
 
 impl ScheduleUpdate {
     pub fn new() -> ScheduleUpdate {
         ScheduleUpdate {
-            description: None,
-            invocation: None,
-            labels: None,
-            max_lateness_seconds: None,
-            name: None,
-            schedule: None,
-            target: None,
+            description: crate::Patch::Omit,
+            invocation: crate::Patch::Omit,
+            labels: crate::Patch::Omit,
+            max_lateness_seconds: crate::Patch::Omit,
+            name: crate::Patch::Omit,
+            schedule: crate::Patch::Omit,
+            target: crate::Patch::Omit,
         }
     }
 }

@@ -19,7 +19,7 @@ pub struct ClientEnvironmentConfiguration {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub declared_capabilities: Option<Option<Box<models::EnvironmentPermissionSetOutput>>>,
+    pub declared_capabilities: Option<Option<Box<models::EnvironmentPermissionSet>>>,
 
     #[serde(rename = "default_working_directory")]
     pub default_working_directory: String,
@@ -33,7 +33,7 @@ pub struct ClientEnvironmentConfiguration {
     pub description: Option<Option<String>>,
 
     #[serde(rename = "permission_ceiling", skip_serializing_if = "Option::is_none")]
-    pub permission_ceiling: Option<Box<models::EnvironmentPermissionSetOutput>>,
+    pub permission_ceiling: Option<Box<models::EnvironmentPermissionSet>>,
 }
 
 impl ClientEnvironmentConfiguration {

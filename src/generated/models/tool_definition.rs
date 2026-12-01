@@ -81,15 +81,20 @@ impl ToolDefinition {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum SupportedPermissions {
     #[serde(rename = "inherit")]
     Inherit,
+
     #[serde(rename = "allow")]
     Allow,
+
     #[serde(rename = "ask")]
     Ask,
+
     #[serde(rename = "deny")]
     Deny,
+
     #[serde(rename = "review")]
     Review,
 }

@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum GuideModule {
-    #[serde(rename = "topics")]
     Topics,
-    #[serde(rename = "journal")]
+
     Journal,
-    #[serde(rename = "session_notes")]
+
     SessionNotes,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for GuideModule {
@@ -28,10 +30,28 @@ impl std::fmt::Display for GuideModule {
             Self::Topics => write!(f, "topics"),
             Self::Journal => write!(f, "journal"),
             Self::SessionNotes => write!(f, "session_notes"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for GuideModule {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for GuideModule {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "topics" => Self::Topics,
+            "journal" => Self::Journal,
+            "session_notes" => Self::SessionNotes,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for GuideModule {
     fn default() -> GuideModule {
         Self::Topics

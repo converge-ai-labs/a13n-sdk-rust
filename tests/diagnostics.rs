@@ -1,8 +1,8 @@
+#![cfg(feature = "raw")]
 mod common;
 use a13n::{
-    Client, Error, ProtocolKind, TransportKind, TransportStage,
-    resources::*,
-    streaming::{StreamOptions, ThreadStream},
+    Client, Error, ProtocolKind, TransportKind, TransportStage, raw::resources::*,
+    streaming::StreamOptions,
 };
 use common::{Reply, sample, server};
 use std::{error::Error as _, time::Duration};
@@ -29,7 +29,7 @@ async fn transport_stages_categories_and_sources_are_safe() {
         .err()
         .unwrap();
     assert!(
-        matches!(&builder, Error::Transport(e) if e.stage == TransportStage::Build && e.kind == TransportKind::Builder)
+        matches!(&builder, Error::Connection(e) if e.stage == TransportStage::Build && e.kind == TransportKind::Builder)
     );
     redacted(&builder);
 
@@ -37,9 +37,13 @@ async fn transport_stages_categories_and_sources_are_safe() {
     let base = format!("http://{}/private", listener.local_addr().unwrap());
     drop(listener);
     let client = Client::builder(base).build().unwrap();
-    let error = client.api().healthz().get().await.unwrap_err();
+    let error = a13n::raw::resources(&client)
+        .healthz()
+        .get()
+        .await
+        .unwrap_err();
     assert!(
-        matches!(&error, Error::Transport(e) if e.stage == TransportStage::Request && e.kind == TransportKind::Connect)
+        matches!(&error, Error::Connection(e) if e.stage == TransportStage::Request && e.kind == TransportKind::Connect)
     );
     redacted(&error);
 
@@ -64,15 +68,14 @@ async fn transport_stages_categories_and_sources_are_safe() {
             )
             .build()
             .unwrap();
-        let error = client
-            .api()
+        let error = a13n::raw::resources(&client)
             .workspaces()
             .at("private")
             .get()
             .await
             .unwrap_err();
         assert!(
-            matches!(&error, Error::Transport(e) if e.stage == stage && e.kind == TransportKind::Timeout),
+            matches!(&error, Error::Connection(e) if e.stage == stage && e.kind == TransportKind::Timeout),
             "expected {stage:?} timeout, got {error:?}"
         );
         redacted(&error);
@@ -96,14 +99,13 @@ async fn response_diagnostics_preserve_metadata_without_printing_it() {
             .response_limit(64)
             .build()
             .unwrap();
-        let error = client
-            .api()
+        let error = a13n::raw::resources(&client)
             .workspaces()
             .at("private")
             .get()
             .await
             .unwrap_err();
-        let Error::Protocol(info) = &error else {
+        let Error::UnexpectedResponse(info) = &error else {
             panic!("protocol error")
         };
         assert_eq!(info.kind, kind);
@@ -117,22 +119,22 @@ async fn response_diagnostics_preserve_metadata_without_printing_it() {
 async fn stream_diagnostics_do_not_change_recovery_or_cursor_semantics() {
     let origin = server(|_| Reply::bytes(200, "application/json", b"private".to_vec())).await;
     let client = common::client(&origin);
-    let error = ThreadStream::open(client.api().threads().at("t"), StreamOptions::default())
+    let error = a13n::raw::thread_stream(&client, "t", StreamOptions::default())
         .await
         .err()
         .unwrap();
     assert!(
-        matches!(&error, Error::Protocol(e) if e.kind == ProtocolKind::UnexpectedContentType && e.status == Some(200))
+        matches!(&error, Error::UnexpectedResponse(e) if e.kind == ProtocolKind::UnexpectedContentType && e.status == Some(200))
     );
     redacted(&error);
 
     let origin = server(|_| Reply::sse("event: changed\ndata: private\n\n")).await;
     let client = common::client(&origin);
-    let mut stream = ThreadStream::open(client.api().threads().at("t"), StreamOptions::default())
+    let mut stream = a13n::raw::thread_stream(&client, "t", StreamOptions::default())
         .await
         .unwrap();
     let error = stream.next().await.unwrap_err();
-    assert!(matches!(&error, Error::Protocol(e) if e.kind == ProtocolKind::InvalidFrame));
+    assert!(matches!(&error, Error::UnexpectedResponse(e) if e.kind == ProtocolKind::InvalidFrame));
     assert_eq!(stream.applied_cursor(), None);
     redacted(&error);
 }
@@ -152,8 +154,7 @@ async fn domain_enums_keep_wire_values_for_paths_and_queries() {
     .await;
     let client = common::client(&origin);
     // Query serialization uses the same serde representation as ordinary models.
-    client
-        .api()
+    a13n::raw::resources(&client)
         .organizations()
         .at("o")
         .members()
@@ -172,8 +173,7 @@ async fn domain_enums_keep_wire_values_for_paths_and_queries() {
             .target
             .contains("kind=service_account")
     );
-    client
-        .api()
+    a13n::raw::resources(&client)
         .skills()
         .list(SkillsListOptions {
             source: Some(SkillsSource::Github),
@@ -190,8 +190,7 @@ async fn domain_enums_keep_wire_values_for_paths_and_queries() {
             .target
             .contains("source=github")
     );
-    client
-        .api()
+    a13n::raw::resources(&client)
         .provider_types()
         .at(ProviderKind::Memory)
         .list()

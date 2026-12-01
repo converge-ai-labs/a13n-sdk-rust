@@ -58,22 +58,53 @@ impl Panel {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Unit {
-    #[serde(rename = "auto")]
     Auto,
-    #[serde(rename = "ratio")]
+
     Ratio,
-    #[serde(rename = "bytes")]
+
     Bytes,
-    #[serde(rename = "bytes_per_second")]
+
     BytesPerSecond,
-    #[serde(rename = "operations_per_second")]
+
     OperationsPerSecond,
-    #[serde(rename = "count")]
+
     Count,
-    #[serde(rename = "seconds")]
+
     Seconds,
+
+    Unknown(String),
+}
+impl Serialize for Unit {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Auto => "auto",
+            Self::Ratio => "ratio",
+            Self::Bytes => "bytes",
+            Self::BytesPerSecond => "bytes_per_second",
+            Self::OperationsPerSecond => "operations_per_second",
+            Self::Count => "count",
+            Self::Seconds => "seconds",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Unit {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "auto" => Self::Auto,
+            "ratio" => Self::Ratio,
+            "bytes" => Self::Bytes,
+            "bytes_per_second" => Self::BytesPerSecond,
+            "operations_per_second" => Self::OperationsPerSecond,
+            "count" => Self::Count,
+            "seconds" => Self::Seconds,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Unit {
@@ -82,12 +113,33 @@ impl Default for Unit {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Visualization {
-    #[serde(rename = "timeseries")]
     Timeseries,
-    #[serde(rename = "stat")]
+
     Stat,
+
+    Unknown(String),
+}
+impl Serialize for Visualization {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Timeseries => "timeseries",
+            Self::Stat => "stat",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Visualization {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "timeseries" => Self::Timeseries,
+            "stat" => Self::Stat,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Visualization {

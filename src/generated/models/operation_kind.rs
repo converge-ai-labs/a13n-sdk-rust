@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum OperationKind {
-    #[serde(rename = "setup")]
     Setup,
-    #[serde(rename = "complete")]
+
     Complete,
-    #[serde(rename = "refresh")]
+
     Refresh,
-    #[serde(rename = "revoke")]
+
     Revoke,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for OperationKind {
@@ -31,10 +33,29 @@ impl std::fmt::Display for OperationKind {
             Self::Complete => write!(f, "complete"),
             Self::Refresh => write!(f, "refresh"),
             Self::Revoke => write!(f, "revoke"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for OperationKind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for OperationKind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "setup" => Self::Setup,
+            "complete" => Self::Complete,
+            "refresh" => Self::Refresh,
+            "revoke" => Self::Revoke,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for OperationKind {
     fn default() -> OperationKind {
         Self::Setup

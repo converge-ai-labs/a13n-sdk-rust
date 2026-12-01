@@ -13,268 +13,270 @@ use serde::{Deserialize, Serialize};
 
 /// EnvironmentAction : Exact authorization values in the locked first-party catalog.
 /// Exact authorization values in the locked first-party catalog.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum EnvironmentAction {
-    #[serde(rename = "environment.file.stat")]
     EnvironmentFileStat,
-    #[serde(rename = "environment.file.read_text")]
+
     EnvironmentFileReadText,
-    #[serde(rename = "environment.file.read_bytes")]
+
     EnvironmentFileReadBytes,
-    #[serde(rename = "environment.file.write_text")]
+
     EnvironmentFileWriteText,
-    #[serde(rename = "environment.file.patch_text")]
+
     EnvironmentFilePatchText,
-    #[serde(rename = "environment.file.list")]
+
     EnvironmentFileList,
-    #[serde(rename = "environment.file.query")]
+
     EnvironmentFileQuery,
-    #[serde(rename = "environment.file.search_text")]
+
     EnvironmentFileSearchText,
-    #[serde(rename = "environment.file.mkdir")]
+
     EnvironmentFileMkdir,
-    #[serde(rename = "environment.file.move")]
+
     EnvironmentFileMove,
-    #[serde(rename = "environment.file.remove")]
+
     EnvironmentFileRemove,
-    #[serde(rename = "environment.file.write_bytes")]
+
     EnvironmentFileWriteBytes,
-    #[serde(rename = "environment.file.copy_source")]
+
     EnvironmentFileCopySource,
-    #[serde(rename = "environment.file.copy_destination")]
+
     EnvironmentFileCopyDestination,
-    #[serde(rename = "environment.shell.exec")]
+
     EnvironmentShellExec,
-    #[serde(rename = "environment.process.list")]
+
     EnvironmentProcessList,
-    #[serde(rename = "environment.process.start")]
+
     EnvironmentProcessStart,
-    #[serde(rename = "environment.process.inspect")]
+
     EnvironmentProcessInspect,
-    #[serde(rename = "environment.process.read_output")]
+
     EnvironmentProcessReadOutput,
-    #[serde(rename = "environment.process.write_stdin")]
+
     EnvironmentProcessWriteStdin,
-    #[serde(rename = "environment.process.close_stdin")]
+
     EnvironmentProcessCloseStdin,
-    #[serde(rename = "environment.process.signal")]
+
     EnvironmentProcessSignal,
-    #[serde(rename = "environment.process.wait")]
+
     EnvironmentProcessWait,
-    #[serde(rename = "environment.process.kill")]
+
     EnvironmentProcessKill,
-    #[serde(rename = "environment.process.release")]
+
     EnvironmentProcessRelease,
-    #[serde(rename = "environment.output.read")]
+
     EnvironmentOutputRead,
-    #[serde(rename = "environment.output.release")]
+
     EnvironmentOutputRelease,
-    #[serde(rename = "environment.port.inspect")]
+
     EnvironmentPortInspect,
-    #[serde(rename = "environment.port.wait")]
+
     EnvironmentPortWait,
-    #[serde(rename = "environment.state.export")]
+
     EnvironmentStateExport,
-    #[serde(rename = "environment.state.restore")]
+
     EnvironmentStateRestore,
-    #[serde(rename = "environment.computer.describe")]
+
     EnvironmentComputerDescribe,
-    #[serde(rename = "environment.computer.observe")]
+
     EnvironmentComputerObserve,
-    #[serde(rename = "environment.computer.zoom")]
+
     EnvironmentComputerZoom,
-    #[serde(rename = "environment.computer.click")]
+
     EnvironmentComputerClick,
-    #[serde(rename = "environment.computer.move")]
+
     EnvironmentComputerMove,
-    #[serde(rename = "environment.computer.drag")]
+
     EnvironmentComputerDrag,
-    #[serde(rename = "environment.computer.scroll")]
+
     EnvironmentComputerScroll,
-    #[serde(rename = "environment.computer.type_text")]
+
     EnvironmentComputerTypeText,
-    #[serde(rename = "environment.computer.press_keys")]
+
     EnvironmentComputerPressKeys,
-    #[serde(rename = "environment.computer.read_clipboard")]
+
     EnvironmentComputerReadClipboard,
-    #[serde(rename = "environment.computer.write_clipboard")]
+
     EnvironmentComputerWriteClipboard,
-    #[serde(rename = "environment.computer.a11y_describe")]
+
     EnvironmentComputerA11yDescribe,
-    #[serde(rename = "environment.computer.a11y_roots")]
+
     EnvironmentComputerA11yRoots,
-    #[serde(rename = "environment.computer.a11y_inspect")]
+
     EnvironmentComputerA11yInspect,
-    #[serde(rename = "environment.computer.a11y_find")]
+
     EnvironmentComputerA11yFind,
-    #[serde(rename = "environment.computer.a11y_read")]
+
     EnvironmentComputerA11yRead,
-    #[serde(rename = "environment.computer.a11y_range")]
+
     EnvironmentComputerA11yRange,
-    #[serde(rename = "environment.computer.a11y_range_read")]
+
     EnvironmentComputerA11yRangeRead,
-    #[serde(rename = "environment.computer.ax_disclosing_set")]
+
     EnvironmentComputerAxDisclosingSet,
-    #[serde(rename = "environment.computer.ax_expanded_set")]
+
     EnvironmentComputerAxExpandedSet,
-    #[serde(rename = "environment.computer.ax_focus")]
+
     EnvironmentComputerAxFocus,
-    #[serde(rename = "environment.computer.ax_focused_window_set")]
+
     EnvironmentComputerAxFocusedWindowSet,
-    #[serde(rename = "environment.computer.ax_main_set")]
+
     EnvironmentComputerAxMainSet,
-    #[serde(rename = "environment.computer.ax_minimized_set")]
+
     EnvironmentComputerAxMinimizedSet,
-    #[serde(rename = "environment.computer.ax_perform_action")]
+
     EnvironmentComputerAxPerformAction,
-    #[serde(rename = "environment.computer.ax_position_set")]
+
     EnvironmentComputerAxPositionSet,
-    #[serde(rename = "environment.computer.ax_selected_children_set")]
+
     EnvironmentComputerAxSelectedChildrenSet,
-    #[serde(rename = "environment.computer.ax_selected_columns_set")]
+
     EnvironmentComputerAxSelectedColumnsSet,
-    #[serde(rename = "environment.computer.ax_selected_rows_set")]
+
     EnvironmentComputerAxSelectedRowsSet,
-    #[serde(rename = "environment.computer.ax_selected_set")]
+
     EnvironmentComputerAxSelectedSet,
-    #[serde(rename = "environment.computer.ax_selected_text_set")]
+
     EnvironmentComputerAxSelectedTextSet,
-    #[serde(rename = "environment.computer.ax_size_set")]
+
     EnvironmentComputerAxSizeSet,
-    #[serde(rename = "environment.computer.ax_text_range_select")]
+
     EnvironmentComputerAxTextRangeSelect,
-    #[serde(rename = "environment.computer.ax_text_ranges_select")]
+
     EnvironmentComputerAxTextRangesSelect,
-    #[serde(rename = "environment.computer.ax_value_number_set")]
+
     EnvironmentComputerAxValueNumberSet,
-    #[serde(rename = "environment.computer.ax_value_string_set")]
+
     EnvironmentComputerAxValueStringSet,
-    #[serde(rename = "environment.computer.ax_visible_text_range_set")]
+
     EnvironmentComputerAxVisibleTextRangeSet,
-    #[serde(rename = "environment.computer.uia_collapse")]
+
     EnvironmentComputerUiaCollapse,
-    #[serde(rename = "environment.computer.uia_dock_set")]
+
     EnvironmentComputerUiaDockSet,
-    #[serde(rename = "environment.computer.uia_expand")]
+
     EnvironmentComputerUiaExpand,
-    #[serde(rename = "environment.computer.uia_focus")]
+
     EnvironmentComputerUiaFocus,
-    #[serde(rename = "environment.computer.uia_invoke")]
+
     EnvironmentComputerUiaInvoke,
-    #[serde(rename = "environment.computer.uia_legacy_default_action")]
+
     EnvironmentComputerUiaLegacyDefaultAction,
-    #[serde(rename = "environment.computer.uia_legacy_select")]
+
     EnvironmentComputerUiaLegacySelect,
-    #[serde(rename = "environment.computer.uia_legacy_value_set")]
+
     EnvironmentComputerUiaLegacyValueSet,
-    #[serde(rename = "environment.computer.uia_range_add_selection")]
+
     EnvironmentComputerUiaRangeAddSelection,
-    #[serde(rename = "environment.computer.uia_range_remove_selection")]
+
     EnvironmentComputerUiaRangeRemoveSelection,
-    #[serde(rename = "environment.computer.uia_range_scroll_into_view")]
+
     EnvironmentComputerUiaRangeScrollIntoView,
-    #[serde(rename = "environment.computer.uia_range_select")]
+
     EnvironmentComputerUiaRangeSelect,
-    #[serde(rename = "environment.computer.uia_range_show_context_menu")]
+
     EnvironmentComputerUiaRangeShowContextMenu,
-    #[serde(rename = "environment.computer.uia_range_value_set")]
+
     EnvironmentComputerUiaRangeValueSet,
-    #[serde(rename = "environment.computer.uia_realize")]
+
     EnvironmentComputerUiaRealize,
-    #[serde(rename = "environment.computer.uia_scroll_amount")]
+
     EnvironmentComputerUiaScrollAmount,
-    #[serde(rename = "environment.computer.uia_scroll_into_view")]
+
     EnvironmentComputerUiaScrollIntoView,
-    #[serde(rename = "environment.computer.uia_scroll_percent")]
+
     EnvironmentComputerUiaScrollPercent,
-    #[serde(rename = "environment.computer.uia_selection_add")]
+
     EnvironmentComputerUiaSelectionAdd,
-    #[serde(rename = "environment.computer.uia_selection_remove")]
+
     EnvironmentComputerUiaSelectionRemove,
-    #[serde(rename = "environment.computer.uia_selection_select")]
+
     EnvironmentComputerUiaSelectionSelect,
-    #[serde(rename = "environment.computer.uia_show_context_menu")]
+
     EnvironmentComputerUiaShowContextMenu,
-    #[serde(rename = "environment.computer.uia_toggle")]
+
     EnvironmentComputerUiaToggle,
-    #[serde(rename = "environment.computer.uia_transform_move")]
+
     EnvironmentComputerUiaTransformMove,
-    #[serde(rename = "environment.computer.uia_transform_resize")]
+
     EnvironmentComputerUiaTransformResize,
-    #[serde(rename = "environment.computer.uia_transform_rotate")]
+
     EnvironmentComputerUiaTransformRotate,
-    #[serde(rename = "environment.computer.uia_transform_zoom")]
+
     EnvironmentComputerUiaTransformZoom,
-    #[serde(rename = "environment.computer.uia_transform_zoom_unit")]
+
     EnvironmentComputerUiaTransformZoomUnit,
-    #[serde(rename = "environment.computer.uia_value_set")]
+
     EnvironmentComputerUiaValueSet,
-    #[serde(rename = "environment.computer.uia_view_set")]
+
     EnvironmentComputerUiaViewSet,
-    #[serde(rename = "environment.computer.uia_window_close")]
+
     EnvironmentComputerUiaWindowClose,
-    #[serde(rename = "environment.computer.uia_window_state_set")]
+
     EnvironmentComputerUiaWindowStateSet,
-    #[serde(rename = "environment.computer.atspi_caret_set")]
+
     EnvironmentComputerAtspiCaretSet,
-    #[serde(rename = "environment.computer.atspi_component_extents_set")]
+
     EnvironmentComputerAtspiComponentExtentsSet,
-    #[serde(rename = "environment.computer.atspi_component_position_set")]
+
     EnvironmentComputerAtspiComponentPositionSet,
-    #[serde(rename = "environment.computer.atspi_component_size_set")]
+
     EnvironmentComputerAtspiComponentSizeSet,
-    #[serde(rename = "environment.computer.atspi_do_action")]
+
     EnvironmentComputerAtspiDoAction,
-    #[serde(rename = "environment.computer.atspi_document_selections_set")]
+
     EnvironmentComputerAtspiDocumentSelectionsSet,
-    #[serde(rename = "environment.computer.atspi_focus")]
+
     EnvironmentComputerAtspiFocus,
-    #[serde(rename = "environment.computer.atspi_range_scroll_to")]
+
     EnvironmentComputerAtspiRangeScrollTo,
-    #[serde(rename = "environment.computer.atspi_range_scroll_to_point")]
+
     EnvironmentComputerAtspiRangeScrollToPoint,
-    #[serde(rename = "environment.computer.atspi_scroll_to")]
+
     EnvironmentComputerAtspiScrollTo,
-    #[serde(rename = "environment.computer.atspi_scroll_to_point")]
+
     EnvironmentComputerAtspiScrollToPoint,
-    #[serde(rename = "environment.computer.atspi_selection_add_child")]
+
     EnvironmentComputerAtspiSelectionAddChild,
-    #[serde(rename = "environment.computer.atspi_selection_all")]
+
     EnvironmentComputerAtspiSelectionAll,
-    #[serde(rename = "environment.computer.atspi_selection_clear")]
+
     EnvironmentComputerAtspiSelectionClear,
-    #[serde(rename = "environment.computer.atspi_selection_remove_child")]
+
     EnvironmentComputerAtspiSelectionRemoveChild,
-    #[serde(rename = "environment.computer.atspi_selection_remove_selected")]
+
     EnvironmentComputerAtspiSelectionRemoveSelected,
-    #[serde(rename = "environment.computer.atspi_table_column_select")]
+
     EnvironmentComputerAtspiTableColumnSelect,
-    #[serde(rename = "environment.computer.atspi_table_column_unselect")]
+
     EnvironmentComputerAtspiTableColumnUnselect,
-    #[serde(rename = "environment.computer.atspi_table_row_select")]
+
     EnvironmentComputerAtspiTableRowSelect,
-    #[serde(rename = "environment.computer.atspi_table_row_unselect")]
+
     EnvironmentComputerAtspiTableRowUnselect,
-    #[serde(rename = "environment.computer.atspi_text_contents_set")]
+
     EnvironmentComputerAtspiTextContentsSet,
-    #[serde(rename = "environment.computer.atspi_text_copy")]
+
     EnvironmentComputerAtspiTextCopy,
-    #[serde(rename = "environment.computer.atspi_text_cut")]
+
     EnvironmentComputerAtspiTextCut,
-    #[serde(rename = "environment.computer.atspi_text_delete")]
+
     EnvironmentComputerAtspiTextDelete,
-    #[serde(rename = "environment.computer.atspi_text_insert")]
+
     EnvironmentComputerAtspiTextInsert,
-    #[serde(rename = "environment.computer.atspi_text_paste")]
+
     EnvironmentComputerAtspiTextPaste,
-    #[serde(rename = "environment.computer.atspi_text_selection_add")]
+
     EnvironmentComputerAtspiTextSelectionAdd,
-    #[serde(rename = "environment.computer.atspi_text_selection_remove")]
+
     EnvironmentComputerAtspiTextSelectionRemove,
-    #[serde(rename = "environment.computer.atspi_text_selection_set")]
+
     EnvironmentComputerAtspiTextSelectionSet,
-    #[serde(rename = "environment.computer.atspi_value_set")]
+
     EnvironmentComputerAtspiValueSet,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for EnvironmentAction {
@@ -554,10 +556,239 @@ impl std::fmt::Display for EnvironmentAction {
             Self::EnvironmentComputerAtspiValueSet => {
                 write!(f, "environment.computer.atspi_value_set")
             }
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for EnvironmentAction {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for EnvironmentAction {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "environment.file.stat" => Self::EnvironmentFileStat,
+            "environment.file.read_text" => Self::EnvironmentFileReadText,
+            "environment.file.read_bytes" => Self::EnvironmentFileReadBytes,
+            "environment.file.write_text" => Self::EnvironmentFileWriteText,
+            "environment.file.patch_text" => Self::EnvironmentFilePatchText,
+            "environment.file.list" => Self::EnvironmentFileList,
+            "environment.file.query" => Self::EnvironmentFileQuery,
+            "environment.file.search_text" => Self::EnvironmentFileSearchText,
+            "environment.file.mkdir" => Self::EnvironmentFileMkdir,
+            "environment.file.move" => Self::EnvironmentFileMove,
+            "environment.file.remove" => Self::EnvironmentFileRemove,
+            "environment.file.write_bytes" => Self::EnvironmentFileWriteBytes,
+            "environment.file.copy_source" => Self::EnvironmentFileCopySource,
+            "environment.file.copy_destination" => Self::EnvironmentFileCopyDestination,
+            "environment.shell.exec" => Self::EnvironmentShellExec,
+            "environment.process.list" => Self::EnvironmentProcessList,
+            "environment.process.start" => Self::EnvironmentProcessStart,
+            "environment.process.inspect" => Self::EnvironmentProcessInspect,
+            "environment.process.read_output" => Self::EnvironmentProcessReadOutput,
+            "environment.process.write_stdin" => Self::EnvironmentProcessWriteStdin,
+            "environment.process.close_stdin" => Self::EnvironmentProcessCloseStdin,
+            "environment.process.signal" => Self::EnvironmentProcessSignal,
+            "environment.process.wait" => Self::EnvironmentProcessWait,
+            "environment.process.kill" => Self::EnvironmentProcessKill,
+            "environment.process.release" => Self::EnvironmentProcessRelease,
+            "environment.output.read" => Self::EnvironmentOutputRead,
+            "environment.output.release" => Self::EnvironmentOutputRelease,
+            "environment.port.inspect" => Self::EnvironmentPortInspect,
+            "environment.port.wait" => Self::EnvironmentPortWait,
+            "environment.state.export" => Self::EnvironmentStateExport,
+            "environment.state.restore" => Self::EnvironmentStateRestore,
+            "environment.computer.describe" => Self::EnvironmentComputerDescribe,
+            "environment.computer.observe" => Self::EnvironmentComputerObserve,
+            "environment.computer.zoom" => Self::EnvironmentComputerZoom,
+            "environment.computer.click" => Self::EnvironmentComputerClick,
+            "environment.computer.move" => Self::EnvironmentComputerMove,
+            "environment.computer.drag" => Self::EnvironmentComputerDrag,
+            "environment.computer.scroll" => Self::EnvironmentComputerScroll,
+            "environment.computer.type_text" => Self::EnvironmentComputerTypeText,
+            "environment.computer.press_keys" => Self::EnvironmentComputerPressKeys,
+            "environment.computer.read_clipboard" => Self::EnvironmentComputerReadClipboard,
+            "environment.computer.write_clipboard" => Self::EnvironmentComputerWriteClipboard,
+            "environment.computer.a11y_describe" => Self::EnvironmentComputerA11yDescribe,
+            "environment.computer.a11y_roots" => Self::EnvironmentComputerA11yRoots,
+            "environment.computer.a11y_inspect" => Self::EnvironmentComputerA11yInspect,
+            "environment.computer.a11y_find" => Self::EnvironmentComputerA11yFind,
+            "environment.computer.a11y_read" => Self::EnvironmentComputerA11yRead,
+            "environment.computer.a11y_range" => Self::EnvironmentComputerA11yRange,
+            "environment.computer.a11y_range_read" => Self::EnvironmentComputerA11yRangeRead,
+            "environment.computer.ax_disclosing_set" => Self::EnvironmentComputerAxDisclosingSet,
+            "environment.computer.ax_expanded_set" => Self::EnvironmentComputerAxExpandedSet,
+            "environment.computer.ax_focus" => Self::EnvironmentComputerAxFocus,
+            "environment.computer.ax_focused_window_set" => {
+                Self::EnvironmentComputerAxFocusedWindowSet
+            }
+            "environment.computer.ax_main_set" => Self::EnvironmentComputerAxMainSet,
+            "environment.computer.ax_minimized_set" => Self::EnvironmentComputerAxMinimizedSet,
+            "environment.computer.ax_perform_action" => Self::EnvironmentComputerAxPerformAction,
+            "environment.computer.ax_position_set" => Self::EnvironmentComputerAxPositionSet,
+            "environment.computer.ax_selected_children_set" => {
+                Self::EnvironmentComputerAxSelectedChildrenSet
+            }
+            "environment.computer.ax_selected_columns_set" => {
+                Self::EnvironmentComputerAxSelectedColumnsSet
+            }
+            "environment.computer.ax_selected_rows_set" => {
+                Self::EnvironmentComputerAxSelectedRowsSet
+            }
+            "environment.computer.ax_selected_set" => Self::EnvironmentComputerAxSelectedSet,
+            "environment.computer.ax_selected_text_set" => {
+                Self::EnvironmentComputerAxSelectedTextSet
+            }
+            "environment.computer.ax_size_set" => Self::EnvironmentComputerAxSizeSet,
+            "environment.computer.ax_text_range_select" => {
+                Self::EnvironmentComputerAxTextRangeSelect
+            }
+            "environment.computer.ax_text_ranges_select" => {
+                Self::EnvironmentComputerAxTextRangesSelect
+            }
+            "environment.computer.ax_value_number_set" => Self::EnvironmentComputerAxValueNumberSet,
+            "environment.computer.ax_value_string_set" => Self::EnvironmentComputerAxValueStringSet,
+            "environment.computer.ax_visible_text_range_set" => {
+                Self::EnvironmentComputerAxVisibleTextRangeSet
+            }
+            "environment.computer.uia_collapse" => Self::EnvironmentComputerUiaCollapse,
+            "environment.computer.uia_dock_set" => Self::EnvironmentComputerUiaDockSet,
+            "environment.computer.uia_expand" => Self::EnvironmentComputerUiaExpand,
+            "environment.computer.uia_focus" => Self::EnvironmentComputerUiaFocus,
+            "environment.computer.uia_invoke" => Self::EnvironmentComputerUiaInvoke,
+            "environment.computer.uia_legacy_default_action" => {
+                Self::EnvironmentComputerUiaLegacyDefaultAction
+            }
+            "environment.computer.uia_legacy_select" => Self::EnvironmentComputerUiaLegacySelect,
+            "environment.computer.uia_legacy_value_set" => {
+                Self::EnvironmentComputerUiaLegacyValueSet
+            }
+            "environment.computer.uia_range_add_selection" => {
+                Self::EnvironmentComputerUiaRangeAddSelection
+            }
+            "environment.computer.uia_range_remove_selection" => {
+                Self::EnvironmentComputerUiaRangeRemoveSelection
+            }
+            "environment.computer.uia_range_scroll_into_view" => {
+                Self::EnvironmentComputerUiaRangeScrollIntoView
+            }
+            "environment.computer.uia_range_select" => Self::EnvironmentComputerUiaRangeSelect,
+            "environment.computer.uia_range_show_context_menu" => {
+                Self::EnvironmentComputerUiaRangeShowContextMenu
+            }
+            "environment.computer.uia_range_value_set" => Self::EnvironmentComputerUiaRangeValueSet,
+            "environment.computer.uia_realize" => Self::EnvironmentComputerUiaRealize,
+            "environment.computer.uia_scroll_amount" => Self::EnvironmentComputerUiaScrollAmount,
+            "environment.computer.uia_scroll_into_view" => {
+                Self::EnvironmentComputerUiaScrollIntoView
+            }
+            "environment.computer.uia_scroll_percent" => Self::EnvironmentComputerUiaScrollPercent,
+            "environment.computer.uia_selection_add" => Self::EnvironmentComputerUiaSelectionAdd,
+            "environment.computer.uia_selection_remove" => {
+                Self::EnvironmentComputerUiaSelectionRemove
+            }
+            "environment.computer.uia_selection_select" => {
+                Self::EnvironmentComputerUiaSelectionSelect
+            }
+            "environment.computer.uia_show_context_menu" => {
+                Self::EnvironmentComputerUiaShowContextMenu
+            }
+            "environment.computer.uia_toggle" => Self::EnvironmentComputerUiaToggle,
+            "environment.computer.uia_transform_move" => Self::EnvironmentComputerUiaTransformMove,
+            "environment.computer.uia_transform_resize" => {
+                Self::EnvironmentComputerUiaTransformResize
+            }
+            "environment.computer.uia_transform_rotate" => {
+                Self::EnvironmentComputerUiaTransformRotate
+            }
+            "environment.computer.uia_transform_zoom" => Self::EnvironmentComputerUiaTransformZoom,
+            "environment.computer.uia_transform_zoom_unit" => {
+                Self::EnvironmentComputerUiaTransformZoomUnit
+            }
+            "environment.computer.uia_value_set" => Self::EnvironmentComputerUiaValueSet,
+            "environment.computer.uia_view_set" => Self::EnvironmentComputerUiaViewSet,
+            "environment.computer.uia_window_close" => Self::EnvironmentComputerUiaWindowClose,
+            "environment.computer.uia_window_state_set" => {
+                Self::EnvironmentComputerUiaWindowStateSet
+            }
+            "environment.computer.atspi_caret_set" => Self::EnvironmentComputerAtspiCaretSet,
+            "environment.computer.atspi_component_extents_set" => {
+                Self::EnvironmentComputerAtspiComponentExtentsSet
+            }
+            "environment.computer.atspi_component_position_set" => {
+                Self::EnvironmentComputerAtspiComponentPositionSet
+            }
+            "environment.computer.atspi_component_size_set" => {
+                Self::EnvironmentComputerAtspiComponentSizeSet
+            }
+            "environment.computer.atspi_do_action" => Self::EnvironmentComputerAtspiDoAction,
+            "environment.computer.atspi_document_selections_set" => {
+                Self::EnvironmentComputerAtspiDocumentSelectionsSet
+            }
+            "environment.computer.atspi_focus" => Self::EnvironmentComputerAtspiFocus,
+            "environment.computer.atspi_range_scroll_to" => {
+                Self::EnvironmentComputerAtspiRangeScrollTo
+            }
+            "environment.computer.atspi_range_scroll_to_point" => {
+                Self::EnvironmentComputerAtspiRangeScrollToPoint
+            }
+            "environment.computer.atspi_scroll_to" => Self::EnvironmentComputerAtspiScrollTo,
+            "environment.computer.atspi_scroll_to_point" => {
+                Self::EnvironmentComputerAtspiScrollToPoint
+            }
+            "environment.computer.atspi_selection_add_child" => {
+                Self::EnvironmentComputerAtspiSelectionAddChild
+            }
+            "environment.computer.atspi_selection_all" => {
+                Self::EnvironmentComputerAtspiSelectionAll
+            }
+            "environment.computer.atspi_selection_clear" => {
+                Self::EnvironmentComputerAtspiSelectionClear
+            }
+            "environment.computer.atspi_selection_remove_child" => {
+                Self::EnvironmentComputerAtspiSelectionRemoveChild
+            }
+            "environment.computer.atspi_selection_remove_selected" => {
+                Self::EnvironmentComputerAtspiSelectionRemoveSelected
+            }
+            "environment.computer.atspi_table_column_select" => {
+                Self::EnvironmentComputerAtspiTableColumnSelect
+            }
+            "environment.computer.atspi_table_column_unselect" => {
+                Self::EnvironmentComputerAtspiTableColumnUnselect
+            }
+            "environment.computer.atspi_table_row_select" => {
+                Self::EnvironmentComputerAtspiTableRowSelect
+            }
+            "environment.computer.atspi_table_row_unselect" => {
+                Self::EnvironmentComputerAtspiTableRowUnselect
+            }
+            "environment.computer.atspi_text_contents_set" => {
+                Self::EnvironmentComputerAtspiTextContentsSet
+            }
+            "environment.computer.atspi_text_copy" => Self::EnvironmentComputerAtspiTextCopy,
+            "environment.computer.atspi_text_cut" => Self::EnvironmentComputerAtspiTextCut,
+            "environment.computer.atspi_text_delete" => Self::EnvironmentComputerAtspiTextDelete,
+            "environment.computer.atspi_text_insert" => Self::EnvironmentComputerAtspiTextInsert,
+            "environment.computer.atspi_text_paste" => Self::EnvironmentComputerAtspiTextPaste,
+            "environment.computer.atspi_text_selection_add" => {
+                Self::EnvironmentComputerAtspiTextSelectionAdd
+            }
+            "environment.computer.atspi_text_selection_remove" => {
+                Self::EnvironmentComputerAtspiTextSelectionRemove
+            }
+            "environment.computer.atspi_text_selection_set" => {
+                Self::EnvironmentComputerAtspiTextSelectionSet
+            }
+            "environment.computer.atspi_value_set" => Self::EnvironmentComputerAtspiValueSet,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for EnvironmentAction {
     fn default() -> EnvironmentAction {
         Self::EnvironmentFileStat

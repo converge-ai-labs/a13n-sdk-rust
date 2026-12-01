@@ -34,6 +34,7 @@ impl IsolatedSkillSync {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Mode {
     #[serde(rename = "isolated")]
     Isolated,

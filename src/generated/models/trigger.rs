@@ -12,31 +12,36 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Trigger {
-    #[serde(rename = "input")]
+    Realtime,
+
     Input,
-    #[serde(rename = "queued")]
+
     Queued,
-    #[serde(rename = "resume")]
+
     Resume,
-    #[serde(rename = "child_result")]
+
     ChildResult,
-    #[serde(rename = "child_message")]
+
     ChildMessage,
-    #[serde(rename = "tool_result")]
+
     ToolResult,
-    #[serde(rename = "browser_handback")]
+
     BrowserHandback,
-    #[serde(rename = "desktop_handback")]
+
     DesktopHandback,
-    #[serde(rename = "spawned")]
+
     Spawned,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Trigger {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
+            Self::Realtime => write!(f, "realtime"),
             Self::Input => write!(f, "input"),
             Self::Queued => write!(f, "queued"),
             Self::Resume => write!(f, "resume"),
@@ -46,12 +51,37 @@ impl std::fmt::Display for Trigger {
             Self::BrowserHandback => write!(f, "browser_handback"),
             Self::DesktopHandback => write!(f, "desktop_handback"),
             Self::Spawned => write!(f, "spawned"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Trigger {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Trigger {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "realtime" => Self::Realtime,
+            "input" => Self::Input,
+            "queued" => Self::Queued,
+            "resume" => Self::Resume,
+            "child_result" => Self::ChildResult,
+            "child_message" => Self::ChildMessage,
+            "tool_result" => Self::ToolResult,
+            "browser_handback" => Self::BrowserHandback,
+            "desktop_handback" => Self::DesktopHandback,
+            "spawned" => Self::Spawned,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Trigger {
     fn default() -> Trigger {
-        Self::Input
+        Self::Realtime
     }
 }

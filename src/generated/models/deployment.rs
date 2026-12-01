@@ -87,12 +87,33 @@ impl Deployment {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Operation {
-    #[serde(rename = "deploy")]
     Deploy,
-    #[serde(rename = "retire")]
+
     Retire,
+
+    Unknown(String),
+}
+impl Serialize for Operation {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Deploy => "deploy",
+            Self::Retire => "retire",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Operation {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "deploy" => Self::Deploy,
+            "retire" => Self::Retire,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Operation {
@@ -101,18 +122,45 @@ impl Default for Operation {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Status {
-    #[serde(rename = "deploying")]
     Deploying,
-    #[serde(rename = "ready")]
+
     Ready,
-    #[serde(rename = "retiring")]
+
     Retiring,
-    #[serde(rename = "needs_attention")]
+
     NeedsAttention,
-    #[serde(rename = "retired")]
+
     Retired,
+
+    Unknown(String),
+}
+impl Serialize for Status {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Deploying => "deploying",
+            Self::Ready => "ready",
+            Self::Retiring => "retiring",
+            Self::NeedsAttention => "needs_attention",
+            Self::Retired => "retired",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Status {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "deploying" => Self::Deploying,
+            "ready" => Self::Ready,
+            "retiring" => Self::Retiring,
+            "needs_attention" => Self::NeedsAttention,
+            "retired" => Self::Retired,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Status {

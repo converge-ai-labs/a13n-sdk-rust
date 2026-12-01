@@ -35,12 +35,33 @@ impl BrowserBinding {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Preparation {
-    #[serde(rename = "first_use")]
     FirstUse,
-    #[serde(rename = "run_start")]
+
     RunStart,
+
+    Unknown(String),
+}
+impl Serialize for Preparation {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::FirstUse => "first_use",
+            Self::RunStart => "run_start",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Preparation {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "first_use" => Self::FirstUse,
+            "run_start" => Self::RunStart,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Preparation {
@@ -49,12 +70,33 @@ impl Default for Preparation {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum TabAccess {
-    #[serde(rename = "global")]
     Global,
-    #[serde(rename = "thread")]
+
     Thread,
+
+    Unknown(String),
+}
+impl Serialize for TabAccess {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Global => "global",
+            Self::Thread => "thread",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for TabAccess {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "global" => Self::Global,
+            "thread" => Self::Thread,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for TabAccess {

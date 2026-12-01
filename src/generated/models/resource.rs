@@ -46,14 +46,37 @@ impl Resource {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Disposition {
-    #[serde(rename = "delete")]
     Delete,
-    #[serde(rename = "retain")]
+
     Retain,
-    #[serde(rename = "borrowed")]
+
     Borrowed,
+
+    Unknown(String),
+}
+impl Serialize for Disposition {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Delete => "delete",
+            Self::Retain => "retain",
+            Self::Borrowed => "borrowed",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Disposition {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "delete" => Self::Delete,
+            "retain" => Self::Retain,
+            "borrowed" => Self::Borrowed,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Disposition {
@@ -62,18 +85,45 @@ impl Default for Disposition {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Kind {
-    #[serde(rename = "Pod")]
     Pod,
-    #[serde(rename = "Secret")]
+
     Secret,
-    #[serde(rename = "ConfigMap")]
+
     ConfigMap,
-    #[serde(rename = "PersistentVolumeClaim")]
+
     PersistentVolumeClaim,
-    #[serde(rename = "NetworkPolicy")]
+
     NetworkPolicy,
+
+    Unknown(String),
+}
+impl Serialize for Kind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Pod => "Pod",
+            Self::Secret => "Secret",
+            Self::ConfigMap => "ConfigMap",
+            Self::PersistentVolumeClaim => "PersistentVolumeClaim",
+            Self::NetworkPolicy => "NetworkPolicy",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Kind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "Pod" => Self::Pod,
+            "Secret" => Self::Secret,
+            "ConfigMap" => Self::ConfigMap,
+            "PersistentVolumeClaim" => Self::PersistentVolumeClaim,
+            "NetworkPolicy" => Self::NetworkPolicy,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Kind {

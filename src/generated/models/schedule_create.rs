@@ -22,7 +22,7 @@ pub struct ScheduleCreate {
     pub description: Option<Option<String>>,
 
     #[serde(rename = "invocation")]
-    pub invocation: Box<models::ScheduleInvocationInput>,
+    pub invocation: Box<models::ScheduleInvocation>,
 
     #[serde(rename = "labels", skip_serializing_if = "Option::is_none")]
     pub labels: Option<std::collections::HashMap<String, String>>,
@@ -48,7 +48,7 @@ pub struct ScheduleCreate {
 
 impl ScheduleCreate {
     pub fn new(
-        invocation: models::ScheduleInvocationInput,
+        invocation: models::ScheduleInvocation,
         name: String,
         schedule: models::ScheduleRule,
     ) -> ScheduleCreate {
@@ -65,12 +65,33 @@ impl ScheduleCreate {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum State {
-    #[serde(rename = "paused")]
     Paused,
-    #[serde(rename = "enabled")]
+
     Enabled,
+
+    Unknown(String),
+}
+impl Serialize for State {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Paused => "paused",
+            Self::Enabled => "enabled",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for State {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "paused" => Self::Paused,
+            "enabled" => Self::Enabled,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for State {

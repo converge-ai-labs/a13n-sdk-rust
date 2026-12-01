@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct IssuedKey {
     #[serde(rename = "key")]
     pub key: Box<models::ApiKey>,
@@ -26,5 +26,10 @@ impl IssuedKey {
             key: Box::new(key),
             secret,
         }
+    }
+}
+impl std::fmt::Debug for IssuedKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("IssuedKey { .. }")
     }
 }

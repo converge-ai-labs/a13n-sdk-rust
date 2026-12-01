@@ -12,24 +12,26 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum BuiltinToolsetKey {
-    #[serde(rename = "files")]
     Files,
-    #[serde(rename = "shell")]
+
     Shell,
-    #[serde(rename = "computer")]
+
     Computer,
-    #[serde(rename = "browser")]
+
     Browser,
-    #[serde(rename = "web")]
+
     Web,
-    #[serde(rename = "memory")]
+
     Memory,
-    #[serde(rename = "assets")]
+
     Assets,
-    #[serde(rename = "object_store")]
+
     ObjectStore,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for BuiltinToolsetKey {
@@ -43,10 +45,33 @@ impl std::fmt::Display for BuiltinToolsetKey {
             Self::Memory => write!(f, "memory"),
             Self::Assets => write!(f, "assets"),
             Self::ObjectStore => write!(f, "object_store"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for BuiltinToolsetKey {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for BuiltinToolsetKey {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "files" => Self::Files,
+            "shell" => Self::Shell,
+            "computer" => Self::Computer,
+            "browser" => Self::Browser,
+            "web" => Self::Web,
+            "memory" => Self::Memory,
+            "assets" => Self::Assets,
+            "object_store" => Self::ObjectStore,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for BuiltinToolsetKey {
     fn default() -> BuiltinToolsetKey {
         Self::Files

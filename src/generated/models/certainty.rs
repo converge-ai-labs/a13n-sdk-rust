@@ -12,14 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Certainty {
-    #[serde(rename = "not_dispatched")]
     NotDispatched,
-    #[serde(rename = "known")]
+
     Known,
-    #[serde(rename = "unknown")]
-    Unknown,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Certainty {
@@ -27,11 +27,27 @@ impl std::fmt::Display for Certainty {
         match self {
             Self::NotDispatched => write!(f, "not_dispatched"),
             Self::Known => write!(f, "known"),
-            Self::Unknown => write!(f, "unknown"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Certainty {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Certainty {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "not_dispatched" => Self::NotDispatched,
+            "known" => Self::Known,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Certainty {
     fn default() -> Certainty {
         Self::NotDispatched

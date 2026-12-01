@@ -12,26 +12,28 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum BrowserStatus {
-    #[serde(rename = "reserved")]
     Reserved,
-    #[serde(rename = "creating")]
+
     Creating,
-    #[serde(rename = "ready")]
+
     Ready,
-    #[serde(rename = "stopping")]
+
     Stopping,
-    #[serde(rename = "stopped")]
+
     Stopped,
-    #[serde(rename = "starting")]
+
     Starting,
-    #[serde(rename = "deleting")]
+
     Deleting,
-    #[serde(rename = "deleted")]
+
     Deleted,
-    #[serde(rename = "lost")]
+
     Lost,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for BrowserStatus {
@@ -46,10 +48,34 @@ impl std::fmt::Display for BrowserStatus {
             Self::Deleting => write!(f, "deleting"),
             Self::Deleted => write!(f, "deleted"),
             Self::Lost => write!(f, "lost"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for BrowserStatus {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for BrowserStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "reserved" => Self::Reserved,
+            "creating" => Self::Creating,
+            "ready" => Self::Ready,
+            "stopping" => Self::Stopping,
+            "stopped" => Self::Stopped,
+            "starting" => Self::Starting,
+            "deleting" => Self::Deleting,
+            "deleted" => Self::Deleted,
+            "lost" => Self::Lost,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for BrowserStatus {
     fn default() -> BrowserStatus {
         Self::Reserved

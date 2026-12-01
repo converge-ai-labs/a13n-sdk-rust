@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum VmBackend {
-    #[serde(rename = "boxlite")]
     Boxlite,
-    #[serde(rename = "microsandbox")]
+
     Microsandbox,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for VmBackend {
@@ -25,10 +27,27 @@ impl std::fmt::Display for VmBackend {
         match self {
             Self::Boxlite => write!(f, "boxlite"),
             Self::Microsandbox => write!(f, "microsandbox"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for VmBackend {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for VmBackend {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "boxlite" => Self::Boxlite,
+            "microsandbox" => Self::Microsandbox,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for VmBackend {
     fn default() -> VmBackend {
         Self::Boxlite

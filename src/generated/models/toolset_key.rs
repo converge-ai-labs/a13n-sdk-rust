@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum ToolsetKey {
     #[serde(rename = "files")]
     Files,
@@ -40,10 +41,14 @@ pub enum ToolsetKey {
     Skills,
     #[serde(rename = "environment_templates")]
     EnvironmentTemplates,
+    #[serde(rename = "environments")]
+    Environments,
     #[serde(rename = "providers")]
     Providers,
     #[serde(rename = "execution")]
     Execution,
+    #[serde(rename = "execution_control")]
+    ExecutionControl,
     #[serde(rename = "schedules")]
     Schedules,
     #[serde(rename = "usage")]
@@ -70,8 +75,10 @@ impl std::fmt::Display for ToolsetKey {
             Self::Connections => write!(f, "connections"),
             Self::Skills => write!(f, "skills"),
             Self::EnvironmentTemplates => write!(f, "environment_templates"),
+            Self::Environments => write!(f, "environments"),
             Self::Providers => write!(f, "providers"),
             Self::Execution => write!(f, "execution"),
+            Self::ExecutionControl => write!(f, "execution_control"),
             Self::Schedules => write!(f, "schedules"),
             Self::Usage => write!(f, "usage"),
             Self::Subscriptions => write!(f, "subscriptions"),

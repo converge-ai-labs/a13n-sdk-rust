@@ -1,6 +1,7 @@
+#![cfg(feature = "raw")]
 //! Semantic boundaries introduced by Service 647371c. Desktop execution is mocked.
 mod common;
-use a13n::{Overrides, generated::models as m, resources::*};
+use a13n::{Patch, raw::models as m, raw::resources::*};
 use common::{Reply, client, server};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -19,7 +20,7 @@ fn tool_search_proxy_and_override_presence_are_lossless() {
         roundtrip::<m::ToolSearchConfig>(config.clone());
         let tool_search = json!({"config":config,"groups":{}});
         roundtrip::<m::ToolSearch>(tool_search.clone());
-        roundtrip::<m::AgentConfigInput>(json!({"model":"model","tool_search":tool_search}));
+        roundtrip::<m::AgentConfig>(json!({"model":"model","tool_search":tool_search}));
     }
     for value in [
         json!({}),
@@ -27,12 +28,19 @@ fn tool_search_proxy_and_override_presence_are_lossless() {
         json!({"tool_search":{}}),
         json!({"tool_search":{"groups":{}}}),
     ] {
-        roundtrip::<m::AgentOverrideInput>(value.clone());
-        roundtrip::<m::AgentOverrideOutput>(value);
+        roundtrip::<m::AgentOverride>(value.clone());
+        roundtrip::<m::AgentOverride>(value);
     }
-    assert_eq!(serde_json::to_value(Overrides::new()).unwrap(), json!({}));
     assert_eq!(
-        serde_json::to_value(Overrides::new().tool_search(None)).unwrap(),
+        serde_json::to_value(m::AgentOverride::default()).unwrap(),
+        json!({})
+    );
+    assert_eq!(
+        serde_json::to_value(m::AgentOverride {
+            tool_search: Patch::Null,
+            ..Default::default()
+        })
+        .unwrap(),
         json!({"tool_search":null})
     );
     let selected = m::ToolSearch {
@@ -41,7 +49,11 @@ fn tool_search_proxy_and_override_presence_are_lossless() {
         automatic: None,
     };
     assert_eq!(
-        serde_json::to_value(Overrides::new().tool_search(Some(selected))).unwrap(),
+        serde_json::to_value(m::AgentOverride {
+            tool_search: Box::new(m::AgentToolSearchSelection::AnyOf0(selected)).into(),
+            ..Default::default()
+        })
+        .unwrap(),
         json!({"tool_search":{"config":{},"groups":{}}})
     );
     roundtrip::<m::ToolSearch>(
@@ -51,15 +63,23 @@ fn tool_search_proxy_and_override_presence_are_lossless() {
         json!({"mode":"native"}),
         json!({"mode":"native","sources":{"connections":false}}),
     ] {
-        roundtrip::<m::AgentConfigInput>(json!({"model":"model","tool_search":selection}));
+        roundtrip::<m::AgentConfig>(json!({"model":"model","tool_search":selection}));
     }
     let native: m::NativeToolSearch = serde_json::from_value(json!({"mode":"native"})).unwrap();
     assert_eq!(
-        serde_json::to_value(Overrides::new().native_tool_search(Some(native))).unwrap(),
+        serde_json::to_value(m::AgentOverride {
+            tool_search: Box::new(m::AgentToolSearchSelection::AnyOf1(native)).into(),
+            ..Default::default()
+        })
+        .unwrap(),
         json!({"tool_search":{"mode":"native"}})
     );
     assert_eq!(
-        serde_json::to_value(Overrides::new().native_tool_search(None)).unwrap(),
+        serde_json::to_value(m::AgentOverride {
+            tool_search: Patch::Null,
+            ..Default::default()
+        })
+        .unwrap(),
         json!({"tool_search":null})
     );
 }
@@ -83,7 +103,7 @@ fn invalid_tool_search_union_is_rejected_at_typed_boundary() {
             "{config}"
         );
         assert!(
-            serde_json::from_value::<m::AgentConfigInput>(
+            serde_json::from_value::<m::AgentConfig>(
                 json!({"model":"m","tool_search":{"config":config}})
             )
             .is_err()
@@ -95,10 +115,8 @@ fn invalid_tool_search_union_is_rejected_at_typed_boundary() {
         json!({"mode":"native","sources":{"unknown":true}}),
     ] {
         assert!(
-            serde_json::from_value::<m::AgentConfigInput>(
-                json!({"model":"m","tool_search":native})
-            )
-            .is_err()
+            serde_json::from_value::<m::AgentConfig>(json!({"model":"m","tool_search":native}))
+                .is_err()
         );
     }
     for value in [
@@ -152,8 +170,7 @@ async fn context_absence_is_successful_null_not_default() {
         } else { Reply::json(200, Value::Null) }
     }).await;
     let sdk = client(&fixture);
-    let present = sdk
-        .api()
+    let present = a13n::raw::resources(&sdk)
         .usage()
         .context()
         .get(UsageContextGetOptions {
@@ -167,8 +184,7 @@ async fn context_absence_is_successful_null_not_default() {
     assert_eq!(value.input_tokens, Some(0));
     assert_eq!(value.output_tokens, None);
     assert_eq!(value.context_window_tokens, None);
-    let absent = sdk
-        .api()
+    let absent = a13n::raw::resources(&sdk)
         .usage()
         .context()
         .get(UsageContextGetOptions {
@@ -179,10 +195,10 @@ async fn context_absence_is_successful_null_not_default() {
         .unwrap();
     assert!(absent.data.is_none());
     assert!(
-        matches!(sdk.api().usage().context().get(Default::default()).await,Err(a13n::Error::Api(e)) if e.status==400)
+        matches!(a13n::raw::resources(&sdk).usage().context().get(Default::default()).await,Err(a13n::Error::Api(e)) if e.status==400)
     );
     assert!(
-        matches!(sdk.api().usage().context().get(UsageContextGetOptions {run_id:Some("missing".into()),..Default::default()}).await,Err(a13n::Error::Api(e)) if e.status==404)
+        matches!(a13n::raw::resources(&sdk).usage().context().get(UsageContextGetOptions {run_id:Some("missing".into()),..Default::default()}).await,Err(a13n::Error::Api(e)) if e.status==404)
     );
     let mut targets = vec![];
     while let Ok(request) = fixture.requests.try_recv() {
@@ -195,7 +211,7 @@ async fn context_absence_is_successful_null_not_default() {
 
 #[tokio::test]
 async fn generated_native_nullable_responses_still_reject_invalid_json_and_nonnullable_null() {
-    use a13n::generated::apis::{configuration::Configuration, usage_api};
+    use a13n::raw::apis::{configuration::Configuration, usage_api};
     let fixture = server(|request| {
         if request.target.contains("record_id=empty") {
             Reply::bytes(200, "application/json", vec![])
@@ -226,7 +242,7 @@ async fn generated_native_nullable_responses_still_reject_invalid_json_and_nonnu
     let sdk = client(&fixture);
     for record in ["empty", "bad"] {
         assert!(matches!(
-            sdk.api()
+            a13n::raw::resources(&sdk)
                 .usage()
                 .context()
                 .get(UsageContextGetOptions {
@@ -234,11 +250,11 @@ async fn generated_native_nullable_responses_still_reject_invalid_json_and_nonnu
                     ..Default::default()
                 })
                 .await,
-            Err(a13n::Error::Protocol(_))
+            Err(a13n::Error::UnexpectedResponse(_))
         ));
     }
     assert!(
-        sdk.api()
+        a13n::raw::resources(&sdk)
             .runs()
             .at("r")
             .get(Default::default())
@@ -257,9 +273,9 @@ fn automatic_tool_search_preserves_capabilities_and_exclusions() {
     ] {
         roundtrip::<m::ToolSearch>(json!({"automatic":automatic}));
     }
+    roundtrip::<m::ToolSearch>(json!({"automatic":{"capabilities":["future"]}}));
     for automatic in [
         json!({"capabilities":null}),
-        json!({"capabilities":["future"]}),
         json!({"exclude_connections":null}),
         json!({"exclude_platform":null}),
     ] {
@@ -271,7 +287,7 @@ fn automatic_tool_search_preserves_capabilities_and_exclusions() {
 async fn desktop_control_operations_preserve_routes_preconditions_and_payloads() {
     let mut fixture = server(|_| Reply::json(200, json!({"control":"human","controller_id":"controller","controller_thread_id":"thread","episode":2,"expires_at":null,"failure":null,"generation":3,"id":"control","version":4}))).await;
     let sdk = client(&fixture);
-    let env = sdk.api().environments().at("env");
+    let env = a13n::raw::resources(&sdk).environments().at("env");
     let control = env.desktop_control();
     assert_eq!(
         control.get(Default::default()).await.unwrap().data.control,

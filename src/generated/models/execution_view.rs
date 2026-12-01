@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// ExecutionView : Run identity is the Service Run; attempt and worker identify the retained owner.
+/// ExecutionView : Attempt identifies the origin. Worker identifies the owner of a worker-backed execution.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ExecutionView {
     #[serde(rename = "attempt_id")]
@@ -58,6 +58,22 @@ pub struct ExecutionView {
     pub expires_at: Option<chrono::DateTime<chrono::FixedOffset>>,
 
     #[serde(
+        rename = "external",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub external: Option<Option<Box<models::ExternalExecutionView>>>,
+
+    #[serde(
+        rename = "external_kind",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub external_kind: Option<Option<models::ExternalExecutionKind>>,
+
+    #[serde(
         rename = "first_delivered_at",
         deserialize_with = "Option::deserialize"
     )]
@@ -87,12 +103,17 @@ pub struct ExecutionView {
     #[serde(rename = "tool_name")]
     pub tool_name: String,
 
-    #[serde(rename = "worker_id")]
-    pub worker_id: String,
+    #[serde(
+        rename = "worker_id",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub worker_id: Option<Option<String>>,
 }
 
 impl ExecutionView {
-    /// Run identity is the Service Run; attempt and worker identify the retained owner.
+    /// Attempt identifies the origin. Worker identifies the owner of a worker-backed execution.
     pub fn new(
         attempt_id: String,
         cancel_requested_at: Option<chrono::DateTime<chrono::FixedOffset>>,
@@ -103,7 +124,6 @@ impl ExecutionView {
         thread_id: String,
         tool_call_id: String,
         tool_name: String,
-        worker_id: String,
     ) -> ExecutionView {
         ExecutionView {
             attempt_id,
@@ -115,6 +135,8 @@ impl ExecutionView {
             error: None,
             execution_id,
             expires_at,
+            external: None,
+            external_kind: None,
             first_delivered_at,
             foreground_released: None,
             result_available: None,
@@ -123,25 +145,54 @@ impl ExecutionView {
             thread_id,
             tool_call_id,
             tool_name,
-            worker_id,
+            worker_id: None,
         }
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Status {
-    #[serde(rename = "queued")]
     Queued,
-    #[serde(rename = "running")]
+
     Running,
-    #[serde(rename = "succeeded")]
+
     Succeeded,
-    #[serde(rename = "failed")]
+
     Failed,
-    #[serde(rename = "cancelled")]
+
     Cancelled,
-    #[serde(rename = "lost")]
+
     Lost,
+
+    Unknown(String),
+}
+impl Serialize for Status {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Queued => "queued",
+            Self::Running => "running",
+            Self::Succeeded => "succeeded",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Lost => "lost",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Status {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "queued" => Self::Queued,
+            "running" => Self::Running,
+            "succeeded" => Self::Succeeded,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+            "lost" => Self::Lost,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Status {

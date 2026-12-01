@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ScheduleTrigger {
-    #[serde(rename = "scheduled")]
     Scheduled,
-    #[serde(rename = "manual")]
+
     Manual,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ScheduleTrigger {
@@ -25,10 +27,27 @@ impl std::fmt::Display for ScheduleTrigger {
         match self {
             Self::Scheduled => write!(f, "scheduled"),
             Self::Manual => write!(f, "manual"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ScheduleTrigger {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ScheduleTrigger {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "scheduled" => Self::Scheduled,
+            "manual" => Self::Manual,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ScheduleTrigger {
     fn default() -> ScheduleTrigger {
         Self::Scheduled

@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ConnectionStatus {
-    #[serde(rename = "pending")]
     Pending,
-    #[serde(rename = "ready")]
+
     Ready,
-    #[serde(rename = "reauthorization_required")]
+
     ReauthorizationRequired,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ConnectionStatus {
@@ -28,10 +30,28 @@ impl std::fmt::Display for ConnectionStatus {
             Self::Pending => write!(f, "pending"),
             Self::Ready => write!(f, "ready"),
             Self::ReauthorizationRequired => write!(f, "reauthorization_required"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ConnectionStatus {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ConnectionStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "pending" => Self::Pending,
+            "ready" => Self::Ready,
+            "reauthorization_required" => Self::ReauthorizationRequired,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ConnectionStatus {
     fn default() -> ConnectionStatus {
         Self::Pending

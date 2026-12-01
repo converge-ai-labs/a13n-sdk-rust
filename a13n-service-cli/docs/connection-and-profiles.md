@@ -7,8 +7,8 @@ Build the pre-public CLI [from source](../README.md#build-and-connect). You need
 Use environment variables for a shell session, then check your resolved nonsecret configuration and a read-only Agent listing:
 
 ```bash
-export A13N_BASE_URL='https://your-service.example'
-export A13N_TOKEN='your-workspace-api-key'
+export A13N_SERVICE_URL='https://your-service.example'
+export A13N_API_KEY='your-workspace-api-key'
 a13n-service-cli config show
 a13n-service-cli agents list --limit 10
 ```

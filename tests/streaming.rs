@@ -1,7 +1,8 @@
+#![cfg(feature = "raw")]
 mod common;
 use a13n::{
     Error,
-    streaming::{StreamOptions, ThreadFrame, ThreadStream},
+    streaming::{StreamOptions, ThreadFrame},
 };
 use common::*;
 use std::{
@@ -26,7 +27,7 @@ async fn all_variants_and_cursor_acknowledgement_are_typed() {
     );
     let server = server(move |_| Reply::sse(&wire)).await;
     let client = client(&server);
-    let mut stream = ThreadStream::open(client.api().threads().at("th"), options())
+    let mut stream = a13n::raw::thread_stream(&client, "th", options())
         .await
         .unwrap();
     assert_eq!(stream.response().unwrap().0, 200);
@@ -73,7 +74,7 @@ async fn cancellation_keeps_partial_line_utf8_and_frame_state() {
     })
     .await;
     let client = client(&server);
-    let mut stream = ThreadStream::open(client.api().threads().at("t"), options())
+    let mut stream = a13n::raw::thread_stream(&client, "t", options())
         .await
         .unwrap();
     assert!(
@@ -94,7 +95,7 @@ async fn cancellation_keeps_partial_line_utf8_and_frame_state() {
 async fn parent_close_rejects_buffered_frames_before_ack() {
     let server = server(|_| Reply::sse(&BOUNDARY.repeat(2))).await;
     let client = client(&server);
-    let mut stream = ThreadStream::open(client.api().threads().at("t"), options())
+    let mut stream = a13n::raw::thread_stream(&client, "t", options())
         .await
         .unwrap();
     assert!(stream.next().await.unwrap().is_some());
@@ -112,8 +113,9 @@ async fn reconnect_sends_only_applied_cursor_and_progress_resets_budget() {
     })
     .await;
     let client = client(&server);
-    let mut stream = ThreadStream::open(
-        client.api().threads().at("t"),
+    let mut stream = a13n::raw::thread_stream(
+        &client,
+        "t",
         StreamOptions {
             max_reconnects: 1,
             ..options()
@@ -150,8 +152,9 @@ async fn hints_do_not_reset_retry_budget() {
     })
     .await;
     let client = client(&server);
-    let mut stream = ThreadStream::open(
-        client.api().threads().at("t"),
+    let mut stream = a13n::raw::thread_stream(
+        &client,
+        "t",
         StreamOptions {
             max_reconnects: 1,
             ..options()
@@ -161,7 +164,7 @@ async fn hints_do_not_reset_retry_budget() {
     .unwrap();
     assert!(stream.next().await.unwrap().is_some());
     assert!(stream.next().await.unwrap().is_some());
-    assert!(matches!(stream.next().await, Err(Error::Transport(_))));
+    assert!(matches!(stream.next().await, Err(Error::Connection(_))));
     assert_eq!(count.load(Ordering::SeqCst), 2);
 }
 #[tokio::test]
@@ -179,8 +182,9 @@ async fn recovery_delay_survives_cancelled_read_and_parent_close() {
     })
     .await;
     let client = client(&server);
-    let mut stream = ThreadStream::open(
-        client.api().threads().at("t"),
+    let mut stream = a13n::raw::thread_stream(
+        &client,
+        "t",
         StreamOptions {
             max_reconnects: 3,
             ..options()
@@ -220,8 +224,9 @@ async fn malformed_frames_utf8_limits_and_auth_are_terminal() {
     ] {
         let server = server(move |_| Reply::sse(wire)).await;
         let client = client(&server);
-        let mut stream = ThreadStream::open(
-            client.api().threads().at("t"),
+        let mut stream = a13n::raw::thread_stream(
+            &client,
+            "t",
             StreamOptions {
                 max_reconnects: 2,
                 ..options()
@@ -230,15 +235,16 @@ async fn malformed_frames_utf8_limits_and_auth_are_terminal() {
         .await
         .unwrap();
         assert!(
-            matches!(stream.next().await, Err(Error::Protocol(_))),
+            matches!(stream.next().await, Err(Error::UnexpectedResponse(_))),
             "{wire}"
         );
     }
     for body in [vec![0xff, b'\n'], vec![b'x'; 100]] {
         let server = server(move |_| Reply::bytes(200, "text/event-stream", body.clone())).await;
         let client = client(&server);
-        let mut stream = ThreadStream::open(
-            client.api().threads().at("t"),
+        let mut stream = a13n::raw::thread_stream(
+            &client,
+            "t",
             StreamOptions {
                 max_frame_bytes: 50,
                 ..options()
@@ -246,14 +252,18 @@ async fn malformed_frames_utf8_limits_and_auth_are_terminal() {
         )
         .await
         .unwrap();
-        assert!(matches!(stream.next().await, Err(Error::Protocol(_))));
+        assert!(matches!(
+            stream.next().await,
+            Err(Error::UnexpectedResponse(_))
+        ));
     }
     for status in [401, 403, 404, 409, 500] {
         let mut server = server(move |_| Reply::json(status, serde_json::json!({}))).await;
         let client = client(&server);
         assert!(matches!(
-            ThreadStream::open(
-                client.api().threads().at("t"),
+            a13n::raw::thread_stream(
+                &client,
+                "t",
                 StreamOptions {
                     max_reconnects: 3,
                     ..options()
@@ -286,8 +296,9 @@ async fn snapshot_coverage_advances_only_after_apply_and_reconnect_sends_both_po
     })
     .await;
     let client = common::client(&fixture);
-    let mut reader = ThreadStream::open(
-        client.api().threads().at("t"),
+    let mut reader = a13n::raw::thread_stream(
+        &client,
+        "t",
         StreamOptions {
             run: Some("r".into()),
             position: Some("1-2".into()),
@@ -331,8 +342,9 @@ async fn gaps_resets_and_foreign_runs_never_advance_claimed_coverage() {
         );
         let fixture = server(move |_| Reply::sse(&wire)).await;
         let client = common::client(&fixture);
-        let mut reader = ThreadStream::open(
-            client.api().threads().at("t"),
+        let mut reader = a13n::raw::thread_stream(
+            &client,
+            "t",
             StreamOptions {
                 run: Some("r".into()),
                 position: Some("1-2".into()),
@@ -350,7 +362,7 @@ async fn gaps_resets_and_foreign_runs_never_advance_claimed_coverage() {
     }
     let fixture = server(move |_| Reply::sse(&delta("r", 1, 3, "100-3"))).await;
     let client = common::client(&fixture);
-    let mut unclaimed = ThreadStream::open(client.api().threads().at("t"), options())
+    let mut unclaimed = a13n::raw::thread_stream(&client, "t", options())
         .await
         .unwrap();
     unclaimed.next().await.unwrap();
@@ -366,8 +378,9 @@ async fn covered_boundary_and_drop_do_not_ack_new_position() {
     );
     let fixture = server(move |_| Reply::sse(&wire)).await;
     let client = common::client(&fixture);
-    let mut reader = ThreadStream::open(
-        client.api().threads().at("t"),
+    let mut reader = a13n::raw::thread_stream(
+        &client,
+        "t",
         StreamOptions {
             run: Some("r".into()),
             position: Some("1-2".into()),
@@ -400,8 +413,9 @@ async fn coverage_options_and_gap_position_validate_only_wire_shape() {
         (Some("r"), Some("1-x")),
         (Some("r"), Some("1-000")),
     ] {
-        let result = ThreadStream::open(
-            client.api().threads().at("t"),
+        let result = a13n::raw::thread_stream(
+            &client,
+            "t",
             StreamOptions {
                 run: run.map(str::to_owned),
                 position: position.map(str::to_owned),
@@ -420,7 +434,7 @@ async fn coverage_options_and_gap_position_validate_only_wire_shape() {
         let wire = format!("event: gap\ndata: {payload}\n\n");
         let fixture = server(move |_| Reply::sse(&wire)).await;
         let client = common::client(&fixture);
-        let mut reader = ThreadStream::open(client.api().threads().at("t"), options())
+        let mut reader = a13n::raw::thread_stream(&client, "t", options())
             .await
             .unwrap();
         assert!(matches!(
@@ -441,8 +455,9 @@ async fn sequence_holes_boundaries_and_attempt_changes_freeze_coverage_until_reo
         let wire = format!("{first}{}", delta("r", 1, 3, "100-5"));
         let fixture = server(move |_| Reply::sse(&wire)).await;
         let client = client(&fixture);
-        let mut reader = ThreadStream::open(
-            client.api().threads().at("t"),
+        let mut reader = a13n::raw::thread_stream(
+            &client,
+            "t",
             StreamOptions {
                 run: Some("r".into()),
                 position: Some("1-2".into()),
@@ -464,8 +479,9 @@ async fn coverage_with_missing_or_stale_hint_accepts_filtered_replay_without_loc
     for hint in [None, Some("1-0")] {
         let mut fixture = server(|_| Reply::sse(&format!("{}event: boundary\nid: 100-3\ndata: {{\"run_id\":\"r\",\"attempt\":1,\"sequence\":3}}\n\n", delta("r", 1, 3, "100-3")))).await;
         let client = client(&fixture);
-        let mut reader = ThreadStream::open(
-            client.api().threads().at("t"),
+        let mut reader = a13n::raw::thread_stream(
+            &client,
+            "t",
             StreamOptions {
                 run: Some("r".into()),
                 position: Some("1-2".into()),
@@ -513,7 +529,7 @@ async fn delta_required_nullable_item_and_optional_metadata_preserve_exact_wire(
         let wire = format!("event: delta\nid: 100-1\ndata: {payload}\n\n");
         let fixture = server(move |_| Reply::sse(&wire)).await;
         let sdk = common::client(&fixture);
-        let mut reader = ThreadStream::open(sdk.api().threads().at("t"), options())
+        let mut reader = a13n::raw::thread_stream(&sdk, "t", options())
             .await
             .unwrap();
         let Some(ThreadFrame::Delta { data, .. }) = reader.next().await.unwrap() else {
@@ -525,10 +541,13 @@ async fn delta_required_nullable_item_and_optional_metadata_preserve_exact_wire(
     }
     let fixture = server(|_| Reply::sse("event: delta\nid: 100-1\ndata: {\"run_id\":\"r\",\"attempt\":1,\"sequence\":1,\"event\":{}}\n\n")).await;
     let sdk = common::client(&fixture);
-    let mut reader = ThreadStream::open(sdk.api().threads().at("t"), options())
+    let mut reader = a13n::raw::thread_stream(&sdk, "t", options())
         .await
         .unwrap();
-    assert!(matches!(reader.next().await, Err(Error::Protocol(_))));
+    assert!(matches!(
+        reader.next().await,
+        Err(Error::UnexpectedResponse(_))
+    ));
     assert_eq!(reader.applied_cursor(), None);
 }
 
@@ -555,8 +574,9 @@ async fn truncated_stream_recovers_only_from_applied_cursor() {
         })
         .await;
         let client = client(&server);
-        let mut stream = ThreadStream::open(
-            client.api().threads().at("t"),
+        let mut stream = a13n::raw::thread_stream(
+            &client,
+            "t",
             StreamOptions {
                 max_reconnects: 2,
                 ..options()
@@ -626,8 +646,9 @@ async fn truncation_budget_preserves_protocol_error_and_invalid_bytes_are_fatal(
         })
         .await;
         let client = client(&server);
-        let mut stream = ThreadStream::open(
-            client.api().threads().at("t"),
+        let mut stream = a13n::raw::thread_stream(
+            &client,
+            "t",
             StreamOptions {
                 max_reconnects: retries,
                 ..options()
@@ -635,7 +656,9 @@ async fn truncation_budget_preserves_protocol_error_and_invalid_bytes_are_fatal(
         )
         .await
         .unwrap();
-        assert!(matches!(stream.next().await, Err(Error::Protocol(error)) if error.kind == kind));
+        assert!(
+            matches!(stream.next().await, Err(Error::UnexpectedResponse(error)) if error.kind == kind)
+        );
         assert_eq!(calls.load(Ordering::SeqCst), expected_calls);
         assert!(stream.next().await.unwrap().is_none());
     }

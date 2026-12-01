@@ -1,3 +1,4 @@
+#![cfg(feature = "raw")]
 mod common;
 include!("../src/generated/resource_tests.rs");
 
@@ -13,9 +14,10 @@ fn inventory_covers_the_exact_pinned_operations() {
             if ["get", "post", "put", "patch", "delete"].contains(&method.as_str()) {
                 let id = operation["operationId"].as_str().unwrap();
                 if [
-                    "start_oidc_sign_in",
                     "finish_oidc_sign_in",
                     "oidc_backchannel_logout",
+                    "receive_connector_webhook",
+                    "start_oidc_sign_in",
                 ]
                 .contains(&id)
                 {
@@ -29,9 +31,10 @@ fn inventory_covers_the_exact_pinned_operations() {
     assert_eq!(
         excluded,
         BTreeSet::from([
-            "start_oidc_sign_in",
             "finish_oidc_sign_in",
-            "oidc_backchannel_logout"
+            "oidc_backchannel_logout",
+            "receive_connector_webhook",
+            "start_oidc_sign_in"
         ])
     );
     let actual: BTreeSet<_> = RESOURCE_OPERATIONS

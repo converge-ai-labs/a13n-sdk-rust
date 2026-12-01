@@ -16,14 +16,15 @@ pub struct WorkspaceUpdate {
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl WorkspaceUpdate {
     pub fn new() -> WorkspaceUpdate {
-        WorkspaceUpdate { name: None }
+        WorkspaceUpdate {
+            name: crate::Patch::Omit,
+        }
     }
 }

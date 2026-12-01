@@ -13,16 +13,18 @@ use serde::{Deserialize, Serialize};
 
 /// ModelCapability : Harness-owned capabilities of the active Agent model.
 /// Harness-owned capabilities of the active Agent model.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ModelCapability {
-    #[serde(rename = "image_understanding")]
     ImageUnderstanding,
-    #[serde(rename = "video_understanding")]
+
     VideoUnderstanding,
-    #[serde(rename = "audio_understanding")]
+
     AudioUnderstanding,
-    #[serde(rename = "document_understanding")]
+
     DocumentUnderstanding,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ModelCapability {
@@ -32,10 +34,29 @@ impl std::fmt::Display for ModelCapability {
             Self::VideoUnderstanding => write!(f, "video_understanding"),
             Self::AudioUnderstanding => write!(f, "audio_understanding"),
             Self::DocumentUnderstanding => write!(f, "document_understanding"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ModelCapability {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ModelCapability {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "image_understanding" => Self::ImageUnderstanding,
+            "video_understanding" => Self::VideoUnderstanding,
+            "audio_understanding" => Self::AudioUnderstanding,
+            "document_understanding" => Self::DocumentUnderstanding,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ModelCapability {
     fn default() -> ModelCapability {
         Self::ImageUnderstanding

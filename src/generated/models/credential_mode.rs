@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum CredentialMode {
-    #[serde(rename = "required")]
     Required,
-    #[serde(rename = "optional")]
+
     Optional,
-    #[serde(rename = "forbidden")]
+
     Forbidden,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for CredentialMode {
@@ -28,10 +30,28 @@ impl std::fmt::Display for CredentialMode {
             Self::Required => write!(f, "required"),
             Self::Optional => write!(f, "optional"),
             Self::Forbidden => write!(f, "forbidden"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for CredentialMode {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for CredentialMode {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "required" => Self::Required,
+            "optional" => Self::Optional,
+            "forbidden" => Self::Forbidden,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for CredentialMode {
     fn default() -> CredentialMode {
         Self::Required

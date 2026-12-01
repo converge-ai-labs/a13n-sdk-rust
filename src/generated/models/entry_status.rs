@@ -12,18 +12,20 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum EntryStatus {
-    #[serde(rename = "pending")]
     Pending,
-    #[serde(rename = "assigned")]
+
     Assigned,
-    #[serde(rename = "consumed")]
+
     Consumed,
-    #[serde(rename = "failed")]
+
     Failed,
-    #[serde(rename = "withdrawn")]
+
     Withdrawn,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for EntryStatus {
@@ -34,10 +36,30 @@ impl std::fmt::Display for EntryStatus {
             Self::Consumed => write!(f, "consumed"),
             Self::Failed => write!(f, "failed"),
             Self::Withdrawn => write!(f, "withdrawn"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for EntryStatus {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for EntryStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "pending" => Self::Pending,
+            "assigned" => Self::Assigned,
+            "consumed" => Self::Consumed,
+            "failed" => Self::Failed,
+            "withdrawn" => Self::Withdrawn,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for EntryStatus {
     fn default() -> EntryStatus {
         Self::Pending

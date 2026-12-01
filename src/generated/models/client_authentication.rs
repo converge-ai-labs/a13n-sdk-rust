@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ClientAuthentication {
-    #[serde(rename = "none")]
     None,
-    #[serde(rename = "client_secret_post")]
+
     ClientSecretPost,
-    #[serde(rename = "client_secret_basic")]
+
     ClientSecretBasic,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ClientAuthentication {
@@ -28,10 +30,28 @@ impl std::fmt::Display for ClientAuthentication {
             Self::None => write!(f, "none"),
             Self::ClientSecretPost => write!(f, "client_secret_post"),
             Self::ClientSecretBasic => write!(f, "client_secret_basic"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ClientAuthentication {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ClientAuthentication {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "none" => Self::None,
+            "client_secret_post" => Self::ClientSecretPost,
+            "client_secret_basic" => Self::ClientSecretBasic,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ClientAuthentication {
     fn default() -> ClientAuthentication {
         Self::None

@@ -36,14 +36,37 @@ impl DelegationContextPolicy {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum History {
-    #[serde(rename = "none")]
     None,
-    #[serde(rename = "summary")]
+
     Summary,
-    #[serde(rename = "selected")]
+
     Selected,
+
+    Unknown(String),
+}
+impl Serialize for History {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::None => "none",
+            Self::Summary => "summary",
+            Self::Selected => "selected",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for History {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "none" => Self::None,
+            "summary" => Self::Summary,
+            "selected" => Self::Selected,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for History {
@@ -52,12 +75,33 @@ impl Default for History {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum TaskState {
-    #[serde(rename = "shared")]
     Shared,
-    #[serde(rename = "isolated")]
+
     Isolated,
+
+    Unknown(String),
+}
+impl Serialize for TaskState {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Shared => "shared",
+            Self::Isolated => "isolated",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for TaskState {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "shared" => Self::Shared,
+            "isolated" => Self::Isolated,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for TaskState {

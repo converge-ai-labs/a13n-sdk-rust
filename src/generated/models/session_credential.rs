@@ -139,12 +139,33 @@ impl SessionCredential {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum CredentialState {
-    #[serde(rename = "active")]
     Active,
-    #[serde(rename = "revoked")]
+
     Revoked,
+
+    Unknown(String),
+}
+impl Serialize for CredentialState {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Active => "active",
+            Self::Revoked => "revoked",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for CredentialState {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "active" => Self::Active,
+            "revoked" => Self::Revoked,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for CredentialState {

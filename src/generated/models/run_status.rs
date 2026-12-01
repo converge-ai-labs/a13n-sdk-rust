@@ -12,22 +12,21 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum RunStatus {
-    #[serde(rename = "accepted")]
     Accepted,
-    #[serde(rename = "running")]
+
     Running,
-    #[serde(rename = "waiting")]
+
     Waiting,
-    #[serde(rename = "completed")]
+
     Completed,
-    #[serde(rename = "failed")]
+
     Failed,
-    #[serde(rename = "cancelled")]
+
     Cancelled,
 
-    #[serde(untagged)]
     Unknown(String),
 }
 
@@ -45,6 +44,26 @@ impl std::fmt::Display for RunStatus {
     }
 }
 
+impl Serialize for RunStatus {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for RunStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "accepted" => Self::Accepted,
+            "running" => Self::Running,
+            "waiting" => Self::Waiting,
+            "completed" => Self::Completed,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for RunStatus {
     fn default() -> RunStatus {
         Self::Accepted

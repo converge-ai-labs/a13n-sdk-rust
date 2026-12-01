@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Severity {
-    #[serde(rename = "critical")]
     Critical,
-    #[serde(rename = "warning")]
+
     Warning,
-    #[serde(rename = "suggestion")]
+
     Suggestion,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Severity {
@@ -28,10 +30,28 @@ impl std::fmt::Display for Severity {
             Self::Critical => write!(f, "critical"),
             Self::Warning => write!(f, "warning"),
             Self::Suggestion => write!(f, "suggestion"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Severity {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Severity {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "critical" => Self::Critical,
+            "warning" => Self::Warning,
+            "suggestion" => Self::Suggestion,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Severity {
     fn default() -> Severity {
         Self::Critical

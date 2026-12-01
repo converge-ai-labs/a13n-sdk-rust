@@ -22,7 +22,7 @@ pub struct ModelCreate {
     pub catalog_ref: Option<Option<Box<models::CatalogRef>>>,
 
     #[serde(rename = "config")]
-    pub config: Box<models::ModelConfigInput>,
+    pub config: Box<models::ModelConfig>,
 
     #[serde(rename = "description", skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -47,14 +47,14 @@ pub struct ModelCreate {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub pricing: Option<Option<Box<models::ModelPricingEntryInput>>>,
+    pub pricing: Option<Option<Box<models::ModelPricingEntry>>>,
 
     #[serde(rename = "provider_id")]
     pub provider_id: String,
 }
 
 impl ModelCreate {
-    pub fn new(config: models::ModelConfigInput, name: String, provider_id: String) -> ModelCreate {
+    pub fn new(config: models::ModelConfig, name: String, provider_id: String) -> ModelCreate {
         ModelCreate {
             catalog_ref: None,
             config: Box::new(config),

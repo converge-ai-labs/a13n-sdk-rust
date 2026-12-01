@@ -1,5 +1,6 @@
+#![cfg(feature = "raw")]
 mod common;
-use a13n::{generated::models, resources::*, *};
+use a13n::{raw::models, raw::resources::*, *};
 use common::*;
 use serde_json::json;
 use std::{
@@ -13,11 +14,11 @@ use std::{
 async fn explicit_bindings_cas_headers_and_nullable_bodies() {
     let mut server = server(|_| Reply::json(200, sample("Agent"))).await;
     let client = client(&server);
-    let resource = client.api().agents().at("agent /+中");
+    let resource = a13n::raw::resources(&client).agents().at("agent /+中");
     assert!(server.requests.try_recv().is_err());
     let body = models::AgentUpdate {
-        name: Some(None),
-        labels: Some(Some([("team".into(), "dev".into())].into())),
+        name: a13n::Patch::Null,
+        labels: a13n::Patch::Value([("team".into(), "dev".into())].into()),
         ..Default::default()
     };
     assert!(matches!(
@@ -47,7 +48,11 @@ async fn explicit_bindings_cas_headers_and_nullable_bodies() {
     assert_eq!(request.json(), json!({"name":null,"labels":{"team":"dev"}}));
     for bad in ["", ".", ".."] {
         assert!(matches!(
-            client.api().workspaces().at(bad).get().await,
+            a13n::raw::resources(&client)
+                .workspaces()
+                .at(bad)
+                .get()
+                .await,
             Err(Error::InvalidInput)
         ));
     }
@@ -67,7 +72,9 @@ async fn paging_is_lazy_owned_repeated_query_and_loop_checked() {
         limit: Some(2),
         ..Default::default()
     };
-    let mut pages = client.api().agents().pages(original.clone());
+    let mut pages = a13n::raw::resources(&client)
+        .agents()
+        .pages(original.clone());
     original.q = Some("changed".into());
     assert!(server.requests.try_recv().is_err());
     assert_eq!(pages.next().await.unwrap().unwrap().etag(), Some("\"v1\""));
@@ -89,9 +96,14 @@ async fn paging_is_lazy_owned_repeated_query_and_loop_checked() {
     }
     let looping = server_loop().await;
     let client = common::client(&looping);
-    let mut pages = client.api().workspaces().pages(Default::default());
+    let mut pages = a13n::raw::resources(&client)
+        .workspaces()
+        .pages(Default::default());
     pages.next().await.unwrap();
-    assert!(matches!(pages.next().await, Err(Error::Protocol(_))));
+    assert!(matches!(
+        pages.next().await,
+        Err(Error::UnexpectedResponse(_))
+    ));
     assert!(pages.next().await.unwrap().is_none());
 }
 async fn server_loop() -> Server {
@@ -102,7 +114,13 @@ async fn structured_failures_bounds_no_retry_and_redirect_policy() {
     for status in [403, 409, 412, 429, 503] {
         let mut server=server(move |_|{let mut reply=Reply::json(status,json!({"error":{"code":"precondition_failed","message":"Changed","details":{"version":2},"request_id":"req_body"}}));reply.headers.push_str("Retry-After: 5\r\n");reply}).await;
         let client = client(&server);
-        let Error::Api(error) = client.api().workspaces().at("w").get().await.unwrap_err() else {
+        let Error::Api(error) = a13n::raw::resources(&client)
+            .workspaces()
+            .at("w")
+            .get()
+            .await
+            .unwrap_err()
+        else {
             panic!("api error")
         };
         assert_eq!(error.status, status);
@@ -120,8 +138,12 @@ async fn structured_failures_bounds_no_retry_and_redirect_policy() {
             .build()
             .unwrap();
         assert!(matches!(
-            client.api().workspaces().at("w").get().await,
-            Err(Error::Protocol(_))
+            a13n::raw::resources(&client)
+                .workspaces()
+                .at("w")
+                .get()
+                .await,
+            Err(Error::UnexpectedResponse(_))
         ));
     }
     let mut server = server(|_| {
@@ -132,18 +154,17 @@ async fn structured_failures_bounds_no_retry_and_redirect_policy() {
     .await;
     let client = client(&server);
     assert!(matches!(
-        client
-            .api()
+        a13n::raw::resources(&client)
             .threads()
             .create(
-                &models::NewThread::new("a".into(), text_payload("hi")),
+                &models::NewThread::new("a".into(), a13n::raw::text_payload("hi")),
                 ThreadsCreateOptions {
                     idempotency_key: "same".into(),
                     ..Default::default()
                 }
             )
             .await,
-        Err(Error::Transport(_))
+        Err(Error::Connection(_))
     ));
     server.requests.recv().await.unwrap();
     assert!(server.requests.try_recv().is_err());
@@ -156,8 +177,7 @@ async fn structured_failures_bounds_no_retry_and_redirect_policy() {
     })
     .await;
     let client = common::client(&callback);
-    let response = client
-        .api()
+    let response = a13n::raw::resources(&client)
         .connections()
         .callback()
         .get(ConnectionsCallbackGetOptions {
@@ -188,8 +208,7 @@ async fn explicit_workspace_header_replaces_session_default_once_and_unscoped_st
         .workspace("workspace_A")
         .build()
         .unwrap();
-    client
-        .api()
+    a13n::raw::resources(&client)
         .agents()
         .at("a")
         .get(AgentGetOptions {
@@ -197,14 +216,18 @@ async fn explicit_workspace_header_replaces_session_default_once_and_unscoped_st
         })
         .await
         .unwrap();
-    client
-        .api()
+    a13n::raw::resources(&client)
         .agents()
         .at("a")
         .get(Default::default())
         .await
         .unwrap();
-    client.api().workspaces().at("w").get().await.unwrap();
+    a13n::raw::resources(&client)
+        .workspaces()
+        .at("w")
+        .get()
+        .await
+        .unwrap();
     let scope = |headers: &str| -> Vec<String> {
         headers
             .lines()
@@ -235,7 +258,7 @@ async fn session_uses_current_csrf_and_shared_cookie_jar() {
         .http_builder(reqwest::Client::builder().no_proxy())
         .build()
         .unwrap();
-    let workspace = client.api().workspaces().at("w");
+    let workspace = a13n::raw::resources(&client).workspaces().at("w");
     workspace.get().await.unwrap();
     let request = server.requests.recv().await.unwrap();
     assert!(request.headers.contains("cookie: session=valid"));
@@ -265,7 +288,7 @@ async fn session_uses_current_csrf_and_shared_cookie_jar() {
     *csrf.lock().unwrap() = "advanced".into();
     client
         .execute(async |api| {
-            a13n::generated::apis::tenancy_api::update_workspace(
+            a13n::raw::apis::tenancy_api::update_workspace(
                 api,
                 "w",
                 models::WorkspaceUpdate::default(),
@@ -307,14 +330,13 @@ async fn streaming_download_and_owned_uploads_preserve_mime_and_shutdown() {
     })
     .await;
     let client = client(&server);
-    let workspace = client.api().workspaces().at("w");
+    let workspace = a13n::raw::resources(&client).workspaces().at("w");
     let file = UploadFile {
         name: "upload.bin".into(),
         content_type: "application/octet-stream".into(),
         body: vec![7; 300000].into(),
     };
-    client
-        .api()
+    a13n::raw::resources(&client)
         .uploads()
         .create(
             file,
@@ -368,8 +390,7 @@ async fn streaming_download_and_owned_uploads_preserve_mime_and_shutdown() {
     ));
     let mut response = tokio::time::timeout(
         Duration::from_secs(1),
-        client
-            .api()
+        a13n::raw::resources(&client)
             .assets()
             .at("a")
             .content()
@@ -397,10 +418,9 @@ async fn low_level_thread_create_preserves_imported_native_message_order_without
     let receipt = sample("Submitted");
     let mut server = server(move |_| Reply::json(201, receipt.clone())).await;
     let client = client(&server);
-    let mut body = models::NewThread::new("agent".into(), text_payload("Continue"));
+    let mut body = models::NewThread::new("agent".into(), a13n::raw::text_payload("Continue"));
     body.message_history = Some(serde_json::from_value(history.clone()).unwrap());
-    let response = client
-        .api()
+    let response = a13n::raw::resources(&client)
         .threads()
         .create(
             &body,
@@ -438,14 +458,13 @@ async fn submitted_uses_canonical_scope_and_queued_entry_has_no_run() {
         if request.method == "POST" {
             Reply::json(200, receipt.clone())
         } else {
-            Reply::json(200, sample("ThreadView"))
+            Reply::json(200, sample("ThreadDetail"))
         }
     })
     .await;
     let client = client(&server);
-    let body = models::NewThread::new("agent".into(), text_payload("hi"));
-    let raw = client
-        .api()
+    let body = models::NewThread::new("agent".into(), a13n::raw::text_payload("hi"));
+    let raw = a13n::raw::resources(&client)
         .threads()
         .create(
             &body,
@@ -456,13 +475,12 @@ async fn submitted_uses_canonical_scope_and_queued_entry_has_no_run() {
         )
         .await
         .unwrap();
-    let submitted = Submitted::bind(&client, raw).unwrap();
-    assert!(submitted.run.is_none());
-    assert_eq!(submitted.receipt.status, 200);
-    submitted
-        .thread
-        .resource()
-        .get(Default::default())
+    assert!(raw.data.run.is_none());
+    assert_eq!(raw.status, 200);
+    client
+        .threads()
+        .handle(&raw.data.thread.id)
+        .get()
         .await
         .unwrap();
     server.requests.recv().await.unwrap();
@@ -492,22 +510,17 @@ async fn waits_use_exact_identity_and_cancel_requests_and_sleeps() {
     })
     .await;
     let client = client(&server);
+    let result = client.runs().handle("exact").result().await.unwrap();
+    assert_eq!(result.status, models::RunStatus::Waiting);
     let result = client
-        .run("exact")
-        .result(a13n::ObservationOptions {
-            timeout: Duration::from_secs(1),
-            poll_interval: Duration::from_millis(1),
-            ..Default::default()
-        })
+        .threads()
+        .handle("t")
+        .inbox()
+        .handle("e")
+        .get()
         .await
         .unwrap();
-    assert_eq!(result.http_response.data.status, models::RunStatus::Waiting);
-    let result = client
-        .entry("t", "e")
-        .wait(Duration::from_millis(1))
-        .await
-        .unwrap();
-    assert_eq!(result.data.status, models::EntryStatus::Consumed);
+    assert_eq!(result.status, models::EntryStatus::Assigned);
     for _ in 0..2 {
         assert!(
             server
@@ -519,17 +532,15 @@ async fn waits_use_exact_identity_and_cancel_requests_and_sleeps() {
                 .ends_with("/runs/exact?view=detailed")
         );
     }
-    for _ in 0..2 {
-        assert!(
-            server
-                .requests
-                .recv()
-                .await
-                .unwrap()
-                .target
-                .ends_with("/inbox/e?view=detailed")
-        );
-    }
+    assert!(
+        server
+            .requests
+            .recv()
+            .await
+            .unwrap()
+            .target
+            .ends_with("/inbox/e?view=detailed")
+    );
     let mut hung = common::server(|_| {
         let mut reply = Reply::json(200, sample("RunView"));
         reply.delay = Duration::from_secs(30);
@@ -538,8 +549,7 @@ async fn waits_use_exact_identity_and_cancel_requests_and_sleeps() {
     .await;
     let client = Arc::new(common::client(&hung));
     let caller = client.clone();
-    let pending =
-        tokio::spawn(async move { caller.run("r").result(Default::default()).await.map(|_| ()) });
+    let pending = tokio::spawn(async move { caller.runs().handle("r").result().await.map(|_| ()) });
     hung.requests.recv().await.unwrap();
     client.close();
     assert!(matches!(pending.await.unwrap(), Err(Error::Closed)));
@@ -551,9 +561,9 @@ async fn waits_use_exact_identity_and_cancel_requests_and_sleeps() {
     })
     .await;
     let client = common::client(&sleeping);
-    let run = client.run("r");
+    let run = client.runs().handle("r");
     assert!(
-        tokio::time::timeout(Duration::from_millis(30), run.result(Default::default()))
+        tokio::time::timeout(Duration::from_millis(30), run.result())
             .await
             .is_err()
     );
@@ -586,7 +596,7 @@ async fn model_provider_oauth_and_discovery_share_scoped_transport_and_faithful_
         .workspace("session-ws")
         .build()
         .unwrap();
-    let provider = sdk.api().model_providers().at("p /中");
+    let provider = a13n::raw::resources(&sdk).model_providers().at("p /中");
     let status = provider
         .authorization()
         .get(Default::default())
@@ -656,7 +666,7 @@ async fn model_provider_oauth_and_discovery_share_scoped_transport_and_faithful_
         }
     }
     let key = client(&fixture);
-    key.api()
+    a13n::raw::resources(&key)
         .model_providers()
         .at("p")
         .authorization()

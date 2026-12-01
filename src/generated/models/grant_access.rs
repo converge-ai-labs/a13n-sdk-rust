@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum GrantAccess {
-    #[serde(rename = "read_only")]
     ReadOnly,
-    #[serde(rename = "read_write")]
+
     ReadWrite,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for GrantAccess {
@@ -25,10 +27,27 @@ impl std::fmt::Display for GrantAccess {
         match self {
             Self::ReadOnly => write!(f, "read_only"),
             Self::ReadWrite => write!(f, "read_write"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for GrantAccess {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for GrantAccess {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "read_only" => Self::ReadOnly,
+            "read_write" => Self::ReadWrite,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for GrantAccess {
     fn default() -> GrantAccess {
         Self::ReadOnly

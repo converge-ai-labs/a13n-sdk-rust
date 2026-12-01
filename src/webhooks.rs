@@ -1,0 +1,193 @@
+//! Verify and decode a Standard Webhooks delivery from its original bytes.
+use crate::generated::models::{OccurrenceSummary, RunStatus};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use reqwest::header::HeaderMap;
+use ring::hmac;
+use serde::{Deserialize, Serialize};
+use std::{
+    fmt,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum WebhookError {
+    MissingHeader(&'static str),
+    InvalidTimestamp,
+    OutsideTolerance,
+    InvalidSecret,
+    InvalidSignature,
+    InvalidPayload,
+}
+impl fmt::Display for WebhookError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::MissingHeader(name) => write!(f, "Missing or invalid {name} header"),
+            Self::InvalidTimestamp => f.write_str("Invalid webhook timestamp"),
+            Self::OutsideTolerance => {
+                f.write_str("Webhook timestamp falls outside the replay tolerance")
+            }
+            Self::InvalidSecret => f.write_str("Expected a whsec_ signing key"),
+            Self::InvalidSignature => f.write_str("Webhook signature verification failed"),
+            Self::InvalidPayload => {
+                f.write_str("Signed webhook payload does not match its envelope")
+            }
+        }
+    }
+}
+impl std::error::Error for WebhookError {}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RunSummary {
+    pub id: String,
+    pub session_id: Option<String>,
+    pub thread_id: String,
+    pub agent_id: String,
+    pub agent_revision_id: String,
+    pub status: RunStatus,
+    pub trigger: serde_json::Value,
+    pub wait_reason: Option<String>,
+    pub failure: Option<serde_json::Value>,
+    pub schedule_origin: Option<serde_json::Value>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AttemptSummary {
+    pub id: String,
+    pub number: u64,
+    pub status: String,
+    pub start_reason: Option<String>,
+    pub yield_reason: Option<String>,
+    pub failure: Option<serde_json::Value>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ScheduleSummary {
+    pub id: String,
+    pub session_id: Option<String>,
+    pub agent_id: String,
+    pub name: String,
+    pub state: String,
+    pub pause_reason: Option<String>,
+    pub version: u64,
+}
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum Event {
+    Run {
+        run: RunSummary,
+        attempt: Option<AttemptSummary>,
+    },
+    RunAttempt {
+        run: RunSummary,
+        attempt: AttemptSummary,
+    },
+    Schedule(ScheduleSummary),
+    Occurrence(Box<OccurrenceSummary>),
+    Unknown(serde_json::Value),
+}
+#[derive(Clone, Debug)]
+pub struct WebhookEvent {
+    pub delivery_id: String,
+    pub kind: String,
+    pub occurred_at: chrono::DateTime<chrono::FixedOffset>,
+    pub workspace_id: String,
+    pub event: Event,
+}
+
+/// Authenticate a delivery. Keep `delivery_id` as the deduplication key for side effects.
+pub fn unwrap(
+    raw_body: &[u8],
+    headers: &HeaderMap,
+    secret: &str,
+    tolerance: Duration,
+) -> Result<WebhookEvent, WebhookError> {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| WebhookError::InvalidTimestamp)?
+        .as_secs();
+    verify(raw_body, headers, secret, tolerance, now)
+}
+fn verify(
+    raw_body: &[u8],
+    headers: &HeaderMap,
+    secret: &str,
+    tolerance: Duration,
+    now: u64,
+) -> Result<WebhookEvent, WebhookError> {
+    let header = |name| {
+        headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .filter(|value| !value.is_empty())
+            .ok_or(WebhookError::MissingHeader(name))
+    };
+    let delivery_id = header("webhook-id")?;
+    let timestamp = header("webhook-timestamp")?;
+    let signatures = header("webhook-signature")?;
+    let stamp: u64 = timestamp
+        .parse()
+        .map_err(|_| WebhookError::InvalidTimestamp)?;
+    if now.abs_diff(stamp) > tolerance.as_secs() {
+        return Err(WebhookError::OutsideTolerance);
+    }
+    let secret = STANDARD
+        .decode(
+            secret
+                .strip_prefix("whsec_")
+                .ok_or(WebhookError::InvalidSecret)?,
+        )
+        .ok()
+        .filter(|bytes| !bytes.is_empty())
+        .ok_or(WebhookError::InvalidSecret)?;
+    let mut signed = format!("{delivery_id}.{timestamp}.").into_bytes();
+    signed.extend_from_slice(raw_body);
+    let key = hmac::Key::new(hmac::HMAC_SHA256, &secret);
+    let mut matched = false;
+    for signature in signatures.split_ascii_whitespace() {
+        if let Some(value) = signature.strip_prefix("v1,")
+            && let Ok(mac) = STANDARD.decode(value)
+        {
+            matched |= hmac::verify(&key, &signed, &mac).is_ok();
+        }
+    }
+    if !matched {
+        return Err(WebhookError::InvalidSignature);
+    }
+    #[derive(Deserialize)]
+    struct Envelope {
+        id: String,
+        #[serde(rename = "type")]
+        kind: String,
+        occurred_at: chrono::DateTime<chrono::FixedOffset>,
+        workspace_id: String,
+        run: Option<RunSummary>,
+        attempt: Option<AttemptSummary>,
+        schedule: Option<ScheduleSummary>,
+        occurrence: Option<Box<OccurrenceSummary>>,
+    }
+    let parsed: Envelope =
+        serde_json::from_slice(raw_body).map_err(|_| WebhookError::InvalidPayload)?;
+    if parsed.id != delivery_id {
+        return Err(WebhookError::InvalidPayload);
+    }
+    let invalid = WebhookError::InvalidPayload;
+    let event = match parsed.kind.split_once('.').map(|(domain, _)| domain) {
+        Some("run") => Event::Run {
+            run: parsed.run.ok_or(invalid)?,
+            attempt: parsed.attempt,
+        },
+        Some("run_attempt") => Event::RunAttempt {
+            run: parsed.run.ok_or(invalid)?,
+            attempt: parsed.attempt.ok_or(invalid)?,
+        },
+        Some("schedule") => Event::Schedule(parsed.schedule.ok_or(invalid)?),
+        Some("occurrence") => Event::Occurrence(parsed.occurrence.ok_or(invalid)?),
+        _ => Event::Unknown(serde_json::from_slice(raw_body).map_err(|_| invalid)?),
+    };
+    Ok(WebhookEvent {
+        delivery_id: delivery_id.into(),
+        kind: parsed.kind,
+        occurred_at: parsed.occurred_at,
+        workspace_id: parsed.workspace_id,
+        event,
+    })
+}

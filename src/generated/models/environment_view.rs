@@ -216,14 +216,37 @@ impl EnvironmentView {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum DesktopPreview {
-    #[serde(rename = "supported")]
     Supported,
-    #[serde(rename = "connection_unsupported")]
+
     ConnectionUnsupported,
-    #[serde(rename = "not_configured")]
+
     NotConfigured,
+
+    Unknown(String),
+}
+impl Serialize for DesktopPreview {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Supported => "supported",
+            Self::ConnectionUnsupported => "connection_unsupported",
+            Self::NotConfigured => "not_configured",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for DesktopPreview {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "supported" => Self::Supported,
+            "connection_unsupported" => Self::ConnectionUnsupported,
+            "not_configured" => Self::NotConfigured,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for DesktopPreview {
@@ -232,14 +255,37 @@ impl Default for DesktopPreview {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Kind {
-    #[serde(rename = "managed")]
     Managed,
-    #[serde(rename = "external_http")]
+
     ExternalHttp,
-    #[serde(rename = "external")]
+
     External,
+
+    Unknown(String),
+}
+impl Serialize for Kind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Managed => "managed",
+            Self::ExternalHttp => "external_http",
+            Self::External => "external",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Kind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "managed" => Self::Managed,
+            "external_http" => Self::ExternalHttp,
+            "external" => Self::External,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Kind {

@@ -1,9 +1,10 @@
+#![cfg(feature = "raw")]
 mod common;
 use a13n::{
     Error,
-    generated::models,
-    resources::RunItemsGetOptions,
-    streaming::{StreamOptions, ThreadFrame, ThreadStream},
+    raw::models,
+    raw::resources::RunItemsGetOptions,
+    streaming::{StreamOptions, ThreadFrame},
 };
 use common::*;
 use serde_json::{Value, json};
@@ -83,7 +84,7 @@ async fn ordinal_windows_preserve_whole_tail_and_do_not_autoload_history_or_clai
     })
     .await;
     let sdk = client(&fixture);
-    let run = sdk.run("r");
+    let run = a13n::raw::resources(&sdk).runs().at("r");
     let tail = run
         .items()
         .get(RunItemsGetOptions {
@@ -117,7 +118,7 @@ async fn ordinal_windows_preserve_whole_tail_and_do_not_autoload_history_or_clai
         assert!(page.complete); // Sealed is not all-history loaded.
         assert!(page.items[0].ordinal > 1);
     }
-    let mut reader = ThreadStream::open(sdk.api().threads().at("t"), StreamOptions::default())
+    let mut reader = a13n::raw::thread_stream(&sdk, "t", StreamOptions::default())
         .await
         .unwrap();
     assert!(matches!(
@@ -176,7 +177,7 @@ async fn ordinal_query_bounds_and_exclusion_are_service_errors_not_sdk_paging_po
         ),
     ] {
         assert!(
-            matches!(sdk.run("r /+").items().get(options).await,Err(Error::Api(ref error)) if error.status == 400 && error.details["reason"] == "invalid_window")
+            matches!(a13n::raw::resources(&sdk).runs().at("r /+").items().get(options).await,Err(Error::Api(ref error)) if error.status == 400 && error.details["reason"] == "invalid_window")
         );
         let request = fixture.requests.recv().await.unwrap();
         assert_eq!(
@@ -202,8 +203,9 @@ async fn sealed_historical_readback_cannot_heal_or_seal_an_existing_gapped_reade
         }
     }).await;
     let sdk = client(&fixture);
-    let mut reader = ThreadStream::open(
-        sdk.api().threads().at("t"),
+    let mut reader = a13n::raw::thread_stream(
+        &sdk,
+        "t",
         StreamOptions {
             run: Some("r".into()),
             position: Some("1-9".into()),
@@ -216,8 +218,9 @@ async fn sealed_historical_readback_cannot_heal_or_seal_an_existing_gapped_reade
         reader.next().await.unwrap(),
         Some(ThreadFrame::Gap(_))
     ));
-    let history = sdk
-        .run("r")
+    let history = a13n::raw::resources(&sdk)
+        .runs()
+        .at("r")
         .items()
         .get(RunItemsGetOptions {
             after: Some(0),

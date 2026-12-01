@@ -113,10 +113,11 @@ fn every_label_resource_uses_the_sdk_http_contract() {
                     );
                     assert!(request.contains("\"labels\":{\"project\":\"support\"}"));
                 }
-                use a13n::generated::models;
+                use a13n::raw::models;
                 let mut body = match kind {
                     "agent" => serde_json::to_value(models::Agent::default()),
                     "session" => serde_json::to_value(models::SessionView::default()),
+                    "thread" if !replace => serde_json::to_value(models::ThreadDetail::default()),
                     "thread" => serde_json::to_value(models::ThreadView::default()),
                     "run" => serde_json::to_value(models::RunView::default()),
                     "skill" => serde_json::to_value(models::Skill::default()),
@@ -133,7 +134,7 @@ fn every_label_resource_uses_the_sdk_http_contract() {
                 write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nETag: \"result\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body).unwrap();
             });
             let mut command = Command::new(env!("CARGO_BIN_EXE_a13n-service-cli"));
-            command.env("A13N_TOKEN", "test-token").args([
+            command.env("A13N_API_KEY", "test-token").args([
                 "--base-url",
                 &base,
                 "labels",
@@ -151,7 +152,7 @@ fn every_label_resource_uses_the_sdk_http_contract() {
             let output = command.output().unwrap();
             assert!(
                 output.status.success(),
-                "{}",
+                "{kind} (replace={replace}): {}",
                 String::from_utf8_lossy(&output.stderr)
             );
             assert!(normalized_stdout(&output).contains("support"));
@@ -205,7 +206,7 @@ fn replacement_rejects_non_string_values_before_network() {
             "--if-match",
             "\"v1\"",
         ])
-        .env_remove("A13N_TOKEN")
+        .env_remove("A13N_API_KEY")
         .output()
         .unwrap();
     assert!(!output.status.success());
@@ -252,7 +253,7 @@ fn failed_download_preserves_existing_destination_and_removes_temporary_file() {
         socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 100\r\nConnection: close\r\n\r\npartial").unwrap();
     });
     let output = Command::new(env!("CARGO_BIN_EXE_a13n-service-cli"))
-        .env("A13N_TOKEN", "test-token")
+        .env("A13N_API_KEY", "test-token")
         .args([
             "--base-url",
             &base,

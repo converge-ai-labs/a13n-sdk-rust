@@ -71,14 +71,37 @@ impl McpConfig {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Authority {
-    #[serde(rename = "operator")]
     Operator,
-    #[serde(rename = "user")]
+
     User,
-    #[serde(rename = "none")]
+
     None,
+
+    Unknown(String),
+}
+impl Serialize for Authority {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Operator => "operator",
+            Self::User => "user",
+            Self::None => "none",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Authority {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "operator" => Self::Operator,
+            "user" => Self::User,
+            "none" => Self::None,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Authority {

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RunAgent {
     #[serde(rename = "config")]
-    pub config: Box<models::AgentConfigOutput>,
+    pub config: Box<models::AgentConfig>,
 
     #[serde(rename = "definition_id")]
     pub definition_id: String,
@@ -30,7 +30,7 @@ pub struct RunAgent {
 impl RunAgent {
     /// The agent a run executes: its frozen revision, and that revision's configuration with the run's override applied. Models, connections and templates the configuration names stay live.
     pub fn new(
-        config: models::AgentConfigOutput,
+        config: models::AgentConfig,
         definition_id: String,
         revision: Option<models::AgentRevision>,
         source: Source,
@@ -48,12 +48,33 @@ impl RunAgent {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Source {
-    #[serde(rename = "revision")]
     Revision,
-    #[serde(rename = "thread_snapshot")]
+
     ThreadSnapshot,
+
+    Unknown(String),
+}
+impl Serialize for Source {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Revision => "revision",
+            Self::ThreadSnapshot => "thread_snapshot",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Source {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "revision" => Self::Revision,
+            "thread_snapshot" => Self::ThreadSnapshot,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Source {

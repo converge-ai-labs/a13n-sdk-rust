@@ -15,6 +15,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ItemRef {
     #[serde(
+        rename = "citations",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub citations: Option<Option<Vec<models::Citation>>>,
+
+    #[serde(
         rename = "failure",
         default,
         with = "::serde_with::rust::double_option",
@@ -60,6 +68,7 @@ impl ItemRef {
     /// The item a live event changed, and its state after the event.
     pub fn new(id: String, kind: models::ItemKind, state: models::ItemState) -> ItemRef {
         ItemRef {
+            citations: None,
             failure: None,
             id,
             kind,

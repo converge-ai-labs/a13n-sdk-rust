@@ -12,20 +12,22 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum State {
-    #[serde(rename = "reload_requested")]
     ReloadRequested,
-    #[serde(rename = "not_ready")]
+
     NotReady,
-    #[serde(rename = "unsupported")]
+
     Unsupported,
-    #[serde(rename = "disabled")]
+
     Disabled,
-    #[serde(rename = "discovery_failed")]
+
     DiscoveryFailed,
-    #[serde(rename = "changed")]
+
     Changed,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for State {
@@ -37,10 +39,31 @@ impl std::fmt::Display for State {
             Self::Disabled => write!(f, "disabled"),
             Self::DiscoveryFailed => write!(f, "discovery_failed"),
             Self::Changed => write!(f, "changed"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for State {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for State {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "reload_requested" => Self::ReloadRequested,
+            "not_ready" => Self::NotReady,
+            "unsupported" => Self::Unsupported,
+            "disabled" => Self::Disabled,
+            "discovery_failed" => Self::DiscoveryFailed,
+            "changed" => Self::Changed,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for State {
     fn default() -> State {
         Self::ReloadRequested

@@ -21,7 +21,7 @@ pub struct EnvironmentMount {
 
     #[serde(default, deserialize_with = "deserialize_non_null_permission_ceiling")]
     #[serde(rename = "permission_ceiling", skip_serializing_if = "Option::is_none")]
-    pub permission_ceiling: Option<Box<models::EnvironmentPermissionSetOutput>>,
+    pub permission_ceiling: Option<Box<models::EnvironmentPermissionSet>>,
 
     #[serde(default, deserialize_with = "deserialize_non_null_session_binding")]
     #[serde(rename = "session_binding", skip_serializing_if = "Option::is_none")]

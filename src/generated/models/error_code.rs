@@ -12,38 +12,40 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ErrorCode {
-    #[serde(rename = "invalid_argument")]
     InvalidArgument,
-    #[serde(rename = "invalid_cursor")]
+
     InvalidCursor,
-    #[serde(rename = "unauthenticated")]
+
     Unauthenticated,
-    #[serde(rename = "forbidden")]
+
     Forbidden,
-    #[serde(rename = "not_found")]
+
     NotFound,
-    #[serde(rename = "already_exists")]
+
     AlreadyExists,
-    #[serde(rename = "conflict")]
+
     Conflict,
-    #[serde(rename = "precondition_failed")]
+
     PreconditionFailed,
-    #[serde(rename = "precondition_required")]
+
     PreconditionRequired,
-    #[serde(rename = "payload_too_large")]
+
     PayloadTooLarge,
-    #[serde(rename = "request_timeout")]
+
     RequestTimeout,
-    #[serde(rename = "disabled")]
+
     Disabled,
-    #[serde(rename = "unavailable")]
+
     Unavailable,
-    #[serde(rename = "rate_limited")]
+
     RateLimited,
-    #[serde(rename = "internal")]
+
     Internal,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ErrorCode {
@@ -64,10 +66,40 @@ impl std::fmt::Display for ErrorCode {
             Self::Unavailable => write!(f, "unavailable"),
             Self::RateLimited => write!(f, "rate_limited"),
             Self::Internal => write!(f, "internal"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ErrorCode {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ErrorCode {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "invalid_argument" => Self::InvalidArgument,
+            "invalid_cursor" => Self::InvalidCursor,
+            "unauthenticated" => Self::Unauthenticated,
+            "forbidden" => Self::Forbidden,
+            "not_found" => Self::NotFound,
+            "already_exists" => Self::AlreadyExists,
+            "conflict" => Self::Conflict,
+            "precondition_failed" => Self::PreconditionFailed,
+            "precondition_required" => Self::PreconditionRequired,
+            "payload_too_large" => Self::PayloadTooLarge,
+            "request_timeout" => Self::RequestTimeout,
+            "disabled" => Self::Disabled,
+            "unavailable" => Self::Unavailable,
+            "rate_limited" => Self::RateLimited,
+            "internal" => Self::Internal,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ErrorCode {
     fn default() -> ErrorCode {
         Self::InvalidArgument

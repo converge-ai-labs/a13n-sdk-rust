@@ -47,14 +47,37 @@ impl DiscoverySource {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Kind {
-    #[serde(rename = "capabilities")]
     Capabilities,
-    #[serde(rename = "platform")]
+
     Platform,
-    #[serde(rename = "connections")]
+
     Connections,
+
+    Unknown(String),
+}
+impl Serialize for Kind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Capabilities => "capabilities",
+            Self::Platform => "platform",
+            Self::Connections => "connections",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Kind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "capabilities" => Self::Capabilities,
+            "platform" => Self::Platform,
+            "connections" => Self::Connections,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Kind {

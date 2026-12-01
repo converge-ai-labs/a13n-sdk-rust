@@ -15,6 +15,12 @@ pub struct Request {
     pub body: Vec<u8>,
 }
 impl Request {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .lines()
+            .filter_map(|line| line.split_once(':'))
+            .find_map(|(key, value)| key.eq_ignore_ascii_case(name).then(|| value.trim()))
+    }
     pub fn json(&self) -> Value {
         serde_json::from_slice(&self.body).unwrap()
     }

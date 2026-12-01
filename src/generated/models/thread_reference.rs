@@ -47,14 +47,37 @@ impl ThreadReference {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Origin {
-    #[serde(rename = "new")]
     New,
-    #[serde(rename = "fork")]
+
     Fork,
-    #[serde(rename = "child")]
+
     Child,
+
+    Unknown(String),
+}
+impl Serialize for Origin {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::New => "new",
+            Self::Fork => "fork",
+            Self::Child => "child",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Origin {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "new" => Self::New,
+            "fork" => Self::Fork,
+            "child" => Self::Child,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Origin {

@@ -16,34 +16,31 @@ pub struct ProfileUpdate {
     #[serde(
         rename = "current_password",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub current_password: Option<Option<String>>,
+    pub current_password: crate::Patch<String>,
 
     #[serde(
         rename = "email",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub email: Option<Option<String>>,
+    pub email: crate::Patch<String>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl ProfileUpdate {
     pub fn new() -> ProfileUpdate {
         ProfileUpdate {
-            current_password: None,
-            email: None,
-            name: None,
+            current_password: crate::Patch::Omit,
+            email: crate::Patch::Omit,
+            name: crate::Patch::Omit,
         }
     }
 }

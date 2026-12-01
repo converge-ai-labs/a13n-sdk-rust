@@ -16,25 +16,23 @@ pub struct DashboardUpdate {
     #[serde(
         rename = "config",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub config: Option<Option<Box<models::DashboardConfig>>>,
+    pub config: crate::Patch<Box<models::DashboardConfig>>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl DashboardUpdate {
     pub fn new() -> DashboardUpdate {
         DashboardUpdate {
-            config: None,
-            name: None,
+            config: crate::Patch::Omit,
+            name: crate::Patch::Omit,
         }
     }
 }

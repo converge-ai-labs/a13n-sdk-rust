@@ -42,6 +42,10 @@ pub struct DisplayContinuation {
     #[serde(rename = "observer", skip_serializing_if = "Option::is_none")]
     pub observer: Option<Box<models::ObserverContinuation>>,
 
+    #[serde(default, deserialize_with = "deserialize_non_null_open_request_items")]
+    #[serde(rename = "open_request_items", skip_serializing_if = "Option::is_none")]
+    pub open_request_items: Option<std::collections::HashMap<String, Vec<String>>>,
+
     #[serde(rename = "position")]
     pub position: Box<models::StreamPosition>,
 
@@ -67,6 +71,7 @@ impl DisplayContinuation {
             memory_sources: None,
             next_ordinal,
             observer: None,
+            open_request_items: None,
             position: Box::new(position),
             response_groups: None,
             run_id,
@@ -100,6 +105,15 @@ fn deserialize_bounded_next_ordinal<'de, D: serde::Deserializer<'de>>(
     Ok(value)
 }
 fn deserialize_non_null_observer<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_open_request_items<
+    'de,
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+>(
     deserializer: D,
 ) -> Result<Option<T>, D::Error> {
     T::deserialize(deserializer).map(Some)

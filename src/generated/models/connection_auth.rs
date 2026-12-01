@@ -12,18 +12,20 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ConnectionAuth {
-    #[serde(rename = "none")]
     None,
-    #[serde(rename = "bearer")]
+
     Bearer,
-    #[serde(rename = "headers")]
+
     Headers,
-    #[serde(rename = "oauth")]
+
     Oauth,
-    #[serde(rename = "account")]
+
     Account,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ConnectionAuth {
@@ -34,10 +36,30 @@ impl std::fmt::Display for ConnectionAuth {
             Self::Headers => write!(f, "headers"),
             Self::Oauth => write!(f, "oauth"),
             Self::Account => write!(f, "account"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ConnectionAuth {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ConnectionAuth {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "none" => Self::None,
+            "bearer" => Self::Bearer,
+            "headers" => Self::Headers,
+            "oauth" => Self::Oauth,
+            "account" => Self::Account,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ConnectionAuth {
     fn default() -> ConnectionAuth {
         Self::None

@@ -20,7 +20,7 @@ pub struct ProviderModel {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub characteristics: Option<Option<Box<models::HarnessModelCharacteristicsOutput>>>,
+    pub characteristics: Option<Option<Box<models::HarnessModelCharacteristics>>>,
 
     #[serde(rename = "display_name")]
     pub display_name: String,

@@ -135,12 +135,33 @@ impl Browser {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Source {
-    #[serde(rename = "managed")]
     Managed,
-    #[serde(rename = "external_cdp")]
+
     ExternalCdp,
+
+    Unknown(String),
+}
+impl Serialize for Source {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Managed => "managed",
+            Self::ExternalCdp => "external_cdp",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Source {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "managed" => Self::Managed,
+            "external_cdp" => Self::ExternalCdp,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Source {

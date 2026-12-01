@@ -31,7 +31,7 @@ pub struct Message {
     pub kind: Option<Kind>,
 
     #[serde(rename = "options", skip_serializing_if = "Option::is_none")]
-    pub options: Option<Box<models::RunOptionsInput>>,
+    pub options: Option<Box<models::RunOptions>>,
 
     #[serde(rename = "payload")]
     pub payload: Box<models::MessagePayload>,
@@ -51,6 +51,7 @@ impl Message {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Kind {
     #[serde(rename = "message")]
     Message,

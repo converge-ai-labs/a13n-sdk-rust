@@ -1,10 +1,10 @@
+#![cfg(feature = "raw")]
 //! Semantic regressions for Service 74affc9f beyond generated operation coverage.
 mod common;
-use a13n::{BuiltinSkill, Overrides, generated::models as m, resources::*};
+use a13n::{Patch, raw::models as m, raw::resources::*};
 use common::{Reply, client, sample, server};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
-use std::collections::HashSet;
 
 fn roundtrip<T: DeserializeOwned + Serialize>(value: Value) {
     let typed: T = serde_json::from_value(value.clone()).unwrap();
@@ -17,8 +17,8 @@ fn added_native_schemas_preserve_their_wire_shapes() {
     check!(
         AnyChangeTrigger => "AnyChangeTrigger", ChangeCountTrigger => "ChangeCountTrigger",
         ComputerCheck => "ComputerCheck", EnvironmentAction => "EnvironmentAction",
-        EnvironmentPermissionSetInput => "EnvironmentPermissionSet-Input",
-        EnvironmentPermissionSetOutput => "EnvironmentPermissionSet-Output",
+        EnvironmentPermissionSet => "EnvironmentPermissionSet-Input",
+        EnvironmentPermissionSet => "EnvironmentPermissionSet-Output",
         EnvironmentProviderReferences => "EnvironmentProviderReferences",
         RunMemoryMount => "RunMemoryMount", MemorySpace => "MemorySpace",
         MemorySpaceCreate => "MemorySpaceCreate", MemorySpacePage => "MemorySpacePage",
@@ -65,17 +65,30 @@ fn added_native_schemas_preserve_their_wire_shapes() {
 
 #[test]
 fn authored_builtin_skills_and_session_memory_keep_omitted_null_empty_and_false() {
-    assert_eq!(serde_json::to_value(Overrides::new()).unwrap(), json!({}));
     assert_eq!(
-        serde_json::to_value(Overrides::new().builtin_skills(None)).unwrap(),
+        serde_json::to_value(m::AgentOverride::default()).unwrap(),
+        json!({})
+    );
+    assert_eq!(
+        serde_json::to_value(m::AgentOverride {
+            builtin_skills: Patch::Null,
+            ..Default::default()
+        })
+        .unwrap(),
         json!({"builtin_skills":null})
     );
     assert_eq!(
-        serde_json::to_value(Overrides::new().builtin_skills(Some(HashSet::new()))).unwrap(),
+        serde_json::to_value(m::AgentOverride {
+            builtin_skills: Vec::new().into(),
+            ..Default::default()
+        })
+        .unwrap(),
         json!({"builtin_skills":[]})
     );
-    let selected =
-        Overrides::new().builtin_skills(Some(HashSet::from([BuiltinSkill::PlatformOperations])));
+    let selected = m::AgentOverride {
+        builtin_skills: vec![m::BuiltinSkillName::PlatformOperations].into(),
+        ..Default::default()
+    };
     assert_eq!(
         serde_json::to_value(selected).unwrap(),
         json!({"builtin_skills":["platform-operations"]})
@@ -90,7 +103,7 @@ fn authored_builtin_skills_and_session_memory_keep_omitted_null_empty_and_false(
     roundtrip::<m::SessionMemorySettings>(
         json!({"enabled":true,"spaces":[{"name":"shared","space_id":"space","access":"read"}]}),
     );
-    roundtrip::<m::EnvironmentPermissionSetInput>(json!({"operations":[]}));
+    roundtrip::<m::EnvironmentPermissionSet>(json!({"operations":[]}));
 }
 
 #[test]
@@ -147,8 +160,7 @@ async fn native_computer_mount_metrics_and_retained_image_stay_explicit_and_loss
         }
     }).await;
     let sdk = client(&fixture);
-    let checked = sdk
-        .api()
+    let checked = a13n::raw::resources(&sdk)
         .environments()
         .at("env /")
         .computer()
@@ -166,8 +178,7 @@ async fn native_computer_mount_metrics_and_retained_image_stay_explicit_and_loss
             .ends_with("/environments/env%20%2F/computer/check")
     );
     assert!(fixture.requests.try_recv().is_err()); // A probe does not acquire a desktop/image.
-    let mut response = sdk
-        .api()
+    let mut response = a13n::raw::resources(&sdk)
         .runs()
         .at("r")
         .images()
@@ -192,8 +203,7 @@ async fn native_computer_mount_metrics_and_retained_image_stay_explicit_and_loss
             .target
             .ends_with("/runs/r/images/image%20%2F")
     );
-    let metrics = sdk
-        .api()
+    let metrics = a13n::raw::resources(&sdk)
         .usage()
         .records()
         .at("record")
@@ -204,14 +214,13 @@ async fn native_computer_mount_metrics_and_retained_image_stay_explicit_and_loss
     assert_eq!(metrics.data.time_to_first_chunk_seconds, None);
     assert_eq!(metrics.data.request_duration_seconds, Some(0.0));
     fixture.requests.recv().await.unwrap();
-    let changed = sdk
-        .api()
+    let changed = a13n::raw::resources(&sdk)
         .threads()
         .at("t")
         .environments()
         .at("work")
         .update(
-            &m::MountUpdate::new(m::EnvironmentPermissionSetInput {
+            &m::MountUpdate::new(m::EnvironmentPermissionSet {
                 operations: Some(vec![]),
             }),
             ThreadEnvironmentUpdateOptions {

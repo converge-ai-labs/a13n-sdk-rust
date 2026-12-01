@@ -52,12 +52,33 @@ impl OpenViewer {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Mode {
-    #[serde(rename = "view")]
     View,
-    #[serde(rename = "control")]
+
     Control,
+
+    Unknown(String),
+}
+impl Serialize for Mode {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::View => "view",
+            Self::Control => "control",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Mode {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "view" => Self::View,
+            "control" => Self::Control,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Mode {

@@ -24,9 +24,11 @@ impl Default for ScheduleRule {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Type {
     #[serde(rename = "cron")]
     Cron,
+
     #[serde(rename = "once")]
     Once,
 }

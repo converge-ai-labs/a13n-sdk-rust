@@ -2,7 +2,8 @@
 use crate::{
     BinaryResponse, Client, Error, ProtocolError, ProtocolKind, TransportError, TransportKind,
     TransportStage,
-    resources::{ThreadResource, ThreadStreamGetOptions},
+    events::{AgUiEvent, Fragments},
+    generated::public_api::{SessionsHandle, ThreadsHandle},
 };
 use bytes::{Buf, Bytes};
 use serde::{Deserialize, Serialize};
@@ -57,6 +58,12 @@ pub struct ItemRef {
         skip_serializing_if = "Option::is_none"
     )]
     pub memory_sources: Option<Option<Vec<crate::generated::models::MemorySource>>>,
+    #[serde(
+        default,
+        with = "serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub citations: Option<Option<Vec<crate::generated::models::Citation>>>,
 }
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Boundary {
@@ -72,6 +79,11 @@ pub struct Delta {
     pub event: Map<String, Value>,
     #[serde(deserialize_with = "Option::deserialize")]
     pub item: Option<Box<ItemRef>>,
+}
+impl Delta {
+    pub fn ag_ui_event(&self) -> Result<AgUiEvent, Error> {
+        AgUiEvent::decode(&self.event)
+    }
 }
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Changed {
@@ -149,8 +161,20 @@ pub struct ThreadStream {
     closed: bool,
 }
 impl ThreadStream {
-    /// Advanced Thread-wide protocol reader; not a finite Agent interaction.
-    pub async fn open(thread: ThreadResource<'_>, options: StreamOptions) -> Result<Self, Error> {
+    pub(crate) async fn open_owned(
+        client: Client,
+        thread_id: String,
+        options: StreamOptions,
+    ) -> Result<Self, Error> {
+        let mut stream = Self::new(client, thread_id, options)?;
+        stream.connect().await?;
+        Ok(stream)
+    }
+    pub(crate) fn new(
+        client: Client,
+        thread_id: String,
+        options: StreamOptions,
+    ) -> Result<Self, Error> {
         if options.max_frame_bytes == 0
             || options.after.as_deref().is_some_and(|v| !valid_cursor(v))
             || options.run.is_some() != options.position.is_some()
@@ -162,9 +186,9 @@ impl ThreadStream {
         {
             return Err(Error::InvalidInput);
         }
-        let mut stream = Self {
-            client: thread.0.client.clone(),
-            thread_id: thread.0.ids.last().cloned().ok_or(Error::InvalidInput)?,
+        Ok(Self {
+            client,
+            thread_id,
             parser: Parser::new(options.max_frame_bytes),
             applied: options.after.clone(),
             applied_position: options.position.clone(),
@@ -177,9 +201,7 @@ impl ThreadStream {
             retries: 0,
             retry_at: None,
             closed: false,
-        };
-        stream.connect().await?;
-        Ok(stream)
+        })
     }
 }
 impl ThreadStream {
@@ -260,7 +282,7 @@ impl ThreadStream {
                         self.close();
                         return Ok(None);
                     }
-                    self.schedule(Error::Transport(TransportError {
+                    self.schedule(Error::Connection(TransportError {
                         stage: TransportStage::Body,
                         kind: TransportKind::StreamEnded,
                     }))?;
@@ -319,8 +341,12 @@ impl ThreadStream {
     fn schedule(&mut self, error: Error) -> Result<(), Error> {
         self.check_parent()?;
         let transient = match &error {
-            Error::Transport(_) => true,
-            Error::Protocol(protocol) if protocol.kind == ProtocolKind::IncompleteFrame => true,
+            Error::Connection(_) => true,
+            Error::UnexpectedResponse(protocol)
+                if protocol.kind == ProtocolKind::IncompleteFrame =>
+            {
+                true
+            }
             Error::Api(api) => matches!(api.status, 429 | 502 | 503 | 504),
             _ => false,
         };
@@ -361,19 +387,21 @@ impl ThreadStream {
                     .await?;
                 self.retry_at = None;
             }
-            let response = self
+            let mut request = self
                 .client
-                .api()
                 .threads()
-                .at(&self.thread_id)
-                .stream()
-                .get(ThreadStreamGetOptions {
-                    last_event_id: self.applied.clone(),
-                    run: self.options.run.clone(),
-                    position: self.applied_position.clone(),
-                    ..Default::default()
-                })
-                .await;
+                .handle(&self.thread_id)
+                .stream_request();
+            if let Some(cursor) = &self.applied {
+                request = request.last_event_id(cursor);
+            }
+            if let Some(run) = &self.options.run {
+                request = request.run(run);
+            }
+            if let Some(position) = &self.applied_position {
+                request = request.position(position);
+            }
+            let response = request.await;
             match response {
                 Ok(response) => {
                     let kind = response
@@ -582,20 +610,28 @@ pub struct SessionStreamOptions {
 /// Service snapshot. EOF/errors close it; callers choose when to open again.
 /// There is no implicit reconnect, cursor, transcript or display reducer.
 pub struct SessionStream {
+    session_id: String,
+    fragments: Option<Fragments>,
     client: Client,
     response: Option<BinaryResponse>,
     parser: Parser,
     closed: bool,
 }
 impl SessionStream {
-    pub async fn open(
-        session: crate::resources::SessionResource<'_>,
+    pub(crate) async fn open_owned(
+        client: Client,
+        session_id: String,
         options: SessionStreamOptions,
+        assemble: bool,
     ) -> Result<Self, Error> {
         if options.max_frame_bytes == Some(0) {
             return Err(Error::InvalidInput);
         }
-        let response = session.stream().get(Default::default()).await?;
+        let response = client
+            .sessions()
+            .handle(&session_id)
+            .stream_request()
+            .await?;
         let content_type = response
             .headers
             .get(reqwest::header::CONTENT_TYPE)
@@ -610,7 +646,9 @@ impl SessionStream {
             ));
         }
         Ok(Self {
-            client: session.0.client.clone(),
+            client,
+            session_id,
+            fragments: assemble.then(Fragments::default),
             response: Some(response),
             parser: Parser::new(options.max_frame_bytes.unwrap_or(usize::MAX)),
             closed: false,
@@ -626,6 +664,21 @@ impl SessionStream {
         self.closed = true;
         self.response = None;
         self.parser = Parser::new(self.parser.limit);
+    }
+    /// Open a fresh snapshot stream, discarding local continuity and partial fragments.
+    pub async fn reconnect(&mut self) -> Result<SessionReset, Error> {
+        let options = SessionStreamOptions {
+            max_frame_bytes: Some(self.parser.limit),
+        };
+        let next = Self::open_owned(
+            self.client.clone(),
+            self.session_id.clone(),
+            options,
+            self.fragments.is_some(),
+        )
+        .await?;
+        *self = next;
+        Ok(SessionReset)
     }
     pub async fn next(&mut self) -> Result<Option<SessionFrame>, Error> {
         let result = self.read().await;
@@ -643,7 +696,21 @@ impl SessionStream {
                 return Ok(None);
             }
             if let Some(raw) = self.parser.next()? {
-                if let Some(frame) = decode_session(raw)? {
+                if let Some(mut frame) = decode_session(raw)? {
+                    if let Some(fragments) = &mut self.fragments {
+                        match &mut frame {
+                            SessionFrame::Gap(_) => fragments.clear(),
+                            SessionFrame::Delta(delta) => {
+                                let Some(event) =
+                                    fragments.push(std::mem::take(&mut delta.event))?
+                                else {
+                                    continue;
+                                };
+                                delta.event = event;
+                            }
+                            _ => {}
+                        }
+                    }
                     return Ok(Some(frame));
                 }
                 continue;
@@ -652,6 +719,9 @@ impl SessionStream {
                 Some(chunk) => self.parser.chunk = chunk,
                 None => {
                     self.parser.finish()?;
+                    if self.fragments.as_ref().is_some_and(Fragments::is_pending) {
+                        return Err(ProtocolError::local(ProtocolKind::IncompleteFrame));
+                    }
                     self.close();
                     return Ok(None);
                 }
@@ -690,4 +760,29 @@ fn decode_session(raw: SseFrame) -> Result<Option<SessionFrame>, Error> {
         "interactions" => SessionFrame::Interactions(parse(&raw.data)?),
         _ => unreachable!(),
     }))
+}
+
+/// A new Session connection starts with a snapshot, not a resumed cursor.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SessionReset;
+impl SessionsHandle {
+    pub async fn stream(&self) -> Result<SessionStream, Error> {
+        self.stream_with(SessionStreamOptions::default()).await
+    }
+    pub async fn stream_with(&self, options: SessionStreamOptions) -> Result<SessionStream, Error> {
+        SessionStream::open_owned(self.0.client.clone(), self.0.ids[0].clone(), options, true).await
+    }
+}
+impl ThreadsHandle {
+    pub async fn stream(&self) -> Result<ThreadStream, Error> {
+        self.stream_with(StreamOptions::default()).await
+    }
+    pub async fn stream_with(&self, options: StreamOptions) -> Result<ThreadStream, Error> {
+        ThreadStream::open_owned(self.0.client.clone(), self.0.ids[0].clone(), options).await
+    }
+}
+impl crate::generated::models::Delta {
+    pub fn ag_ui_event(&self) -> Result<AgUiEvent, Error> {
+        AgUiEvent::decode(&self.event)
+    }
 }

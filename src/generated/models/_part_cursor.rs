@@ -13,6 +13,10 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PartCursor {
+    #[serde(default, deserialize_with = "deserialize_non_null_citations")]
+    #[serde(rename = "citations", skip_serializing_if = "Option::is_none")]
+    pub citations: Option<Vec<models::Citation>>,
+
     #[serde(default, deserialize_with = "deserialize_non_null_emitted_content")]
     #[serde(rename = "emitted_content", skip_serializing_if = "Option::is_none")]
     pub emitted_content: Option<bool>,
@@ -39,6 +43,7 @@ pub struct PartCursor {
 impl PartCursor {
     pub fn new(kind: Kind, part_id: String) -> PartCursor {
         PartCursor {
+            citations: None,
             emitted_content: None,
             emitted_signature: None,
             kind,
@@ -48,20 +53,48 @@ impl PartCursor {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Kind {
-    #[serde(rename = "text")]
     Text,
-    #[serde(rename = "reasoning")]
+
     Reasoning,
-    #[serde(rename = "tool_call")]
+
     ToolCall,
+
+    Unknown(String),
+}
+impl Serialize for Kind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Text => "text",
+            Self::Reasoning => "reasoning",
+            Self::ToolCall => "tool_call",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Kind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "text" => Self::Text,
+            "reasoning" => Self::Reasoning,
+            "tool_call" => Self::ToolCall,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Kind {
     fn default() -> Kind {
         Self::Text
     }
+}
+fn deserialize_non_null_citations<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }
 fn deserialize_non_null_emitted_content<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
     deserializer: D,
