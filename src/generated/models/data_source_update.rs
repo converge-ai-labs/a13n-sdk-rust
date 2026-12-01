@@ -16,52 +16,47 @@ pub struct DataSourceUpdate {
     #[serde(
         rename = "config",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub config: Option<Option<Box<models::Configuration>>>,
+    pub config: crate::Patch<Box<models::Configuration>>,
 
     #[serde(
         rename = "enabled",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub enabled: Option<Option<bool>>,
+    pub enabled: crate::Patch<bool>,
 
     #[serde(
         rename = "export_credentials",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub export_credentials: Option<Option<Box<models::Credentials>>>,
+    pub export_credentials: crate::Patch<Box<models::Credentials>>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 
     #[serde(
         rename = "query_credentials",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub query_credentials: Option<Option<Box<models::Credentials>>>,
+    pub query_credentials: crate::Patch<Box<models::Credentials>>,
 }
 
 impl DataSourceUpdate {
     pub fn new() -> DataSourceUpdate {
         DataSourceUpdate {
-            config: None,
-            enabled: None,
-            export_credentials: None,
-            name: None,
-            query_credentials: None,
+            config: crate::Patch::Omit,
+            enabled: crate::Patch::Omit,
+            export_credentials: crate::Patch::Omit,
+            name: crate::Patch::Omit,
+            query_credentials: crate::Patch::Omit,
         }
     }
 }

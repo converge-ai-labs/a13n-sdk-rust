@@ -9,7 +9,10 @@ extern crate serde_json;
 extern crate serde_repr;
 extern crate url;
 
+#[cfg(feature = "raw")]
 pub mod apis;
 pub mod models;
 
+pub(crate) mod public_api;
+#[cfg(feature = "raw")]
 pub mod resources;

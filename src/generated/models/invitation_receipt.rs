@@ -37,12 +37,33 @@ impl InvitationReceipt {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Delivery {
-    #[serde(rename = "queued")]
     Queued,
-    #[serde(rename = "manual")]
+
     Manual,
+
+    Unknown(String),
+}
+impl Serialize for Delivery {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Queued => "queued",
+            Self::Manual => "manual",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Delivery {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "queued" => Self::Queued,
+            "manual" => Self::Manual,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Delivery {

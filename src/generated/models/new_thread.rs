@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct NewThread {
     #[serde(rename = "agent_id")]
     pub agent_id: String,
@@ -60,7 +60,7 @@ pub struct NewThread {
     pub message_history: Option<Vec<serde_json::Map<String, serde_json::Value>>>,
 
     #[serde(rename = "options", skip_serializing_if = "Option::is_none")]
-    pub options: Option<Box<models::RunOptionsInput>>,
+    pub options: Option<Box<models::RunOptions>>,
 
     #[serde(rename = "payload")]
     pub payload: Box<models::MessagePayload>,
@@ -102,8 +102,14 @@ impl NewThread {
         }
     }
 }
+impl std::fmt::Debug for NewThread {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("NewThread { .. }")
+    }
+}
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Kind {
     #[serde(rename = "message")]
     Message,

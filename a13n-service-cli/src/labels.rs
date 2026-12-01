@@ -1,5 +1,8 @@
 use crate::{CliError, config::Effective, required};
-use a13n::{Client, Response, generated::models, resources::*};
+use a13n::{
+    Client,
+    raw::{self, Response, models, resources::*},
+};
 use clap::{Arg, ArgMatches, Command};
 use std::collections::HashMap;
 
@@ -28,7 +31,7 @@ pub async fn run(
         .ok_or_else(|| CliError::input("missing labels command"))?;
     let resource = required(matches, "resource")?;
     let id = required(matches, "id")?;
-    let resources = client.api();
+    let resources = raw::resources(client);
     let set: Option<HashMap<String, String>> = matches
         .get_one::<String>("set")
         .map(|value| {
@@ -59,7 +62,7 @@ pub async fn run(
         ("agent", Some(labels)) => update!(
             agents,
             models::AgentUpdate {
-                labels: Some(Some(labels)),
+                labels: a13n::Patch::Value(labels),
                 ..Default::default()
             },
             AgentUpdateOptions
@@ -67,7 +70,7 @@ pub async fn run(
         ("session", Some(labels)) => update!(
             sessions,
             models::SessionUpdate {
-                labels: Some(Some(labels)),
+                labels: a13n::Patch::Value(labels),
                 ..Default::default()
             },
             SessionUpdateOptions
@@ -75,7 +78,7 @@ pub async fn run(
         ("thread", Some(labels)) => update!(
             threads,
             models::ThreadUpdate {
-                labels: Some(Some(labels)),
+                labels: a13n::Patch::Value(labels),
                 ..Default::default()
             },
             ThreadUpdateOptions
@@ -84,7 +87,7 @@ pub async fn run(
         ("skill", Some(labels)) => update!(
             skills,
             models::SkillUpdate {
-                labels: Some(Some(labels)),
+                labels: a13n::Patch::Value(labels),
                 ..Default::default()
             },
             SkillUpdateOptions
@@ -92,7 +95,7 @@ pub async fn run(
         ("environment-template", Some(labels)) => update!(
             environment_templates,
             models::TemplateUpdate {
-                labels: Some(Some(labels)),
+                labels: a13n::Patch::Value(labels),
                 ..Default::default()
             },
             EnvironmentTemplateUpdateOptions
@@ -100,7 +103,7 @@ pub async fn run(
         ("agent", None) => read!(agents),
         ("session", None) => read!(sessions),
         ("thread", None) => read!(threads),
-        ("run", None) => render!(client.run(id).get().await?),
+        ("run", None) => render!(crate::helpers::get_run(client, id).await?),
         ("skill", None) => read!(skills),
         ("environment-template", None) => read!(environment_templates),
         _ => Err(CliError::input("invalid labels resource")),

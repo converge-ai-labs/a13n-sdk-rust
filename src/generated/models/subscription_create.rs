@@ -12,7 +12,7 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 /// SubscriptionCreate : The supplied or generated signing secret is returned only at creation.
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SubscriptionCreate {
     #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
@@ -49,5 +49,10 @@ impl SubscriptionCreate {
             signing_secret: None,
             url,
         }
+    }
+}
+impl std::fmt::Debug for SubscriptionCreate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SubscriptionCreate { .. }")
     }
 }

@@ -1,7 +1,10 @@
 use crate::{CliError, config::Effective};
 use a13n::{
-    BinaryResponse, Response,
-    resources::{PageSource, Pages},
+    BinaryResponse,
+    raw::{
+        Response,
+        resources::{PageSource, Pages},
+    },
 };
 use clap::ArgMatches;
 use serde::Serialize;

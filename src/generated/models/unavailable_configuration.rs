@@ -37,6 +37,7 @@ impl UnavailableConfiguration {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Reason {
     #[serde(rename = "configuration_unavailable")]
     ConfigurationUnavailable,

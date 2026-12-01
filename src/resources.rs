@@ -1,16 +1,22 @@
 //! Complete generated resource references and explicit lazy page iteration.
+use crate::Error;
+#[cfg(feature = "raw")]
 pub use crate::generated::resources::*;
-use crate::{Client, Error, ProtocolError, ProtocolKind, Response};
+#[cfg(feature = "raw")]
+use crate::{Client, ProtocolError, ProtocolKind, client::Response};
 use reqwest::RequestBuilder;
 use serde::Serialize;
 use serde_json::Value;
+#[cfg(feature = "raw")]
 use std::{collections::HashSet, future::Future};
 
+#[cfg(feature = "raw")]
 #[derive(Clone)]
 pub(crate) struct Binding<'a> {
     pub client: &'a Client,
     pub ids: Vec<String>,
 }
+#[cfg(feature = "raw")]
 impl<'a> Binding<'a> {
     pub fn select(&self, id: String) -> Self {
         let mut next = self.clone();
@@ -38,6 +44,7 @@ pub(crate) fn query<T: Serialize>(
     Ok(request)
 }
 
+#[cfg(feature = "raw")]
 #[doc(hidden)]
 pub trait PageSource {
     type Page;
@@ -48,12 +55,14 @@ pub trait PageSource {
     fn cursor(page: &Self::Page) -> Option<String>;
 }
 /// No prefetching. Options are owned snapshots; dropping the pager stops reads.
+#[cfg(feature = "raw")]
 pub struct Pages<S> {
     source: S,
     cursor: Option<String>,
     seen: HashSet<String>,
     done: bool,
 }
+#[cfg(feature = "raw")]
 impl<S: PageSource> Pages<S> {
     pub(crate) fn new(source: S, cursor: Option<String>) -> Self {
         let mut seen = HashSet::new();

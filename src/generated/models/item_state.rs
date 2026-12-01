@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ItemState {
-    #[serde(rename = "in_progress")]
     InProgress,
-    #[serde(rename = "completed")]
+
     Completed,
-    #[serde(rename = "interrupted")]
+
     Interrupted,
-    #[serde(rename = "failed")]
+
     Failed,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ItemState {
@@ -31,10 +33,29 @@ impl std::fmt::Display for ItemState {
             Self::Completed => write!(f, "completed"),
             Self::Interrupted => write!(f, "interrupted"),
             Self::Failed => write!(f, "failed"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ItemState {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ItemState {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "in_progress" => Self::InProgress,
+            "completed" => Self::Completed,
+            "interrupted" => Self::Interrupted,
+            "failed" => Self::Failed,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ItemState {
     fn default() -> ItemState {
         Self::InProgress

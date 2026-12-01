@@ -46,12 +46,33 @@ impl OrganizationRequest {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Output {
-    #[serde(rename = "direct")]
     Direct,
-    #[serde(rename = "candidate")]
+
     Candidate,
+
+    Unknown(String),
+}
+impl Serialize for Output {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Direct => "direct",
+            Self::Candidate => "candidate",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Output {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "direct" => Self::Direct,
+            "candidate" => Self::Candidate,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Output {

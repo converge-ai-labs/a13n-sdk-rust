@@ -45,12 +45,33 @@ impl EnvironmentQuery {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum History {
-    #[serde(rename = "configured")]
     Configured,
-    #[serde(rename = "temporary")]
+
     Temporary,
+
+    Unknown(String),
+}
+impl Serialize for History {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Configured => "configured",
+            Self::Temporary => "temporary",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for History {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "configured" => Self::Configured,
+            "temporary" => Self::Temporary,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for History {
@@ -60,71 +81,104 @@ impl Default for History {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Metric {
     #[serde(rename = "system_cpu_busy_ratio")]
     SystemCpuBusyRatio,
+
     #[serde(rename = "system_memory_used_bytes")]
     SystemMemoryUsedBytes,
+
     #[serde(rename = "cgroup_memory_current_bytes")]
     CgroupMemoryCurrentBytes,
+
     #[serde(rename = "system_memory_total_bytes")]
     SystemMemoryTotalBytes,
+
     #[serde(rename = "system_memory_available_bytes")]
     SystemMemoryAvailableBytes,
+
     #[serde(rename = "system_memory_cache_bytes")]
     SystemMemoryCacheBytes,
+
     #[serde(rename = "system_memory_wired_bytes")]
     SystemMemoryWiredBytes,
+
     #[serde(rename = "system_memory_compressed_bytes")]
     SystemMemoryCompressedBytes,
+
     #[serde(rename = "system_swap_used_bytes")]
     SystemSwapUsedBytes,
+
     #[serde(rename = "system_swap_total_bytes")]
     SystemSwapTotalBytes,
+
     #[serde(rename = "system_commit_total_bytes")]
     SystemCommitTotalBytes,
+
     #[serde(rename = "system_commit_limit_bytes")]
     SystemCommitLimitBytes,
+
     #[serde(rename = "system_processes")]
     SystemProcesses,
+
     #[serde(rename = "system_threads")]
     SystemThreads,
+
     #[serde(rename = "system_handles")]
     SystemHandles,
+
     #[serde(rename = "cgroup_pids_current")]
     CgroupPidsCurrent,
+
     #[serde(rename = "tcp_connections")]
     TcpConnections,
+
     #[serde(rename = "udp_sockets")]
     UdpSockets,
+
     #[serde(rename = "daemon_sessions")]
     DaemonSessions,
+
     #[serde(rename = "daemon_processes")]
     DaemonProcesses,
+
     #[serde(rename = "daemon_connections")]
     DaemonConnections,
+
     #[serde(rename = "daemon_transfers")]
     DaemonTransfers,
+
     #[serde(rename = "daemon_retained_output_bytes")]
     DaemonRetainedOutputBytes,
+
     #[serde(rename = "network_received_bytes_per_second")]
     NetworkReceivedBytesPerSecond,
+
     #[serde(rename = "network_transmitted_bytes_per_second")]
     NetworkTransmittedBytesPerSecond,
+
     #[serde(rename = "disk_read_bytes_per_second")]
     DiskReadBytesPerSecond,
+
     #[serde(rename = "disk_written_bytes_per_second")]
     DiskWrittenBytesPerSecond,
+
     #[serde(rename = "disk_read_operations_per_second")]
     DiskReadOperationsPerSecond,
+
     #[serde(rename = "disk_write_operations_per_second")]
     DiskWriteOperationsPerSecond,
+
     #[serde(rename = "cgroup_io_read_bytes_per_second")]
     CgroupIoReadBytesPerSecond,
+
     #[serde(rename = "cgroup_io_written_bytes_per_second")]
     CgroupIoWrittenBytesPerSecond,
+
     #[serde(rename = "cgroup_io_read_operations_per_second")]
     CgroupIoReadOperationsPerSecond,
+
     #[serde(rename = "cgroup_io_write_operations_per_second")]
     CgroupIoWriteOperationsPerSecond,
 }

@@ -16,61 +16,55 @@ pub struct ModelUpdate {
     #[serde(
         rename = "catalog_ref",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub catalog_ref: Option<Option<Box<models::CatalogRef>>>,
+    pub catalog_ref: crate::Patch<Box<models::CatalogRef>>,
 
     #[serde(
         rename = "config",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub config: Option<Option<Box<models::ModelConfigInput>>>,
+    pub config: crate::Patch<Box<models::ModelConfig>>,
 
     #[serde(
         rename = "description",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub description: Option<Option<String>>,
+    pub description: crate::Patch<String>,
 
     #[serde(
         rename = "enabled",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub enabled: Option<Option<bool>>,
+    pub enabled: crate::Patch<bool>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 
     #[serde(
         rename = "pricing",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub pricing: Option<Option<Box<models::ModelPricingEntryInput>>>,
+    pub pricing: crate::Patch<Box<models::ModelPricingEntry>>,
 }
 
 impl ModelUpdate {
     pub fn new() -> ModelUpdate {
         ModelUpdate {
-            catalog_ref: None,
-            config: None,
-            description: None,
-            enabled: None,
-            name: None,
-            pricing: None,
+            catalog_ref: crate::Patch::Omit,
+            config: crate::Patch::Omit,
+            description: crate::Patch::Omit,
+            enabled: crate::Patch::Omit,
+            name: crate::Patch::Omit,
+            pricing: crate::Patch::Omit,
         }
     }
 }

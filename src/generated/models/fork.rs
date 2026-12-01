@@ -40,7 +40,7 @@ pub struct Fork {
     pub memories: Option<Vec<models::MemoryMount>>,
 
     #[serde(rename = "options", skip_serializing_if = "Option::is_none")]
-    pub options: Option<Box<models::RunOptionsInput>>,
+    pub options: Option<Box<models::RunOptions>>,
 
     #[serde(rename = "payload")]
     pub payload: Box<models::MessagePayload>,
@@ -63,6 +63,7 @@ impl Fork {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Kind {
     #[serde(rename = "message")]
     Message,

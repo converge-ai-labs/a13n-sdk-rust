@@ -1,10 +1,4 @@
-/// A decoded ordinary HTTP response, including preconditions and correlation.
-#[derive(Debug, Clone)]
-pub struct Response<T> {
-    pub data: T,
-    pub status: reqwest::StatusCode,
-    pub headers: reqwest::header::HeaderMap,
-}
+pub use crate::client::Response;
 
 use std::error;
 use std::fmt;
@@ -132,6 +126,7 @@ pub mod browsers_api;
 pub mod client_environments_api;
 pub mod cloudflare_deployments_api;
 pub mod connections_api;
+pub mod connector_events_api;
 pub mod default_api;
 pub mod egress_credentials_api;
 pub mod environments_api;

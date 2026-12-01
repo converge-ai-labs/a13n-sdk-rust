@@ -9,6 +9,7 @@ pub enum PreviewInterruptedKind {
     Reset,
     Fragment,
     MissingStart,
+    MissingTerminalBoundary,
     AmbiguousIdentity,
     Discontinuity,
     Capacity,

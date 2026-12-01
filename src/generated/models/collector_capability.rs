@@ -38,12 +38,33 @@ impl CollectorCapability {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Reason {
-    #[serde(rename = "not_configured")]
     NotConfigured,
-    #[serde(rename = "monitoring_disabled")]
+
     MonitoringDisabled,
+
+    Unknown(String),
+}
+impl Serialize for Reason {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::NotConfigured => "not_configured",
+            Self::MonitoringDisabled => "monitoring_disabled",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Reason {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "not_configured" => Self::NotConfigured,
+            "monitoring_disabled" => Self::MonitoringDisabled,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Reason {

@@ -1,11 +1,11 @@
+#![cfg(feature = "raw")]
 //! Behavioral coverage for the current Service snapshot's new native shapes.
 mod common;
 use a13n::{
-    IsolatedSkillSync, IsolatedSkillSyncMode, OverrideSkillSync, Overrides, SharedSkillSync,
-    SharedSkillSyncMode,
-    generated::models,
-    resources::SessionMessageAuthorsListOptions,
-    streaming::{ItemRef, StreamOptions, ThreadFrame, ThreadStream},
+    Patch,
+    raw::models,
+    raw::resources::SessionMessageAuthorsListOptions,
+    streaming::{ItemRef, StreamOptions, ThreadFrame},
 };
 use common::{Reply, client, sample, server};
 use serde::{Serialize, de::DeserializeOwned};
@@ -76,29 +76,37 @@ fn all_new_native_schema_shapes_roundtrip() {
 
 #[test]
 fn skill_policies_and_lazy_preparation_preserve_presence_and_explicit_discriminators() {
-    assert_eq!(serde_json::to_value(Overrides::new()).unwrap(), json!({}));
+    assert_eq!(
+        serde_json::to_value(models::AgentOverride::default()).unwrap(),
+        json!({})
+    );
     for mode in ["on_demand", "warmup", "eager"] {
         assert_eq!(
-            serde_json::to_value(
-                Overrides::new().lazy_environment_mode(Some(models::LazyEnvironment1::AnyOf0(
-                    mode.to_owned()
-                ),))
-            )
+            serde_json::to_value(models::AgentOverride {
+                lazy_environment: Box::new(models::LazyEnvironment1::AnyOf0(mode.to_owned()))
+                    .into(),
+                ..Default::default()
+            })
             .unwrap(),
             json!({"lazy_environment": mode})
         );
     }
     assert_eq!(
-        serde_json::to_value(Overrides::new().lazy_environment(None).skill_sync(None)).unwrap(),
+        serde_json::to_value(models::AgentOverride {
+            lazy_environment: Patch::Null,
+            skill_sync: Patch::Null,
+            ..Default::default()
+        })
+        .unwrap(),
         json!({"lazy_environment":null,"skill_sync":null})
     );
-    let shared = OverrideSkillSync::Shared(Box::new(SharedSkillSync {
-        mode: Some(SharedSkillSyncMode::Shared),
+    let shared = models::AgentOverrideSkillSync::Shared(Box::new(models::SharedSkillSync {
+        mode: Some(models::shared_skill_sync::Mode::Shared),
         overwrite: Some(false),
         cleanup: Some(false),
     }));
-    let isolated = OverrideSkillSync::Isolated(Box::new(IsolatedSkillSync {
-        mode: Some(IsolatedSkillSyncMode::Isolated),
+    let isolated = models::AgentOverrideSkillSync::Isolated(Box::new(models::IsolatedSkillSync {
+        mode: Some(models::isolated_skill_sync::Mode::Isolated),
         cache_count: Some(0),
     }));
     for (policy, expected) in [
@@ -109,16 +117,16 @@ fn skill_policies_and_lazy_preparation_preserve_presence_and_explicit_discrimina
         (isolated, json!({"mode":"isolated","cache_count":0})),
     ] {
         assert_eq!(
-            serde_json::to_value(
-                Overrides::new()
-                    .lazy_environment(Some(false))
-                    .skill_sync(Some(policy))
-            )
+            serde_json::to_value(models::AgentOverride {
+                lazy_environment: Box::new(models::LazyEnvironment1::AnyOf1(false)).into(),
+                skill_sync: Box::new(policy).into(),
+                ..Default::default()
+            })
             .unwrap(),
             json!({"lazy_environment":false,"skill_sync":expected})
         );
         roundtrip::<models::SkillSync>(expected.clone());
-        roundtrip::<models::AgentOverrideInputSkillSync>(expected);
+        roundtrip::<models::AgentOverrideSkillSync>(expected);
     }
     for invalid in [
         json!({}),
@@ -127,7 +135,7 @@ fn skill_policies_and_lazy_preparation_preserve_presence_and_explicit_discrimina
         json!({"mode":"future"}),
     ] {
         assert!(serde_json::from_value::<models::SkillSync>(invalid.clone()).is_err());
-        assert!(serde_json::from_value::<models::AgentOverrideInputSkillSync>(invalid).is_err());
+        assert!(serde_json::from_value::<models::AgentOverrideSkillSync>(invalid).is_err());
     }
 }
 
@@ -140,11 +148,11 @@ fn memory_evidence_omitted_null_empty_and_malformed_are_distinct() {
         }
         roundtrip::<ItemRef>(value);
     }
-    for invalid in [
-        json!("bad"),
-        json!([{}]),
-        json!([{"kind":"file","memory":"notes","status":"future"}]),
-    ] {
+    roundtrip::<ItemRef>(
+        json!({"id":"item","kind":"text_message","state":"completed",
+        "memory_sources":[{"kind":"file","memory":"notes","status":"future"}]}),
+    );
+    for invalid in [json!("bad"), json!([{}])] {
         assert!(serde_json::from_value::<ItemRef>(json!({"id":"item","kind":"text_message","state":"completed","memory_sources":invalid})).is_err());
     }
 }
@@ -164,7 +172,7 @@ async fn explicit_content_and_authors_reads_share_auth_and_do_not_expand_evidenc
         }
     }).await;
     let sdk = client(&fixture);
-    let mut stream = ThreadStream::open(sdk.api().threads().at("t"), StreamOptions::default())
+    let mut stream = a13n::raw::thread_stream(&sdk, "t", StreamOptions::default())
         .await
         .unwrap();
     let Some(ThreadFrame::Delta { data, .. }) = stream.next().await.unwrap() else {
@@ -176,8 +184,7 @@ async fn explicit_content_and_authors_reads_share_auth_and_do_not_expand_evidenc
     );
     assert_eq!(fixture.requests.recv().await.unwrap().method, "GET");
     assert!(fixture.requests.try_recv().is_err()); // Evidence has no automatic expansion.
-    let content = sdk
-        .api()
+    let content = a13n::raw::resources(&sdk)
         .runs()
         .at("r")
         .contents()
@@ -190,8 +197,7 @@ async fn explicit_content_and_authors_reads_share_auth_and_do_not_expand_evidenc
     let request = fixture.requests.recv().await.unwrap();
     assert!(request.target.ends_with("/runs/r/contents/c%20%2F"));
     assert!(request.headers.contains("authorization: bearer test-token"));
-    let authors = sdk
-        .api()
+    let authors = a13n::raw::resources(&sdk)
         .sessions()
         .at("s")
         .message_authors()
@@ -206,7 +212,7 @@ async fn explicit_content_and_authors_reads_share_auth_and_do_not_expand_evidenc
     assert!(request.headers.contains("authorization: bearer test-token"));
     sdk.close();
     assert!(matches!(
-        sdk.api()
+        a13n::raw::resources(&sdk)
             .runs()
             .at("r")
             .contents()
@@ -220,7 +226,7 @@ async fn explicit_content_and_authors_reads_share_auth_and_do_not_expand_evidenc
 
 #[tokio::test]
 async fn logout_preserves_both_success_shapes_and_metadata() {
-    use a13n::generated::apis::{auth_api, configuration::Configuration};
+    use a13n::raw::apis::{auth_api, configuration::Configuration};
     for status in [200, 204] {
         let mut fixture = server(move |_| {
             if status == 200 {
@@ -242,7 +248,7 @@ async fn logout_preserves_both_success_shapes_and_metadata() {
             (status == 200).then_some("https://identity.example/logout")
         );
         let sdk = client(&fixture);
-        let resource = sdk.api().auth().logout().await.unwrap();
+        let resource = a13n::raw::resources(&sdk).auth().logout().await.unwrap();
         assert_eq!(resource.status.as_u16(), status);
         assert_eq!(resource.headers["x-request-id"], "req_test");
         assert_eq!(
@@ -263,7 +269,7 @@ async fn logout_preserves_both_success_shapes_and_metadata() {
 
 #[tokio::test]
 async fn logout_rejects_null_json_for_object_success() {
-    use a13n::generated::apis::{auth_api, configuration::Configuration};
+    use a13n::raw::apis::{auth_api, configuration::Configuration};
     let fixture = server(|_| Reply::json(200, Value::Null)).await;
     let config = Configuration {
         base_path: fixture.url.clone(),
@@ -271,14 +277,17 @@ async fn logout_rejects_null_json_for_object_success() {
     };
     assert!(auth_api::logout(&config).await.is_err());
     assert!(matches!(
-        client(&fixture).api().auth().logout().await,
-        Err(a13n::Error::Protocol(_))
+        a13n::raw::resources(&client(&fixture))
+            .auth()
+            .logout()
+            .await,
+        Err(a13n::Error::UnexpectedResponse(_))
     ));
 }
 
 #[tokio::test]
 async fn generated_app_filter_query_is_unquoted_and_omittable() {
-    use a13n::generated::apis::{browsers_api, configuration::Configuration};
+    use a13n::raw::apis::{browsers_api, configuration::Configuration};
     let mut fixture = server(|_| Reply::json(200, sample("BrowserPage"))).await;
     let config = Configuration {
         base_path: fixture.url.clone(),

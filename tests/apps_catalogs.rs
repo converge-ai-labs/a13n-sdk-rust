@@ -1,5 +1,6 @@
+#![cfg(feature = "raw")]
 mod common;
-use a13n::{generated::models as m, resources::*};
+use a13n::{raw::models as m, raw::resources::*};
 use common::{Reply, client, sample, server};
 use serde_json::{Value, json};
 
@@ -21,7 +22,11 @@ async fn apps_preserve_explicit_requests_and_arbitrary_results() {
     })
     .await;
     let c = client(&srv);
-    let app = c.api().runs().at("run").apps().at("app #%");
+    let app = a13n::raw::resources(&c)
+        .runs()
+        .at("run")
+        .apps()
+        .at("app #%");
     app.open(Default::default()).await.unwrap();
     let request = srv.requests.recv().await.unwrap();
     assert_eq!(request.method, "POST");
@@ -80,18 +85,22 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
     })
     .await;
     let c = client(&srv);
-    c.api()
+    a13n::raw::resources(&c)
         .builtin_skills()
         .list(Default::default())
         .await
         .unwrap();
-    c.api()
+    a13n::raw::resources(&c)
         .builtin_skills()
         .at("platform-operations")
         .get(Default::default())
         .await
         .unwrap();
-    c.api().plugins().list(Default::default()).await.unwrap();
+    a13n::raw::resources(&c)
+        .plugins()
+        .list(Default::default())
+        .await
+        .unwrap();
     for path in [
         "/builtin-skills",
         "/builtin-skills/platform-operations",
@@ -102,8 +111,7 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
         assert_eq!(request.target, format!("/prefix/api/v1{path}"));
     }
     let digest = "a".repeat(64);
-    let mut archive = c
-        .api()
+    let mut archive = a13n::raw::resources(&c)
         .builtin_skills()
         .at("platform-operations")
         .content()
@@ -127,7 +135,7 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
             .ends_with(&format!("?package_digest={digest}"))
     );
     let etag = "\"provider:2\"".to_string();
-    c.api()
+    a13n::raw::resources(&c)
         .connector_providers()
         .at("p")
         .delete(ConnectorProviderDeleteOptions {
@@ -136,7 +144,7 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
         })
         .await
         .unwrap();
-    c.api()
+    a13n::raw::resources(&c)
         .memory_providers()
         .at("p")
         .delete(MemoryProviderDeleteOptions {
@@ -145,7 +153,7 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
         })
         .await
         .unwrap();
-    c.api()
+    a13n::raw::resources(&c)
         .model_providers()
         .at("p")
         .delete(ModelProviderDeleteOptions {
@@ -154,7 +162,7 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
         })
         .await
         .unwrap();
-    c.api()
+    a13n::raw::resources(&c)
         .web_providers()
         .at("p")
         .delete(WebProviderDeleteOptions {
@@ -174,8 +182,7 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
         assert_eq!(request.target, format!("/prefix/api/v1/{path}/p"));
         assert!(request.headers.contains("if-match: \"provider:2\""));
     }
-    let page = c
-        .api()
+    let page = a13n::raw::resources(&c)
         .sessions()
         .at("s")
         .threads()
@@ -190,7 +197,7 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
     let target = srv.requests.recv().await.unwrap().target;
     assert!(target.contains("origin=new&origin=child"));
     assert!(target.contains("thread_id=t1&thread_id=t2"));
-    c.api()
+    a13n::raw::resources(&c)
         .usage()
         .members()
         .list(UsageMembersListOptions {
@@ -209,8 +216,7 @@ async fn catalogs_archive_conditional_deletes_and_filtered_pages() {
             .target
             .contains("principal_id=principal")
     );
-    let page = c
-        .api()
+    let page = a13n::raw::resources(&c)
         .usage()
         .runs()
         .list(UsageRunsListOptions {

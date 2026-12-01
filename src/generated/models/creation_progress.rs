@@ -55,12 +55,33 @@ impl CreationProgress {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Profile {
-    #[serde(rename = "headless")]
     Headless,
-    #[serde(rename = "desktop")]
+
     Desktop,
+
+    Unknown(String),
+}
+impl Serialize for Profile {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Headless => "headless",
+            Self::Desktop => "desktop",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Profile {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "headless" => Self::Headless,
+            "desktop" => Self::Desktop,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Profile {
@@ -69,20 +90,49 @@ impl Default for Profile {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Stage {
-    #[serde(rename = "preparing")]
     Preparing,
-    #[serde(rename = "building")]
+
     Building,
-    #[serde(rename = "starting")]
+
     Starting,
-    #[serde(rename = "ready")]
+
     Ready,
-    #[serde(rename = "failed")]
+
     Failed,
-    #[serde(rename = "inactive")]
+
     Inactive,
+
+    Unknown(String),
+}
+impl Serialize for Stage {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Preparing => "preparing",
+            Self::Building => "building",
+            Self::Starting => "starting",
+            Self::Ready => "ready",
+            Self::Failed => "failed",
+            Self::Inactive => "inactive",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Stage {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "preparing" => Self::Preparing,
+            "building" => Self::Building,
+            "starting" => Self::Starting,
+            "ready" => Self::Ready,
+            "failed" => Self::Failed,
+            "inactive" => Self::Inactive,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Stage {

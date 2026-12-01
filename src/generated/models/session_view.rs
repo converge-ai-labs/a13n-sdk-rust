@@ -135,12 +135,33 @@ impl SessionView {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Purpose {
-    #[serde(rename = "conversation")]
     Conversation,
-    #[serde(rename = "memory_organization")]
+
     MemoryOrganization,
+
+    Unknown(String),
+}
+impl Serialize for Purpose {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Conversation => "conversation",
+            Self::MemoryOrganization => "memory_organization",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Purpose {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "conversation" => Self::Conversation,
+            "memory_organization" => Self::MemoryOrganization,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Purpose {

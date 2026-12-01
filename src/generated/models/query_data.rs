@@ -29,16 +29,41 @@ impl QueryData {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ResultType {
-    #[serde(rename = "matrix")]
     Matrix,
-    #[serde(rename = "vector")]
+
     Vector,
-    #[serde(rename = "scalar")]
+
     Scalar,
-    #[serde(rename = "string")]
+
     String,
+
+    Unknown(String),
+}
+impl Serialize for ResultType {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Matrix => "matrix",
+            Self::Vector => "vector",
+            Self::Scalar => "scalar",
+            Self::String => "string",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for ResultType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "matrix" => Self::Matrix,
+            "vector" => Self::Vector,
+            "scalar" => Self::Scalar,
+            "string" => Self::String,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for ResultType {

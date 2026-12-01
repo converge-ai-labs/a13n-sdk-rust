@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ReadView {
-    #[serde(rename = "detailed")]
     Detailed,
-    #[serde(rename = "compact")]
+
     Compact,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ReadView {
@@ -25,10 +27,27 @@ impl std::fmt::Display for ReadView {
         match self {
             Self::Detailed => write!(f, "detailed"),
             Self::Compact => write!(f, "compact"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ReadView {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ReadView {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "detailed" => Self::Detailed,
+            "compact" => Self::Compact,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ReadView {
     fn default() -> ReadView {
         Self::Detailed

@@ -23,12 +23,33 @@ impl Default for ResponseListRunItems {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum View {
-    #[serde(rename = "compact")]
     Compact,
-    #[serde(rename = "detailed")]
+
     Detailed,
+
+    Unknown(String),
+}
+impl Serialize for View {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Compact => "compact",
+            Self::Detailed => "detailed",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for View {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "compact" => Self::Compact,
+            "detailed" => Self::Detailed,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for View {

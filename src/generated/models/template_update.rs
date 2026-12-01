@@ -17,62 +17,56 @@ pub struct TemplateUpdate {
     #[serde(
         rename = "config",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub config: Option<Option<Box<models::TemplateConfig>>>,
+    pub config: crate::Patch<Box<models::TemplateConfig>>,
 
     #[serde(
         rename = "description",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub description: Option<Option<String>>,
+    pub description: crate::Patch<String>,
 
     #[serde(
         rename = "enabled",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub enabled: Option<Option<bool>>,
+    pub enabled: crate::Patch<bool>,
 
     #[serde(
         rename = "labels",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub labels: Option<Option<std::collections::HashMap<String, String>>>,
+    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 
     #[serde(
         rename = "provider_id",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub provider_id: Option<Option<String>>,
+    pub provider_id: crate::Patch<String>,
 }
 
 impl TemplateUpdate {
     /// Fields left out stay unchanged; `description: null` clears it.  A new provider or recipe needs `write` on the provider and applies to environments created afterwards; existing ones keep what they were built with, and the idle policy applies to all of them. `enabled: false` refuses new environments, including reserved ones never created; created ones keep working.
     pub fn new() -> TemplateUpdate {
         TemplateUpdate {
-            config: None,
-            description: None,
-            enabled: None,
-            labels: None,
-            name: None,
-            provider_id: None,
+            config: crate::Patch::Omit,
+            description: crate::Patch::Omit,
+            enabled: crate::Patch::Omit,
+            labels: crate::Patch::Omit,
+            name: crate::Patch::Omit,
+            provider_id: crate::Patch::Omit,
         }
     }
 }

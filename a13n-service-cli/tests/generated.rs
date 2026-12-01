@@ -276,7 +276,7 @@ fn binary_download_streams_exact_bytes_and_requires_destination() {
 
 #[test]
 fn session_labels_replace_without_sending_memory_and_retained_images_stay_binary() {
-    let mut view = serde_json::to_value(a13n::generated::models::SessionView::default()).unwrap();
+    let mut view = serde_json::to_value(a13n::raw::models::SessionView::default()).unwrap();
     view["labels"] = serde_json::json!({});
     view["memory"] = serde_json::json!({"enabled":true,"spaces":[]});
     let (base, server) = serve(vec![(
@@ -1189,7 +1189,7 @@ fn five_oauth_commands_use_generated_dispatch_and_preserve_nullable_disconnectio
 
 #[test]
 fn ordinal_items_flags_dispatch_json_not_binary_and_preserve_windows() {
-    use a13n::generated::models::{Item, RunItems};
+    use a13n::raw::models::{Item, RunItems};
     let mut snapshot = RunItems::default();
     snapshot.run.id = "r".into();
     snapshot.complete = true;
@@ -1319,7 +1319,7 @@ fn events_jsonl_preserves_optional_null_and_populated_item_metadata() {
 #[test]
 fn session_events_emit_typed_jsonl_and_raw_stream_keeps_exact_bytes_without_cursors() {
     use serde_json::json;
-    let mut thread = a13n::generated::models::ThreadState::default();
+    let mut thread = a13n::raw::models::ThreadState::default();
     thread.thread.id = "t".into();
     let values = [
         ("thread", serde_json::to_value(thread).unwrap()),

@@ -54,12 +54,12 @@ def generate_tests(document: dict, nodes: dict, tests: list, output: Path) -> No
     schemas = document["components"]["schemas"]
     source = [
         "// Generated dispatch coverage. Included by tests/coverage.rs.",
-        "use a13n::{resources::*, UploadFile};",
+        "use a13n::{raw::resources::*, UploadFile};",
         "use common::{Reply, server, client};",
     ]
     for test in tests:
         op = test["op"]
-        chain = "client.api()"
+        chain = "a13n::raw::resources(&client)"
         current = ""
         expected = op["path"]
         for segment in test["owner"].split("/") if test["owner"] else []:

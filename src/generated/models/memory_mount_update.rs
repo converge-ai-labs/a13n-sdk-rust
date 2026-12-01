@@ -17,26 +17,24 @@ pub struct MemoryMountUpdate {
     #[serde(
         rename = "access",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub access: Option<Option<models::MemoryAccess>>,
+    pub access: crate::Patch<models::MemoryAccess>,
 
     #[serde(
         rename = "recall",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub recall: Option<Option<bool>>,
+    pub recall: crate::Patch<bool>,
 }
 
 impl MemoryMountUpdate {
     /// Fields left out stay unchanged.
     pub fn new() -> MemoryMountUpdate {
         MemoryMountUpdate {
-            access: None,
-            recall: None,
+            access: crate::Patch::Omit,
+            recall: crate::Patch::Omit,
         }
     }
 }

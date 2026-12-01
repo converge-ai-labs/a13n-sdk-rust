@@ -42,6 +42,7 @@ impl AuthorizationStart {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Method {
     #[serde(rename = "manual_callback")]
     ManualCallback,

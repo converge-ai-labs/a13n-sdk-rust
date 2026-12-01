@@ -14,14 +14,17 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ConnectorAppPage {
     #[serde(rename = "items")]
-    pub items: Vec<models::ConnectorApp>,
+    pub items: Vec<models::ConnectorAppSummary>,
 
     #[serde(rename = "next_cursor", deserialize_with = "Option::deserialize")]
     pub next_cursor: Option<String>,
 }
 
 impl ConnectorAppPage {
-    pub fn new(items: Vec<models::ConnectorApp>, next_cursor: Option<String>) -> ConnectorAppPage {
+    pub fn new(
+        items: Vec<models::ConnectorAppSummary>,
+        next_cursor: Option<String>,
+    ) -> ConnectorAppPage {
         ConnectorAppPage { items, next_cursor }
     }
 }

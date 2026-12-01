@@ -16,34 +16,31 @@ pub struct FindingUpdate {
     #[serde(
         rename = "assessment",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub assessment: Option<Option<models::Assessment>>,
+    pub assessment: crate::Patch<models::Assessment>,
 
     #[serde(
         rename = "assessment_note",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub assessment_note: Option<Option<String>>,
+    pub assessment_note: crate::Patch<String>,
 
     #[serde(
         rename = "closed",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub closed: Option<Option<bool>>,
+    pub closed: crate::Patch<bool>,
 }
 
 impl FindingUpdate {
     pub fn new() -> FindingUpdate {
         FindingUpdate {
-            assessment: None,
-            assessment_note: None,
-            closed: None,
+            assessment: crate::Patch::Omit,
+            assessment_note: crate::Patch::Omit,
+            closed: crate::Patch::Omit,
         }
     }
 }

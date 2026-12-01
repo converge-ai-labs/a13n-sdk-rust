@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct OccurrenceSnapshot {
     #[serde(rename = "invocation")]
-    pub invocation: Box<models::ScheduleInvocationOutput>,
+    pub invocation: Box<models::ScheduleInvocation>,
 
     #[serde(rename = "max_lateness_seconds")]
     pub max_lateness_seconds: i32,
@@ -37,7 +37,7 @@ pub struct OccurrenceSnapshot {
 
 impl OccurrenceSnapshot {
     pub fn new(
-        invocation: models::ScheduleInvocationOutput,
+        invocation: models::ScheduleInvocation,
         max_lateness_seconds: i32,
         name: String,
         schedule: models::ScheduleRule,

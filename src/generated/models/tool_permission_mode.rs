@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ToolPermissionMode {
-    #[serde(rename = "allow")]
     Allow,
-    #[serde(rename = "deny")]
+
     Deny,
-    #[serde(rename = "ask")]
+
     Ask,
-    #[serde(rename = "review")]
+
     Review,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ToolPermissionMode {
@@ -31,10 +33,29 @@ impl std::fmt::Display for ToolPermissionMode {
             Self::Deny => write!(f, "deny"),
             Self::Ask => write!(f, "ask"),
             Self::Review => write!(f, "review"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ToolPermissionMode {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ToolPermissionMode {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "allow" => Self::Allow,
+            "deny" => Self::Deny,
+            "ask" => Self::Ask,
+            "review" => Self::Review,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ToolPermissionMode {
     fn default() -> ToolPermissionMode {
         Self::Allow

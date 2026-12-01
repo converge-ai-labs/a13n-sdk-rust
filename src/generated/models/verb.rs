@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Verb {
-    #[serde(rename = "read")]
     Read,
-    #[serde(rename = "run")]
+
     Run,
-    #[serde(rename = "write")]
+
     Write,
-    #[serde(rename = "admin")]
+
     Admin,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Verb {
@@ -31,10 +33,29 @@ impl std::fmt::Display for Verb {
             Self::Run => write!(f, "run"),
             Self::Write => write!(f, "write"),
             Self::Admin => write!(f, "admin"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Verb {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Verb {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "read" => Self::Read,
+            "run" => Self::Run,
+            "write" => Self::Write,
+            "admin" => Self::Admin,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Verb {
     fn default() -> Verb {
         Self::Read

@@ -1,0 +1,456 @@
+//! Request dispatch and the cursor loop shared by generated builders.
+use crate::{
+    BinaryResponse, Client, Error, ProtocolError, ProtocolKind, UploadFile, client::text_header,
+    resources::query,
+};
+use bytes::{Bytes, BytesMut};
+use futures_util::{Stream, TryStreamExt, future::BoxFuture, stream};
+use reqwest::{Method, RequestBuilder, StatusCode, header::HeaderMap};
+use serde::{Serialize, de::DeserializeOwned};
+use serde_json::{Map, Value};
+use std::{
+    collections::{BTreeMap, HashSet},
+    time::Duration,
+};
+use tokio::time::Instant;
+
+/// HTTP evidence for a request, together with its decoded value.
+#[derive(Clone, Debug)]
+pub struct RawResponse<T> {
+    pub status: StatusCode,
+    pub headers: HeaderMap,
+    pub request_id: Option<String>,
+    pub value: T,
+}
+impl<T> RawResponse<T> {
+    pub(crate) fn new(status: StatusCode, headers: HeaderMap, value: T) -> Self {
+        Self {
+            status,
+            request_id: text_header(&headers, "x-request-id").map(str::to_owned),
+            headers,
+            value,
+        }
+    }
+}
+
+#[derive(Clone)]
+pub(crate) struct Binding {
+    pub client: Client,
+    pub ids: Vec<String>,
+}
+impl Binding {
+    pub fn root(client: Client) -> Self {
+        Self {
+            client,
+            ids: Vec::new(),
+        }
+    }
+    pub fn select(&self, id: String) -> Self {
+        let mut next = self.clone();
+        next.ids.push(id);
+        next
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum Retry {
+    None,
+    SafeRead,
+    SafeRepeatPost,
+    IdempotentKeyedPost,
+}
+#[derive(Clone, Copy)]
+pub(crate) enum Match {
+    None,
+    Required,
+    Optional,
+}
+pub(crate) struct Operation {
+    pub name: &'static str,
+    pub method: Method,
+    pub path: &'static str,
+    pub statuses: &'static [u16],
+    pub retry: Retry,
+    pub if_match: Match,
+    pub workspace: bool,
+    pub required: &'static [&'static str],
+}
+
+enum Body {
+    Empty,
+    Json(Bytes),
+    Binary(reqwest::Body),
+    Multipart(UploadFile),
+    EncodedMultipart { content_type: String, bytes: Bytes },
+    Invalid,
+}
+
+pub(crate) struct Request {
+    client: Client,
+    operation: Operation,
+    ids: Vec<String>,
+    params: Map<String, Value>,
+    headers: BTreeMap<&'static str, String>,
+    body: Body,
+    invalid: bool,
+    pub timeout: Option<Duration>,
+}
+impl Request {
+    pub fn client(&self) -> &Client {
+        &self.client
+    }
+    pub fn id(&self, index: usize) -> &str {
+        &self.ids[index]
+    }
+    pub fn new(client: Client, ids: Vec<String>, operation: Operation) -> Self {
+        Self {
+            client,
+            operation,
+            ids,
+            params: Map::new(),
+            headers: BTreeMap::new(),
+            body: Body::Empty,
+            invalid: false,
+            timeout: None,
+        }
+    }
+    pub fn query(&mut self, key: &'static str, value: impl Serialize) {
+        match serde_json::to_value(value) {
+            Ok(value) => {
+                self.params.insert(key.to_owned(), value);
+            }
+            Err(_) => self.invalid = true,
+        }
+    }
+    pub fn with_query(mut self, key: &'static str, value: impl Serialize) -> Self {
+        self.query(key, value);
+        self
+    }
+    pub fn header(&mut self, key: &'static str, value: impl ToString) {
+        self.headers.insert(key, value.to_string());
+    }
+    pub fn json(mut self, body: &impl Serialize) -> Self {
+        self.body = serde_json::to_vec(body).map_or(Body::Invalid, |v| Body::Json(v.into()));
+        self
+    }
+    pub fn multipart(mut self, file: UploadFile) -> Self {
+        self.body = Body::Multipart(file);
+        self
+    }
+    pub fn binary(mut self, body: reqwest::Body) -> Self {
+        self.body = Body::Binary(body);
+        self
+    }
+    fn deadline(&self) -> Option<Instant> {
+        self.timeout
+            .and_then(|timeout| Instant::now().checked_add(timeout))
+    }
+    fn build(&mut self, client: &Client) -> Result<RequestBuilder, Error> {
+        if self.invalid || matches!(self.body, Body::Invalid) {
+            return Err(Error::InvalidInput);
+        }
+        if matches!(self.operation.if_match, Match::Required)
+            && self.headers.get("If-Match").is_none_or(String::is_empty)
+        {
+            return Err(Error::MissingParameter("If-Match"));
+        }
+        for &name in self.operation.required {
+            if !self.params.contains_key(name)
+                && self.headers.get(name).is_none_or(String::is_empty)
+            {
+                return Err(Error::MissingParameter(name));
+            }
+        }
+        let mut request = client.request(
+            self.operation.method.clone(),
+            self.operation.path,
+            &self.ids,
+        )?;
+        if self.operation.workspace {
+            request = client.scoped_request(request, None);
+        }
+        for (key, value) in &self.headers {
+            request = request.header(*key, value);
+        }
+        for (key, value) in &self.params {
+            request = query(request, key, value)?;
+        }
+        Ok(match &self.body {
+            Body::Empty => request,
+            Body::Json(body) => request
+                .header("Content-Type", "application/json")
+                .body(body.clone()),
+            Body::EncodedMultipart {
+                content_type,
+                bytes,
+            } => request
+                .header("Content-Type", content_type)
+                .body(bytes.clone()),
+            _ => match std::mem::replace(&mut self.body, Body::Empty) {
+                Body::Binary(body) => request.body(body),
+                Body::Multipart(file) => request.multipart(file.form()?),
+                _ => return Err(Error::InvalidInput),
+            },
+        })
+    }
+    fn key(&mut self) -> Result<Option<String>, Error> {
+        if !matches!(self.operation.retry, Retry::IdempotentKeyedPost) {
+            return Ok(None);
+        }
+        let key = crate::workflow::request_key(self.headers.get("Idempotency-Key").cloned())?;
+        self.headers.insert("Idempotency-Key", key.clone());
+        Ok(Some(key))
+    }
+    fn retries(&self, key: Option<&str>) -> u32 {
+        let replayable = matches!(
+            &self.body,
+            Body::Empty | Body::Json(_) | Body::EncodedMultipart { .. }
+        );
+        if self.headers.contains_key("If-Match") || !replayable {
+            return 0;
+        }
+        let safe = match self.operation.retry {
+            Retry::None => false,
+            Retry::SafeRead | Retry::SafeRepeatPost => true,
+            Retry::IdempotentKeyedPost => key.is_some(),
+        };
+        if safe { self.client.max_retries() } else { 0 }
+    }
+    async fn dispatch<T>(
+        mut self,
+        send: impl Fn(
+            Client,
+            RequestBuilder,
+            &'static [u16],
+        ) -> BoxFuture<'static, Result<RawResponse<T>, Error>>,
+    ) -> Result<RawResponse<T>, Error> {
+        let client = self.client.clone();
+        let key = self.key()?;
+        let deadline = self.deadline();
+        if self.client.max_retries() != 0
+            && matches!(&self.body, Body::Multipart(file) if file.body.as_bytes().is_some())
+            && let Body::Multipart(file) = std::mem::replace(&mut self.body, Body::Empty)
+        {
+            // Encode once so every retry reuses the exact multipart boundary and bytes.
+            let form = file.form()?;
+            let content_type = format!("multipart/form-data; boundary={}", form.boundary());
+            let bytes = form
+                .into_stream()
+                .try_fold(BytesMut::new(), |mut body, chunk| async move {
+                    body.extend_from_slice(&chunk);
+                    Ok(body)
+                })
+                .await
+                .map_err(|_| Error::InvalidInput)?
+                .freeze();
+            self.body = Body::EncodedMultipart {
+                content_type,
+                bytes,
+            };
+        }
+        let retries = self.retries(key.as_deref());
+        let operation = self.operation.name;
+        let mut work = async |transport: &Client| {
+            for attempt in 0..=retries {
+                let request = self.build(transport)?;
+                let result = send(transport.clone(), request, self.operation.statuses).await;
+                tracing::debug!(
+                    operation = self.operation.name,
+                    attempt,
+                    status = result
+                        .as_ref()
+                        .map(|r| r.status.as_u16())
+                        .unwrap_or_else(|e| e.status().unwrap_or(0)),
+                    "Service request"
+                );
+                let Some(delay) = result
+                    .as_ref()
+                    .err()
+                    .and_then(|err| retry_delay(err, attempt))
+                else {
+                    return result;
+                };
+                if attempt == retries
+                    || deadline
+                        .is_some_and(|end| end.saturating_duration_since(Instant::now()) <= delay)
+                {
+                    return result;
+                }
+                tokio::time::sleep(delay).await;
+            }
+            unreachable!("request attempts always return")
+        };
+        if let Some(key) = key {
+            client.mutation(operation, key, deadline, work).await
+        } else if let Some(deadline) = deadline {
+            tokio::time::timeout_at(deadline, work(&client))
+                .await
+                .unwrap_or(Err(Error::Timeout))
+        } else {
+            work(&client).await
+        }
+    }
+    pub async fn send_json<T: DeserializeOwned + Default + 'static>(
+        self,
+    ) -> Result<RawResponse<T>, Error> {
+        self.send_json_checked(|_| true).await
+    }
+    pub async fn send_json_checked<T: DeserializeOwned + Default + 'static>(
+        self,
+        valid: impl Fn(&T) -> bool + Send + Sync + 'static,
+    ) -> Result<RawResponse<T>, Error> {
+        let valid = std::sync::Arc::new(valid);
+        self.dispatch(move |client, request, statuses| {
+            let valid = valid.clone();
+            Box::pin(async move {
+                let response = client.json(request, statuses).await?;
+                if !valid(&response.data) {
+                    return Err(crate::ProtocolError::response(
+                        crate::ProtocolKind::InvalidReceipt,
+                        response.status.as_u16(),
+                        &response.headers,
+                    ));
+                }
+                Ok(RawResponse::new(
+                    response.status,
+                    response.headers,
+                    response.data,
+                ))
+            })
+        })
+        .await
+    }
+    pub async fn send_binary(self) -> Result<RawResponse<BinaryResponse>, Error> {
+        self.dispatch(|client, request, statuses| {
+            Box::pin(async move {
+                let response = client.send(request, statuses).await?;
+                Ok(RawResponse::new(
+                    response.status,
+                    response.headers.clone(),
+                    response,
+                ))
+            })
+        })
+        .await
+    }
+}
+
+fn retry_delay(error: &Error, attempt: u32) -> Option<Duration> {
+    match error {
+        Error::Api(e) if matches!(e.status, 408 | 429 | 500..=599) => {
+            if let Some(value) = &e.retry_after {
+                let delay = value
+                    .parse::<u64>()
+                    .map(Duration::from_secs)
+                    .ok()
+                    .or_else(|| {
+                        chrono::DateTime::parse_from_rfc2822(value)
+                            .ok()
+                            .map(|date| {
+                                (date.with_timezone(&chrono::Utc) - chrono::Utc::now())
+                                    .to_std()
+                                    .unwrap_or_default()
+                            })
+                    });
+                if let Some(delay) = delay {
+                    // Decline long waits rather than retrying before the server allows it.
+                    return (delay <= Duration::from_secs(60)).then_some(delay);
+                }
+            }
+        }
+        Error::Connection(e) if !matches!(e.stage, crate::TransportStage::Build) => {}
+        _ => return None,
+    }
+    Some(Duration::from_millis(100 * 2u64.pow(attempt.min(8))))
+}
+
+pub(crate) fn paginate<T, P>(
+    mut request: Request,
+    split: fn(P) -> (Vec<T>, Option<String>),
+) -> impl Stream<Item = Result<T, Error>> + Send + 'static
+where
+    T: Send + 'static,
+    P: DeserializeOwned + Default + Send + 'static,
+{
+    let mut seen = HashSet::new();
+    if let Some(cursor) = request.params.get("cursor").and_then(Value::as_str) {
+        seen.insert(cursor.to_owned());
+    }
+    if request.operation.name == "get_model_catalog" && !request.params.contains_key("limit") {
+        request.query("limit", 100);
+    }
+    // A cursor loop only replays JSON or empty requests; take no live response across yields.
+    stream::try_unfold(
+        (Some(request), Vec::new().into_iter(), seen),
+        move |(mut request, mut items, mut seen)| async move {
+            loop {
+                if let Some(item) = items.next() {
+                    return Ok(Some((item, (request, items, seen))));
+                }
+                let Some(mut next) = request.take() else {
+                    return Ok(None);
+                };
+                let response: RawResponse<P> = next.for_page().send_json().await?;
+                let (values, cursor) = split(response.value);
+                if let Some(cursor) = cursor {
+                    if !seen.insert(cursor.clone()) {
+                        return Err(ProtocolError::response(
+                            ProtocolKind::RepeatedCursor,
+                            response.status.as_u16(),
+                            &response.headers,
+                        ));
+                    }
+                    next.query("cursor", cursor);
+                    next.params.shift_remove("anchor");
+                    request = Some(next);
+                }
+                items = values.into_iter();
+            }
+        },
+    )
+}
+impl Request {
+    fn for_page(&self) -> Self {
+        Self {
+            client: self.client.clone(),
+            ids: self.ids.clone(),
+            params: self.params.clone(),
+            headers: self.headers.clone(),
+            invalid: self.invalid,
+            timeout: self.timeout,
+            operation: Operation {
+                method: self.operation.method.clone(),
+                ..self.operation
+            },
+            body: Body::Empty,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retry_after_waits_longer_than_the_budget_are_not_retried_early() {
+        let error = |value: String| {
+            Error::Api(Box::new(crate::ApiError {
+                status: 429,
+                code: "rate_limited".into(),
+                message: String::new(),
+                details: Value::Null,
+                reason: None,
+                request_id: None,
+                retry_after: Some(value),
+                headers: Default::default(),
+            }))
+        };
+        let future = (chrono::Utc::now() + chrono::TimeDelta::minutes(5)).to_rfc2822();
+        assert_eq!(retry_delay(&error(future), 0), None);
+        assert_eq!(retry_delay(&error("61".into()), 0), None);
+        assert_eq!(
+            retry_delay(&error("60".into()), 0),
+            Some(Duration::from_secs(60))
+        );
+    }
+}

@@ -24,14 +24,37 @@ impl Default for ResponseGetRun {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Lineage {
-    #[serde(rename = "root")]
     Root,
-    #[serde(rename = "continue")]
+
     Continue,
-    #[serde(rename = "fork")]
+
     Fork,
+
+    Unknown(String),
+}
+impl Serialize for Lineage {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Root => "root",
+            Self::Continue => "continue",
+            Self::Fork => "fork",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Lineage {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "root" => Self::Root,
+            "continue" => Self::Continue,
+            "fork" => Self::Fork,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Lineage {
@@ -40,16 +63,41 @@ impl Default for Lineage {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum RevisionSelection {
-    #[serde(rename = "pinned")]
     Pinned,
-    #[serde(rename = "default")]
+
     Default,
-    #[serde(rename = "inherited")]
+
     Inherited,
-    #[serde(rename = "snapshot")]
+
     Snapshot,
+
+    Unknown(String),
+}
+impl Serialize for RevisionSelection {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Pinned => "pinned",
+            Self::Default => "default",
+            Self::Inherited => "inherited",
+            Self::Snapshot => "snapshot",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for RevisionSelection {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "pinned" => Self::Pinned,
+            "default" => Self::Default,
+            "inherited" => Self::Inherited,
+            "snapshot" => Self::Snapshot,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for RevisionSelection {
@@ -59,6 +107,7 @@ impl Default for RevisionSelection {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum View {
     #[serde(rename = "compact")]
     Compact,
@@ -70,12 +119,33 @@ impl Default for View {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum MediaType {
-    #[serde(rename = "text/plain")]
     TextSlashPlain,
-    #[serde(rename = "application/json")]
+
     ApplicationSlashJson,
+
+    Unknown(String),
+}
+impl Serialize for MediaType {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::TextSlashPlain => "text/plain",
+            Self::ApplicationSlashJson => "application/json",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for MediaType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "text/plain" => Self::TextSlashPlain,
+            "application/json" => Self::ApplicationSlashJson,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for MediaType {
@@ -85,6 +155,7 @@ impl Default for MediaType {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Representation {
     #[serde(rename = "fragment")]
     Fragment,

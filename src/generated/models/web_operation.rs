@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum WebOperation {
-    #[serde(rename = "search")]
     Search,
-    #[serde(rename = "scrape")]
+
     Scrape,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for WebOperation {
@@ -25,10 +27,27 @@ impl std::fmt::Display for WebOperation {
         match self {
             Self::Search => write!(f, "search"),
             Self::Scrape => write!(f, "scrape"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for WebOperation {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for WebOperation {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "search" => Self::Search,
+            "scrape" => Self::Scrape,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for WebOperation {
     fn default() -> WebOperation {
         Self::Search

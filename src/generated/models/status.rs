@@ -12,24 +12,26 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Status {
-    #[serde(rename = "waiting")]
     Waiting,
-    #[serde(rename = "ready")]
+
     Ready,
-    #[serde(rename = "stale")]
+
     Stale,
-    #[serde(rename = "offline")]
+
     Offline,
-    #[serde(rename = "disabled")]
+
     Disabled,
-    #[serde(rename = "unsupported")]
+
     Unsupported,
-    #[serde(rename = "not_ready")]
+
     NotReady,
-    #[serde(rename = "capacity")]
+
     Capacity,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Status {
@@ -43,10 +45,33 @@ impl std::fmt::Display for Status {
             Self::Unsupported => write!(f, "unsupported"),
             Self::NotReady => write!(f, "not_ready"),
             Self::Capacity => write!(f, "capacity"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Status {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Status {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "waiting" => Self::Waiting,
+            "ready" => Self::Ready,
+            "stale" => Self::Stale,
+            "offline" => Self::Offline,
+            "disabled" => Self::Disabled,
+            "unsupported" => Self::Unsupported,
+            "not_ready" => Self::NotReady,
+            "capacity" => Self::Capacity,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Status {
     fn default() -> Status {
         Self::Waiting

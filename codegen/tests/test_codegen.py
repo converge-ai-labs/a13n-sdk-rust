@@ -28,7 +28,7 @@ def test_adapter_keeps_typed_unions_and_contract_unchanged() -> None:
         == document["components"]["schemas"]["Control"]["properties"]["control"]["enum"]
     )
     assert all(schemas[name]["x-rust-deny-unknown-fields"] for name in ("Pending", "HistoricalDesktopPending"))
-    assert "x-rust-unknown-enum" not in schemas["ItemKind"]
+    assert schemas["ItemKind"]["x-rust-unknown-enum"]
     for name in ("NewThread",):
         assert schemas[name]["properties"]["message_history"]["x-rust-type"] == (
             "Vec<serde_json::Map<String, serde_json::Value>>"
@@ -110,7 +110,7 @@ def test_cli_has_independent_workspace_and_is_excluded_from_sdk_package() -> Non
 
     sdk = tomllib.loads((ROOT / "Cargo.toml").read_text())
     cli = tomllib.loads((ROOT / "a13n-service-cli/Cargo.toml").read_text())
-    assert cli["dependencies"]["a13n"] == {"path": ".."}
+    assert cli["dependencies"]["a13n"] == {"path": "..", "features": ["raw"]}
     assert cli["package"]["publish"] is False
     assert "a13n-service-cli/**" in sdk["package"]["exclude"]
     assert "tmp/**" in sdk["package"]["exclude"]
@@ -204,7 +204,7 @@ def test_changed_http_contract_regenerates_bindings(tmp_path: Path) -> None:
     codegen.generate_cli(document, nodes, tests, tmp_path / "cli/generated.rs")
     cli = (tmp_path / "cli/generated.rs").read_text()
     assert '"autogen-probe get"' in cli
-    assert "client.api().autogen_probe().get(" in cli
+    assert "raw::resources(client).autogen_probe().get(" in cli
     assert '"/api/v1/autogen-probe"' in cli
     assert 'required_entries: input::many(matches, "required_entries")?.ok_or_else(' in cli
     assert (tmp_path / "cli/schemas.json").exists()
@@ -223,10 +223,10 @@ def test_changed_http_contract_regenerates_bindings(tmp_path: Path) -> None:
     assert "pub struct DesktopAssistanceResource" in ordinary
     assert "pub struct RunDesktopAssistanceCollectionResource" in ordinary
     assert "pub struct RunDesktopAssistanceResource" in ordinary
-    assert "client.api().desktop_assistance().at(" in cli
-    assert "client.api().runs().at(" in cli
+    assert "raw::resources(client).desktop_assistance().at(" in cli
+    assert "raw::resources(client).runs().at(" in cli
     assert "`None` omits this parameter" in ordinary
-    assert "client.api().autogen_probe().get(" in (target / "resource_tests.rs").read_text()
+    assert "a13n::raw::resources(&client).autogen_probe().get(" in (target / "resource_tests.rs").read_text()
 
 
 def test_streaming_and_multimime_adapters_preserve_pinned_contract() -> None:
@@ -389,8 +389,9 @@ def test_browser_navigation_projection_preserves_contract_and_all_other_operatio
         "start_oidc_sign_in",
         "finish_oidc_sign_in",
         "oidc_backchannel_logout",
+        "receive_connector_webhook",
     }
-    assert len(before - after) == 3 and not after - before
+    assert len(before - after) == 4 and not after - before
     assert projected["components"] == document["components"]
     assert document == original
 
@@ -399,7 +400,7 @@ def test_generated_cli_inventory_covers_exact_supported_operations() -> None:
     import re
 
     document = json.loads((ROOT / "contract/openapi.json").read_text())
-    excluded = {"start_oidc_sign_in", "finish_oidc_sign_in", "oidc_backchannel_logout"}
+    excluded = {"start_oidc_sign_in", "finish_oidc_sign_in", "oidc_backchannel_logout", "receive_connector_webhook"}
     expected = {
         (method.upper(), path)
         for path, item in document["paths"].items()
@@ -416,3 +417,20 @@ def test_generated_cli_inventory_covers_exact_supported_operations() -> None:
     assert "search_traces" in (ROOT / "src/generated/apis/runs_api.rs").read_text()
     schemas = json.loads((ROOT / "a13n-service-cli/src/schemas.json").read_text())["components"]
     assert {"OIDCSignIn", "OIDCBrand", "AuthConfiguration"} <= set(schemas)
+
+
+def test_overlay_covers_every_operation_and_rejects_collisions() -> None:
+    import pytest
+
+    document = json.loads((ROOT / "contract/openapi.json").read_text())
+    overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
+    codegen.validate_overlay(document, overlay)
+    operations = overlay["operations"]
+    assert len(operations) == 430
+    assert sum(not row["excluded"] for row in operations.values()) == 426
+    assert sum(row.get("pagination") == "cursor" for row in operations.values()) == 76
+    assert sum(row.get("pagination") == "ordinal" for row in operations.values()) == 1
+    assert sum(row.get("pagination") == "hybrid" for row in operations.values()) == 1
+    operations["create_agent"]["sdk_method"] = operations["list_agents"]["sdk_method"]
+    with pytest.raises(ValueError, match="method collision"):
+        codegen.validate_overlay(document, overlay)

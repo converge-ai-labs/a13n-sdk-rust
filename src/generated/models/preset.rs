@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Preset {
-    #[serde(rename = "execution")]
     Execution,
-    #[serde(rename = "recovery")]
+
     Recovery,
-    #[serde(rename = "answer")]
+
     Answer,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Preset {
@@ -28,10 +30,28 @@ impl std::fmt::Display for Preset {
             Self::Execution => write!(f, "execution"),
             Self::Recovery => write!(f, "recovery"),
             Self::Answer => write!(f, "answer"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Preset {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Preset {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "execution" => Self::Execution,
+            "recovery" => Self::Recovery,
+            "answer" => Self::Answer,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Preset {
     fn default() -> Preset {
         Self::Execution

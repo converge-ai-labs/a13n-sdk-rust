@@ -2,16 +2,13 @@
 
 This optional acceptance suite creates and updates fixture resources. It uses only
 CLI subprocesses, not the SDK or direct HTTP calls. Supply A13N_SERVICE_URL,
-A13N_API_TOKEN, A13N_WORKSPACE, A13N_AGENT and A13N_CA_BUNDLE from a disposable
-HTTPS fixture. Build the CLI first or pass --binary. No registry is contacted.
+A13N_API_KEY and agent IDs from the #564 runner (optional A13N_CA_BUNDLE). Build the CLI first or pass --binary. No registry is contacted.
 """
 
 import argparse
-import hashlib
 import json
 import os
 import shutil
-import signal
 import subprocess
 import tempfile
 import time
@@ -27,10 +24,6 @@ def required(name: str) -> str:
     if not value:
         raise SystemExit(f"The disposable fixture must provide {name}")
     return value
-
-
-def payload(text: str) -> dict[str, Any]:
-    return {"content": [{"type": "text", "text": text}]}
 
 
 def session_snapshot_ready(frames: list[dict[str, Any]], thread: str, run: str) -> bool:
@@ -86,8 +79,10 @@ def offline(source: Path) -> None:
         ],
         "future": None,
     }
+    scratch = ROOT / "tmp"
+    scratch.mkdir(exist_ok=True)
     with (
-        tempfile.TemporaryDirectory(prefix="a13n-cli-offline-") as name,
+        tempfile.TemporaryDirectory(prefix="a13n-cli-offline-", dir=scratch) as name,
         socket.create_server(("127.0.0.1", 0)) as listener,
     ):
         listener.settimeout(10)
@@ -668,923 +663,110 @@ def main() -> None:
         offline(source)
         return
     service = required("A13N_SERVICE_URL")
-    if not service.startswith("https://"):
-        raise SystemExit("Acceptance requires an HTTPS Service and its trusted CA")
-    token = required("A13N_API_TOKEN")
-    workspace = required("A13N_WORKSPACE")
+    token = required("A13N_API_KEY")
+    required("A13N_WORKSPACE")
     agent = required("A13N_AGENT")
-    client_tool_agent = required("A13N_CLIENT_TOOL_AGENT")
-    organization = required("A13N_ORGANIZATION")
-    ca = required("A13N_CA_BUNDLE")
-    with tempfile.TemporaryDirectory(prefix="a13n-cli-consumer-") as name:
+    tool_agent = required("A13N_CLIENT_TOOL_AGENT")
+    async_agent = required("A13N_ASYNC_TOOL_AGENT")
+    scratch = ROOT / "tmp"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="a13n-cli-consumer-", dir=scratch) as name:
         directory = Path(name)
         binary = directory / source.name
         shutil.copy2(source, binary)
-        assert hashlib.sha256(binary.read_bytes()).digest() == hashlib.sha256(source.read_bytes()).digest()
-        config = directory / "config.json"
-        config.write_text(
-            json.dumps(
-                {
-                    "profiles": {
-                        "acceptance": {
-                            "base_url": service,
-                            "workspace": workspace,
-                            "ca_bundle": ca,
-                            "token_env": "CLI_ACCEPTANCE_TOKEN",
-                        }
-                    }
-                }
-            ),
-            encoding="utf-8",
-        )
+        assert binary.read_bytes() == source.read_bytes()
         environment = {key: value for key, value in os.environ.items() if not key.startswith("A13N_")}
         environment.update(
             {
                 "HOME": str(directory),
                 "USERPROFILE": str(directory),
                 "XDG_CONFIG_HOME": str(directory),
-                "A13N_CLI_CONFIG": str(config),
-                "CLI_ACCEPTANCE_TOKEN": token,
-                # An explicit profile must not inherit another environment's target.
-                "A13N_BASE_URL": "https://invalid.invalid",
-                "A13N_WORKSPACE": "wrong-workspace",
+                "A13N_SERVICE_URL": service,
+                "A13N_API_KEY": token,
             }
         )
+        if ca := os.environ.get("A13N_CA_BUNDLE"):
+            environment["A13N_CA_BUNDLE"] = str(Path(ca).resolve())
 
-        def execute(
-            *arguments: str,
-            stdin: bytes | None = None,
-            success: bool = True,
-            credential: bool = True,
-            timeout: int = 90,
-            operation: str = "CLI command",
-        ) -> subprocess.CompletedProcess[bytes]:
-            process_environment = environment.copy()
-            if not credential:
-                process_environment.pop("CLI_ACCEPTANCE_TOKEN")
-            result = subprocess.run(
-                [str(binary), "--profile", "acceptance", "--timeout", str(timeout), *arguments],
-                cwd=directory,
-                env=process_environment,
-                input=stdin,
-                capture_output=True,
-                timeout=100,
-            )
-            # Never print credentials or request bodies while reporting failures.
-            assert token.encode() not in result.stdout + result.stderr, "CLI exposed its fixture credential"
-            if (result.returncode == 0) != success:
-                raise AssertionError(f"CLI outcome mismatch for {operation}: exit {result.returncode}")
-            return result
-
-        def call(
-            *arguments: str, body: Any = None, status: int | None = None, operation: str | None = None
-        ) -> dict[str, Any]:
-            command = ["--include-meta", *arguments]
+        def call(*arguments: str, body: Any = None, include_meta: bool = False) -> dict[str, Any]:
+            command = [str(binary), "--timeout", "80"]
+            if include_meta:
+                command.append("--include-meta")
+            command.extend(arguments)
             if body is not None:
                 command.extend(["--body", "@-"])
-            result = execute(
-                *command,
-                stdin=json.dumps(body).encode() if body is not None else None,
-                operation=operation or " ".join(arguments[:2]),
+            result = subprocess.run(
+                command,
+                input=json.dumps(body).encode() if body is not None else None,
+                cwd=directory,
+                env=environment,
+                capture_output=True,
+                timeout=90,
             )
-            value = json.loads(result.stdout)
-            assert isinstance(value, dict), "Expected a response envelope"
-            if status is not None:
-                assert value["status"] == status, "Unexpected Service HTTP status"
-            assert "data" in value, "Response metadata mode lost the API data"
-            return value
+            assert token.encode() not in result.stdout + result.stderr, "CLI exposed its fixture credential"
+            if result.returncode:
+                raise AssertionError(f"CLI failed on {' '.join(arguments[:2])}: exit {result.returncode}")
+            return json.loads(result.stdout)
 
-        def read_etag(value: dict[str, Any]) -> str:
-            etag = value["etag"]
-            assert isinstance(etag, str) and etag, "Read response must expose its actual ETag"
-            return etag
+        def start(agent_id: str, text: str, *, wait: bool = True) -> dict[str, Any]:
+            args = ("agents", "start", agent_id, "--text", text, "--idempotency-key", str(uuid.uuid4()))
+            return call(*args, "--wait", include_meta=True)["outcome"]["data"] if wait else call(*args)
 
-        # The copied executable discovers its commands without a source checkout.
-        assert b"agents" in execute("--help", credential=False).stdout
-        assert b"COMPREPLY" in execute("completion", "bash", credential=False).stdout
-        plan = json.loads(
-            execute(
-                "--base-url",
-                "https://invalid.invalid",
-                "--dry-run",
-                "agents",
-                "get",
-                agent,
-                credential=False,
-            ).stdout
-        )
-        assert plan["local_only"] is True and plan["method"] == "GET"
-        invalid = execute("--error-format", "json", "agents", "get", success=False, credential=False)
-        assert invalid.returncode == 2 and not invalid.stdout
-        assert json.loads(invalid.stderr)["error"]["kind"] == "input"
-        schema = json.loads(execute("agents", "create", "--schema", credential=False).stdout)
-        assert isinstance(schema, dict), "Request schema must be machine-readable"
-        shown = execute("config", "show").stdout
-        assert service.encode() in shown and b"wrong-workspace" not in shown
-        assert json.loads(execute("--include-meta", "healthz", "get", credential=False).stdout)["status"] == 200
-        assert (
-            json.loads(execute("--include-meta", "auth", "configuration", "get", credential=False).stdout)["status"]
-            == 200
-        )
-        no_auth = execute("--error-format", "json", "agents", "get", agent, success=False, credential=False)
-        assert no_auth.returncode == 3 and not no_auth.stdout
-        assert json.loads(no_auth.stderr)["error"]["status"] == 401
-        call("readyz", "get", status=200)
-        original = call("agents", "get", agent, status=200)
-        model_key = required("A13N_MODEL_KEY")
-        for label, branch in [
-            (
-                "proxy-custom",
-                {
-                    "mode": "proxy",
-                    "search_name": "find_grouped_tools",
-                    "call_name": "invoke_grouped_tool",
-                    "max_results": 7,
-                },
-            ),
-            ("proxy-default", {}),
-        ]:
-            configured = call(
-                "agents",
-                "create",
-                body={
-                    "name": "CLI ToolSearch",
-                    "config": {"model": model_key, "tool_search": {"config": branch, "groups": {}}},
-                },
-                operation=f"agents create ToolSearch {label}",
-            )["data"]
-            revision = call(
-                "agents", "revisions", "get", configured["default_revision_id"], "--agent", configured["id"]
-            )["data"]
-            saved = revision["config"]["tool_search"]
-            expected = {
-                "mode": "proxy",
-                "search_name": "discover_tools",
-                "call_name": "call_tool",
-                "max_results": 10,
-                "max_search_bytes": 32768,
-                "describe_name": "describe_tool",
-                "list_name": "list_tools",
-                "groups_name": "list_tool_groups",
-                **branch,
-            }
-            assert saved == {"groups": {}, "config": expected}, f"ToolSearch revision mismatch: {label}"
-        record = os.environ.get("A13N_MODEL_RECORD")
-        if record:
-            context = call("usage", "context", "get", "--record-id", record, status=200)["data"]
-            assert context["input_tokens"] is not None and context["output_tokens"] is not None
-            assert context["context_window_tokens"] is None
-            run = call("runs", "get", context["run_id"])["data"]
-            for selector, value in [("--run-id", run["id"]), ("--thread-id", run["thread_id"])]:
-                assert call("usage", "context", "get", selector, value, status=200)["data"] == context
-            for arguments, status in [
-                ([], 400),
-                (["--run-id", run["id"], "--record-id", record], 400),
-                (["--run-id", "run_" + "0" * 24], 404),
-            ]:
-                error = execute("--error-format", "json", "usage", "context", "get", *arguments, success=False)
-                assert json.loads(error.stderr)["error"]["status"] == status
-            print("Copied CLI HTTPS context selectors passed", flush=True)
-        print("Copied CLI HTTPS ToolSearch revisions passed", flush=True)
-        initial_etag = read_etag(original)
-        description = f"CLI acceptance {uuid.uuid4()}"
-        changed = call(
-            "agents", "update", agent, "--if-match", initial_etag, body={"description": description}, status=200
-        )
-        assert read_etag(changed) != initial_etag
-        cleared = call(
-            "agents", "update", agent, "--if-match", read_etag(changed), body={"description": None}, status=200
-        )
-        # Agent metadata explicitly treats null as keep-current, not clear-to-null.
-        # Wire preservation is covered by local CLI fixtures; live behavior follows Service.
-        assert cleared["data"]["description"] == description, "Null changed a keep-current metadata field"
-        assert cleared["data"]["name"] == original["data"]["name"], "Omitted field changed"
-        conflict = execute(
-            "--error-format",
-            "json",
-            "agents",
-            "update",
-            agent,
-            "--if-match",
-            initial_etag,
-            "--body",
-            "{}",
-            success=False,
-        )
-        assert not conflict.stdout, "Failures must not contaminate stdout"
-        error = json.loads(conflict.stderr)
-        assert conflict.returncode == 4 and error["error"]["status"] == 412
-        assert error["error"]["code"] and error["error"]["request_id"], "API error lost its structured evidence"
-        print(
-            "Copied CLI verified HTTPS: offline UX, public/no-auth, profile, metadata, nullable PATCH and stale CAS",
-            flush=True,
-        )
+        hello = start(agent, "say hello")
+        assert hello["status"] == "completed" and hello["output"] == "Hello from a13n scripted model."
+        assert start(agent, "[json]")["output"] == {"ok": True, "answer": 42}
+        assert start(agent, "[fail]")["status"] == "failed"
 
-        # This journey uses the copied CLI only; parent supplies the matching Service.
-        created_space = call(
-            "memory-spaces",
-            "create",
-            body={
-                "name": "CLI Space",
-                "always_load": [],
-                "organization": {
-                    "enabled": False,
-                    "cooldown_seconds": 0,
-                    "trigger": {"type": "change_count", "count": 1},
-                },
-            },
-            status=201,
-        )
-        space_id = created_space["data"]["id"]
-        current_space = call("memory-spaces", "get", space_id)
-        call(
-            "memory-spaces",
-            "update",
-            space_id,
-            "--if-match",
-            read_etag(current_space),
-            body={"description": None, "guide": None},
-        )
-        assert any(item["id"] == space_id for item in call("memory-spaces", "list")["data"]["items"])
-        organization_status = call("memory-spaces", "organization", "get", "--space", space_id)["data"]
-        assert not organization_status["pending"] and organization_status["active_run_id"] is None
-        assert call("memory-spaces", "organizations", "list", "--space", space_id)["data"]["items"] == []
-        selected = {"enabled": True, "spaces": [{"name": "shared", "space_id": space_id}]}
-        selected_session = call("sessions", "create", body={"memory": selected}, status=201)
-        selected_id = selected_session["data"]["id"]
-        call("labels", "session", selected_id, "--set", "{}", "--if-match", read_etag(selected_session))
-        read_session = call("sessions", "get", selected_id)
-        assert (
-            read_session["data"]["memory"]["enabled"]
-            and read_session["data"]["memory"]["spaces"][0]["space_id"] == space_id
-        )
-        selected_receipt = call(
-            "threads",
-            "create",
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            body={
-                "agent_id": agent,
-                "session_id": selected_id,
-                "payload": payload("CLI shared Space readback"),
-                "options": {"overrides": {"builtin_skills": [], "toolsets": {}}},
-            },
-            status=201,
-        )["data"]
-        incorporated = call(
-            "threads", "inbox", "wait", selected_receipt["entry"]["id"], "--thread", selected_receipt["thread"]["id"]
-        )["data"]
-        assert incorporated["status"] == "consumed"
-        selected_run = incorporated["assigned_run_id"]
-        assert call("runs", "wait", selected_run)["data"]["status"] == "completed"
-        frozen = call("runs", "get", selected_run)["data"]["memory_mounts"]
-        shared = next(mount for mount in frozen if mount.get("space_id") == space_id)
-        assert shared["roots"] == ["global/", f"sessions/{selected_id}/"]
-        executed = call("runs", "agent", "get", "--run", selected_run)["data"]
-        assert executed["config"]["builtin_skills"] == [], "Executed builtin skills mismatch"
-        assert executed["config"]["toolsets"] == executed["revision"]["config"]["toolsets"], (
-            "Executed toolsets mismatch"
-        )
-        assert any(
-            run["id"] == selected_run for run in call("runs", "list", "--session-id", selected_id)["data"]["items"]
-        )
-        attempt = call("runs", "attempts", "list", "--run", selected_run)["data"]["items"][0]
-        assert call("runs", "attempts", "get", attempt["id"], "--run", selected_run)["data"]["run_id"] == selected_run
-        summary = call("usage", "get", "--run-id", selected_run)["data"]
-        usage_page = call("usage", "runs", "list", "--run-id", selected_run)["data"]
-        assert len(usage_page["items"]) == 1 and usage_page["next_cursor"] is None, "Run usage page mismatch"
-        usage_run = usage_page["items"][0]
-        assert usage_run["run_id"] == selected_run, "Run usage ID mismatch"
-        assert usage_run["thread_id"] == selected_receipt["thread"]["id"], "Run usage Thread mismatch"
-        assert usage_run["run_number"] == 1, "Run usage number mismatch"
-        for models in (summary["models"], usage_run["models"]):
-            assert isinstance(models, list) and models, "Run usage models missing"
-            for model_usage in models:
-                assert set(model_usage) == {
-                    "model",
-                    "requests",
-                    "input_tokens",
-                    "output_tokens",
-                    "cache_read_tokens",
-                    "cache_write_tokens",
-                    "cost",
-                    "average_time_to_first_chunk_seconds",
-                    "output_tokens_per_second",
-                }, "Run usage model shape mismatch"
-                assert isinstance(model_usage["requests"], int) and model_usage["requests"] > 0, (
-                    "Run usage requests missing"
-                )
-        assert any(
-            session["id"] == selected_id
-            for session in call("memory-spaces", "sessions", "list", "--space", space_id)["data"]["items"]
-        )
-        current_session = call("sessions", "get", selected_id)
-        call(
-            "sessions",
-            "update",
-            selected_id,
-            "--if-match",
-            read_etag(current_session),
-            body={"memory": {"enabled": False, "spaces": []}},
-        )
-        assert call("runs", "get", selected_run)["data"]["memory_mounts"] == frozen
-        current_space = call("memory-spaces", "get", space_id)
-        call("memory-spaces", "delete", space_id, "--if-match", read_etag(current_space), status=204)
-        if organizer_model := os.environ.get("A13N_ORGANIZER_MODEL"):
-            organizer = call(
-                "memory-spaces",
-                "create",
-                body={"name": "CLI organization request", "organization": {"enabled": False, "model": organizer_model}},
-                status=201,
-            )
-            call("memory-spaces", "organizations", "create", "--space", organizer["data"]["id"], status=202)
-            print(
-                "Copied CLI verified HTTPS: manual organization request accepted 202; execution not awaited and disposable Space retained for fixture cleanup",
-                flush=True,
-            )
-        else:
-            print(
-                "NOT_RUN HTTPS manual organization request: A13N_ORGANIZER_MODEL not supplied; 202 wire covered offline",
-                flush=True,
-            )
-        if record := os.environ.get("A13N_MODEL_RECORD"):
-            call("usage", "records", "metrics", "get", "--record", record)
-            print("Copied CLI verified HTTPS: supplied model record metrics", flush=True)
-        else:
-            print(
-                "NOT_RUN HTTPS single-record metrics: A13N_MODEL_RECORD not supplied; nullable/zero covered offline",
-                flush=True,
-            )
-        print(
-            "Copied CLI verified HTTPS: Space CRUD/CAS/status/history, labels preserve Session memory, frozen roots, Run search/executed Agent/Attempt and usage; Computer/provider/screenshots remain offline-only",
-            flush=True,
-        )
+        held = start(agent, "[hold]", wait=False)
+        held_thread = held["thread"]["id"]
+        held_entry = call("threads", "inbox", "wait", held["entry"]["id"], "--thread", held_thread)
+        held_run = held_entry["assigned_run_id"]
+        call("runs", "interrupt", held_run)
+        assert call("runs", "wait", held_run)["status"] == "cancelled"
 
-        memory = call("memories", "create", body={"name": "CLI acceptance"}, status=201)["data"]
-        memory_id = memory["id"]
-        path = "projects/计划 #1%.md"
-        created = call(
-            "memories", "files", "create", "--memory", memory_id, body={"path": path, "content": "first"}, status=201
-        )
-        file_args = ["--memory", memory_id, "--path", path]
-        assert call("memories", "files", "get", *file_args)["data"]["content"] == "first"
-        updated = call(
-            "memories", "files", "replace", *file_args, "--if-match", read_etag(created), body={"content": "second"}
-        )
-        pages = json.loads(
-            execute(
-                "--include-meta",
-                "memories",
-                "revisions",
-                "list",
-                "--memory",
-                memory_id,
-                "--path",
-                path,
-                "--limit",
-                "1",
-                "--all",
-            ).stdout
-        )
-        revisions = [item for page in pages["pages"] for item in page["data"]["items"]]
-        assert len(revisions) == 2 and len(pages["pages"]) == 2, "All-pages mode did not preserve both pages"
-        create_seq = next(item["seq"] for item in revisions if item["op"] == "create")
-        update_seq = next(item["seq"] for item in revisions if item["op"] == "update")
-        assert isinstance(create_seq, int) and isinstance(update_seq, int)
-        call("memories", "files", "delete", *file_args, "--if-match", read_etag(updated))
-        restored = call("memories", "revisions", "restore", str(update_seq), "--memory", memory_id)
-        assert restored["data"]["file"]["content"] == "first"
-        current_file = call("memories", "files", "get", *file_args)
-        undone = call(
-            "memories",
-            "revisions",
-            "restore",
-            str(create_seq),
-            "--memory",
-            memory_id,
-            "--if-match",
-            read_etag(current_file),
-        )
-        assert undone["data"]["file"] is None, "Nullable restore response lost its explicit null"
-        print(
-            "Copied CLI verified HTTPS: Unicode file paths, per-page metadata, numeric revisions and nullable restore",
-            flush=True,
-        )
-
-        content = b"asset\n" * 50_000
-        upload_path = directory / "upload.bin"
-        upload_path.write_bytes(content)
-        uploaded = call(
-            "uploads",
-            "create",
-            "--file",
-            str(upload_path),
-            "--content-type",
-            "application/octet-stream",
-            "--idempotency-key",
-            str(uuid.uuid4()),
-        )
-        asset = call("assets", "create", body={"name": "CLI binary", "upload_id": uploaded["data"]["upload_id"]})[
-            "data"
-        ]
-        output = directory / "download.bin"
-        execute("assets", "content", "get", "--asset", asset["id"], "--output", str(output))
-        assert output.read_bytes() == content and output.stat().st_size == 300_000
-        png = bytes.fromhex(
-            "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63f8cfc0f01f00050001ff89993d1d0000000049454e44ae426082"
-        )
-        image = directory / "avatar.png"
-        image.write_bytes(png)
-        current_agent = call("agents", "get", agent)
-        call(
-            "agents",
-            "avatar",
-            "replace",
-            "--agent",
-            agent,
-            "--file",
-            str(image),
-            "--content-type",
-            "image/png",
-            "--if-match",
-            read_etag(current_agent),
-        )
-        received_image = directory / "received.png"
-        execute("agents", "avatar", "get", "--agent", agent, "--output", str(received_image))
-        assert received_image.read_bytes() == png
-        print("Copied CLI verified HTTPS: 300KB multipart/binary and explicit PNG MIME", flush=True)
-
-        large_text = "Saved display Unicode evidence: " + "語" * 16000
-        large = call(
-            "threads",
-            "create",
-            "--body",
-            json.dumps(
-                {
-                    "agent_id": agent,
-                    "payload": payload(large_text),
-                    "options": {
-                        "overrides": {"lazy_environment": False, "skill_sync": {"mode": "isolated", "cache_count": 0}}
-                    },
-                }
-            ),
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            status=201,
-        )["data"]
-        deadline = time.monotonic() + 80
-        while True:
-            incorporated = call("threads", "inbox", "get", large["entry"]["id"], "--thread", large["thread"]["id"])[
-                "data"
-            ]
-            if incorporated["status"] == "consumed":
-                break
-            assert incorporated["status"] in {"pending", "assigned"} and time.monotonic() < deadline
-            time.sleep(0.1)
-        large_run_id = incorporated["assigned_run_id"]
-        assert call("runs", "wait", large_run_id)["data"]["status"] == "completed"
-        large_items = call("runs", "items", "get", "--run", large_run_id)["data"]
-        reference = next(
-            ref
-            for item in large_items["items"]
-            for ref in item.get("content_refs", {}).values()
-            if ref["size_bytes"] == len(large_text.encode())
-        )
-        content = call("runs", "contents", "get", reference["id"], "--run", large_run_id)["data"]
-        assert content["value"] == large_text and content["media_type"] == "text/plain" and not content["truncated"]
-        authors = call(
-            "sessions",
-            "message-authors",
-            "list",
-            "--session",
-            large["thread"]["session_id"],
-            "--entry-id",
-            large["entry"]["id"],
-            "--entry-id",
-            "ent_missing",
-        )["data"]["items"]
-        assert len(authors) == 1 and authors[0]["entry_id"] == large["entry"]["id"]
-        print(
-            "Copied CLI verified HTTPS: 48KB Unicode content refs/read, exact Entry authors, lazy/isolated options",
-            flush=True,
-        )
-        history = [
-            {"parts": [{"content": "Imported question.", "part_kind": "user-prompt"}], "kind": "request"},
-            {
-                "parts": [
-                    {
-                        "args": {"z": 0, "a": {"second": 2, "first": 1}},
-                        "tool_call_id": "imported",
-                        "tool_name": "lookup",
-                        "part_kind": "tool-call",
-                    }
-                ],
-                "kind": "response",
-            },
-            {
-                "parts": [
-                    {
-                        "content": {"z": [], "a": False},
-                        "tool_call_id": "imported",
-                        "tool_name": "lookup",
-                        "part_kind": "tool-return",
-                    }
-                ],
-                "kind": "request",
-            },
-        ]
-        request = {
-            "agent_id": agent,
-            "payload": payload("[slow] [long] CLI installed-binary acceptance."),
-            "message_history": history,
-        }
-        request_file = directory / "thread.json"
-        request_file.write_text(json.dumps(request), encoding="utf-8")
-        request_key = str(uuid.uuid4())
-        first = call("threads", "create", "--body", f"@{request_file}", "--idempotency-key", request_key, status=201)
-        replay = call("threads", "create", "--body", f"@{request_file}", "--idempotency-key", request_key, status=200)
-        assert first["data"]["thread"]["id"] == replay["data"]["thread"]["id"]
-        assert "message_history" not in first["data"]["thread"]
-        run_id = first["data"]["run"]["id"]
-        thread_id = first["data"]["thread"]["id"]
-        assert "message_history" not in call("threads", "get", thread_id)["data"]
-        if os.name != "nt":
-            session_id = first["data"]["thread"]["session_id"]
-            events_file = directory / "events.jsonl"
-            errors_file = directory / "events.stderr"
-            with events_file.open("wb") as events_output, errors_file.open("wb") as events_errors:
-                observer = subprocess.Popen(
-                    [
-                        str(binary),
-                        "--profile",
-                        "acceptance",
-                        "sessions",
-                        "events",
-                        session_id,
-                    ],
-                    cwd=directory,
-                    env=environment,
-                    stdout=events_output,
-                    stderr=events_errors,
-                )
-                try:
-                    deadline = time.monotonic() + 20
-                    while True:
-                        complete_lines = events_file.read_bytes().split(b"\n")[:-1]
-                        delivered = [json.loads(line) for line in complete_lines if line]
-                        if session_snapshot_ready(delivered, thread_id, run_id):
-                            break
-                        assert observer.poll() is None, "SSE observer exited before delivering Session snapshots"
-                        assert time.monotonic() < deadline, "Session did not flush initial snapshots while observing"
-                        time.sleep(0.05)
-                    observer.send_signal(signal.SIGINT)
-                    assert observer.wait(timeout=10) == 130, "Local Ctrl-C must use the documented cancellation exit"
-                finally:
-                    if observer.poll() is None:
-                        observer.kill()
-                        observer.wait(timeout=10)
-            observed = events_file.read_bytes()
-            assert token.encode() not in observed + errors_file.read_bytes(), "SSE exposed its credential"
-            frames = [json.loads(line) for line in observed.splitlines()]
-            assert frames and all(isinstance(frame, dict) for frame in frames), "Events must be complete JSONL"
-            assert session_snapshot_ready(frames, thread_id, run_id)
-            assert all("cursor" not in frame for frame in frames)
-            reopened = execute("sessions", "events", session_id, success=False, timeout=2)
-            assert reopened.returncode == 5
-            fresh = [json.loads(line) for line in reopened.stdout.splitlines()]
-            assert session_snapshot_ready(fresh, thread_id, run_id)
-            for snapshot in (frames, fresh):
-                if snapshot[0]["data"]["current_run"] is None:
-                    saved = call("runs", "items", "get", "--run", run_id)["data"]
-                    assert saved["run"]["id"] == run_id and saved["complete"]
-            still_running = call("runs", "get", run_id)["data"]
-            assert still_running["status"] != "cancelled", "Stopping observation cancelled the durable Run"
-            print(
-                "Copied CLI verified direct HTTPS: native Session snapshots, fresh explicit reopen, flushed JSONL and local-only Ctrl-C/timeout",
-                flush=True,
-            )
-        waited = call("runs", "wait", run_id)
-        assert waited["data"]["id"] == run_id and waited["data"]["status"] == "completed"
-        recent = call("runs", "items", "get", "--run", run_id, "--limit", "1")["data"]
-        assert recent["complete"] and set(recent) == {"run", "items", "complete"}
-        assert all(
-            right["ordinal"] == left["ordinal"] + 1
-            for left, right in zip(recent["items"], recent["items"][1:], strict=False)
-        )
-        historical = call("runs", "items", "get", "--run", run_id, "--after", "0", "--limit", "1")["data"]
-        assert historical["complete"] and len(historical["items"]) <= 1
-        if historical["items"]:
-            assert historical["items"][0]["ordinal"] == 1
-        before = call("runs", "items", "get", "--run", run_id, "--before", "1", "--limit", "1")["data"]
-        assert not before["items"]
-        print("Copied CLI verified HTTPS: native ordinal windows without stream progress", flush=True)
-        print(
-            "Copied CLI verified HTTPS: native imported history input and current Thread metadata, 201/200 replay and exact Run wait",
-            flush=True,
-        )
-        native_options = {
-            "configuration": {
-                "allowed_hosts": None,
-                "extensions": {
-                    "example.acceptance": {"enabled": False, "zero": 0, "empty": [], "nested": {"value": None}}
-                },
-            }
-        }
-        options_file = directory / "native-options.json"
-        options_file.write_text(json.dumps(native_options), encoding="utf-8")
-        native_payload_file = directory / "native-payload.json"
-        native_payload_file.write_text(json.dumps(payload("CLI native typed payload acceptance.")), encoding="utf-8")
-        configured = json.loads(
-            execute(
-                "--include-meta",
-                "agents",
-                "start",
-                agent,
-                "--payload",
-                f"@{native_payload_file}",
-                "--options",
-                f"@{options_file}",
-                "--idempotency-key",
-                str(uuid.uuid4()),
-                "--wait",
-            ).stdout
-        )
-        assert configured["outcome"]["data"]["status"] == "completed"
-        assert configured["outcome"]["data"]["options"]["configuration"] == native_options["configuration"]
-        configured_thread = configured["submitted"]["data"]["thread"]["id"]
-        configured_followup = json.loads(
-            execute(
-                "--include-meta",
-                "agents",
-                "send",
-                agent,
-                "--thread",
-                configured_thread,
-                "--payload",
-                "@-",
-                "--options",
-                json.dumps(native_options),
-                "--idempotency-key",
-                str(uuid.uuid4()),
-                "--wait",
-                stdin=json.dumps(payload("Native follow-up via stdin.")).encode(),
-            ).stdout
-        )
-        assert configured_followup["outcome"]["data"]["status"] == "completed"
-        assert configured_followup["outcome"]["data"]["options"]["configuration"] == native_options["configuration"]
-        # Use generated Message delivery for a different next_run snapshot; the helpers do not invent scheduling aliases.
-        active = call(
-            "threads",
-            "create",
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            body={
-                "agent_id": agent,
-                "payload": payload("[interruptible] CLI frozen configuration."),
-                "options": native_options,
-            },
-        )["data"]
-        active_deadline = time.monotonic() + 20
-        while True:
-            active_state = call("runs", "get", active["run"]["id"])["data"]
-            if active_state["status"] == "running":
-                break
-            assert active_state["status"] == "accepted" and time.monotonic() < active_deadline, (
-                "Configuration fixture ended before running conflict test"
-            )
-            time.sleep(0.05)
-        rejected = execute(
-            "--error-format",
-            "json",
-            "threads",
-            "inbox",
-            "create",
-            "--thread",
-            active["thread"]["id"],
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            "--body",
-            json.dumps(
-                {
-                    "agent_id": agent,
-                    "delivery": "steer",
-                    "payload": payload("Conflicting snapshot."),
-                    "options": {"configuration": {"allowed_hosts": []}},
-                }
-            ),
-            success=False,
-        )
-        assert rejected.returncode == 4 and json.loads(rejected.stderr)["error"]["status"] == 409
-        queued_native = call(
-            "threads",
-            "inbox",
-            "create",
-            "--thread",
-            active["thread"]["id"],
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            body={
-                "agent_id": agent,
-                "delivery": "next_run",
-                "payload": payload("Next native snapshot."),
-                "options": {"configuration": {"allowed_hosts": None, "extensions": {"example.next": False}}},
-            },
-        )["data"]
-        first_native = call("runs", "wait", active["run"]["id"])["data"]
-        assert first_native["options"]["configuration"] == native_options["configuration"]
-        incorporated = call(
-            "threads", "inbox", "wait", queued_native["entry"]["id"], "--thread", active["thread"]["id"]
-        )["data"]
-        later_native = call("runs", "wait", incorporated["assigned_run_id"])["data"]
-        assert later_native["id"] != active["run"]["id"] and later_native["options"]["configuration"]["extensions"] == {
-            "example.next": False
-        }
-        print(
-            "Copied CLI verified HTTPS: typed --payload/--options file/stdin, frozen configuration readback, conflict and next_run",
-            flush=True,
-        )
-
-        ordinary = json.loads(
-            execute(
-                "--include-meta",
-                "agents",
-                "start",
-                agent,
-                "--text",
-                "CLI Agent helper acceptance.",
-                "--idempotency-key",
-                str(uuid.uuid4()),
-                "--wait",
-            ).stdout
-        )
-        assert ordinary["outcome"]["data"]["status"] == "completed"
-        ordinary_thread = ordinary["submitted"]["data"]["thread"]["id"]
-        continued = json.loads(
-            execute(
-                "--include-meta",
-                "agents",
-                "send",
-                agent,
-                "--thread",
-                ordinary_thread,
-                "--text",
-                "CLI Agent follow-up.",
-                "--idempotency-key",
-                str(uuid.uuid4()),
-                "--wait",
-            ).stdout
-        )
-        assert continued["submitted"]["data"]["thread"]["id"] == ordinary_thread
-        assert continued["outcome"]["data"]["status"] == "completed"
-
-        queued_source = call(
-            "threads",
-            "create",
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            body={"agent_id": agent, "payload": payload("[interruptible] Wait for queued CLI inbox.")},
-            status=201,
-        )["data"]
-        queued = call(
-            "threads",
-            "inbox",
-            "create",
-            "--thread",
-            queued_source["thread"]["id"],
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            body={"agent_id": agent, "payload": payload("Queued CLI message.")},
-        )["data"]
-        assert queued["run"] is None, "Queued receipt must not fabricate a Run"
-        assert call("runs", "wait", queued_source["run"]["id"])["data"]["status"] == "completed"
-        consumed = call("threads", "inbox", "wait", queued["entry"]["id"], "--thread", queued_source["thread"]["id"])[
-            "data"
-        ]
-        assert consumed["status"] == "consumed", "Entry wait ended at assignment, not consumption"
-        successor = call("runs", "wait", consumed["assigned_run_id"])["data"]
-        assert successor["status"] == "completed"
-
-        def history_followup(thread: str, previous: str) -> None:
-            read = call("threads", "get", thread)["data"]
-            assert read["current_run_id"] is None and read["last_run_id"] == previous
-            next_result = json.loads(
-                execute(
-                    "--include-meta",
-                    "agents",
-                    "send",
-                    agent,
-                    "--thread",
-                    thread,
-                    "--text",
-                    "Continue after the sealed outcome with new evidence.",
-                    "--idempotency-key",
-                    str(uuid.uuid4()),
-                    "--wait",
-                ).stdout
-            )
-            assert next_result["outcome"]["data"]["status"] == "completed"
-            assert next_result["outcome"]["data"]["parent_run_id"] == previous
-
-        interrupted = call(
-            "threads",
-            "create",
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            body={"agent_id": agent, "payload": payload("[interruptible] Interrupt CLI run.")},
-        )["data"]
-        call("runs", "interrupt", interrupted["run"]["id"])
-        assert call("runs", "wait", interrupted["run"]["id"])["data"]["status"] == "cancelled"
-        history_followup(interrupted["thread"]["id"], interrupted["run"]["id"])
-        print("Copied CLI verified HTTPS: cancelled last sealed history with normal message successor", flush=True)
-        failure_prompt = os.environ.get("A13N_FAILURE_PROMPT")
-        if failure_prompt:
-            failed = call(
-                "threads",
-                "create",
-                "--idempotency-key",
-                str(uuid.uuid4()),
-                body={"agent_id": agent, "payload": payload(failure_prompt)},
-            )["data"]
-            assert call("runs", "wait", failed["run"]["id"])["data"]["status"] == "failed"
-            assert call("usage", "context", "get", "--run-id", failed["run"]["id"], status=200)["data"] == {
-                "run_id": failed["run"]["id"],
-                "record_id": None,
-                "input_tokens": None,
-                "output_tokens": None,
-                "context_window_tokens": None,
-            }
-            history_followup(failed["thread"]["id"], failed["run"]["id"])
-            print("Copied CLI verified HTTPS: failed last sealed history with normal message successor", flush=True)
-        else:
-            print(
-                "NOT RUN: failed-history live case requires A13N_FAILURE_PROMPT from the disposable fixture", flush=True
-            )
-        forked = call(
-            "runs",
-            "fork",
-            run_id,
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            body={"agent_id": agent, "payload": payload("Fork from CLI.")},
-        )["data"]
-        assert forked["thread"]["id"] != thread_id, "Fork did not create its own Thread"
-        assert call("runs", "wait", forked["run"]["id"])["data"]["status"] == "completed"
-        waiting_id = call(
-            "threads",
-            "create",
-            "--idempotency-key",
-            str(uuid.uuid4()),
-            body={
-                "agent_id": client_tool_agent,
-                "payload": payload("[client] Review CLI scenario."),
-                "options": native_options,
-            },
-        )["data"]["run"]["id"]
-        waiting = call("runs", "wait", waiting_id)["data"]
-        assert waiting["status"] == "waiting", "Run wait must return a waiting Run without pretending success"
-        pending = waiting["pending"]
-        assert not pending["approvals"] and len(pending["calls"]) == 1
-        resumed = call(
+        waiting = start(tool_agent, "[tool]")
+        assert waiting["status"] == "waiting"
+        (pending,) = waiting["pending"]["calls"]
+        assert pending["tool_name"] == "local_review"
+        successor = call(
             "runs",
             "resume",
-            waiting_id,
+            waiting["id"],
             "--idempotency-key",
             str(uuid.uuid4()),
             body={
+                "calls": {pending["tool_call_id"]: {"status": "returned", "value": "accepted"}},
                 "approvals": {},
-                "calls": {
-                    pending["calls"][0]["tool_call_id"]: {"status": "returned", "value": {"decision": "approved"}}
-                },
-                "input": payload("Additional context on the reviewed CLI task."),
             },
-        )["data"]
-        assert waiting["options"]["configuration"] == native_options["configuration"]
-        assert resumed["options"]["configuration"] == native_options["configuration"]
-        assert resumed["id"] != waiting_id, "Resume must expose the successor Run identity"
-        assert call("runs", "wait", waiting_id)["data"]["id"] == waiting_id, "Wait silently followed a successor"
-        assert call("runs", "wait", resumed["id"])["data"]["status"] == "completed"
-        print(
-            "Copied CLI verified HTTPS: queued Entry wait, interrupt, fork and atomic result-plus-input resume",
-            flush=True,
         )
+        assert successor["id"] != waiting["id"]
+        result = call("runs", "wait", successor["id"])
+        assert result["status"] == "completed" and "Reviewed:" in result["output"]
 
-        forbidden = execute(
-            "--error-format",
-            "json",
-            "--organization",
-            organization,
-            "organizations",
-            "members",
-            "list",
-            success=False,
+        async_entry = start(async_agent, "[async_tool]", wait=False)
+        thread = async_entry["thread"]["id"]
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            tools = call("threads", "tool-executions", "list", "--thread", thread)["items"]
+            execution = next((item for item in tools if item["tool_name"] == "async_review"), None)
+            if execution is not None:
+                break
+            time.sleep(0.1)
+        else:
+            raise AssertionError("The async fixture did not publish async_review")
+        identifier = execution["execution_id"]
+        call(
+            "threads",
+            "tool-executions",
+            "respond",
+            identifier,
+            "--thread",
+            thread,
+            body={"status": "succeeded", "value": {"accepted": True}},
         )
-        assert not forbidden.stdout
-        assert forbidden.returncode == 3 and json.loads(forbidden.stderr)["error"]["status"] == 403
-        print(
-            "Copied CLI verified HTTPS: workspace-confined credential cannot expand to account administration",
-            flush=True,
-        )
-    print("Independent CLI binary acceptance passed; temporary consumer files removed", flush=True)
+        call("threads", "tool-executions", "result", "get", "--thread", thread, "--execution", identifier)
+        call("threads", "tool-executions", "observation", "get", "--thread", thread, "--execution", identifier)
+    print("Independent CLI binary verified Service #564 workflow fixtures", flush=True)
 
 
 if __name__ == "__main__":

@@ -78,14 +78,37 @@ impl AuthorizationStatus {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum State {
-    #[serde(rename = "disconnected")]
     Disconnected,
-    #[serde(rename = "connected")]
+
     Connected,
-    #[serde(rename = "reauthentication_required")]
+
     ReauthenticationRequired,
+
+    Unknown(String),
+}
+impl Serialize for State {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Disconnected => "disconnected",
+            Self::Connected => "connected",
+            Self::ReauthenticationRequired => "reauthentication_required",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for State {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "disconnected" => Self::Disconnected,
+            "connected" => Self::Connected,
+            "reauthentication_required" => Self::ReauthenticationRequired,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for State {

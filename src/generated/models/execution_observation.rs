@@ -38,14 +38,37 @@ impl ExecutionObservation {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Source {
-    #[serde(rename = "live")]
     Live,
-    #[serde(rename = "retained")]
+
     Retained,
-    #[serde(rename = "unavailable")]
+
     Unavailable,
+
+    Unknown(String),
+}
+impl Serialize for Source {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Live => "live",
+            Self::Retained => "retained",
+            Self::Unavailable => "unavailable",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Source {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "live" => Self::Live,
+            "retained" => Self::Retained,
+            "unavailable" => Self::Unavailable,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Source {

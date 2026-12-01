@@ -12,20 +12,20 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ApplicationStatus {
-    #[serde(rename = "applied")]
     Applied,
-    #[serde(rename = "pending")]
+
     Pending,
-    #[serde(rename = "retry")]
+
     Retry,
-    #[serde(rename = "on_next_use")]
+
     OnNextUse,
-    #[serde(rename = "on_create")]
+
     OnCreate,
-    #[serde(rename = "unknown")]
-    Unknown,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ApplicationStatus {
@@ -36,11 +36,30 @@ impl std::fmt::Display for ApplicationStatus {
             Self::Retry => write!(f, "retry"),
             Self::OnNextUse => write!(f, "on_next_use"),
             Self::OnCreate => write!(f, "on_create"),
-            Self::Unknown => write!(f, "unknown"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ApplicationStatus {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ApplicationStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "applied" => Self::Applied,
+            "pending" => Self::Pending,
+            "retry" => Self::Retry,
+            "on_next_use" => Self::OnNextUse,
+            "on_create" => Self::OnCreate,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ApplicationStatus {
     fn default() -> ApplicationStatus {
         Self::Applied

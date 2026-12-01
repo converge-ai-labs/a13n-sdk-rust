@@ -22,44 +22,40 @@ pub struct SessionUpdate {
     #[serde(
         rename = "labels",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub labels: Option<Option<std::collections::HashMap<String, String>>>,
+    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
 
     #[serde(
         rename = "memory",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub memory: Option<Option<Box<models::SessionMemorySettings>>>,
+    pub memory: crate::Patch<Box<models::SessionMemorySettings>>,
 
     #[serde(
         rename = "origin",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub origin: Option<Option<Box<models::SessionOrigin>>>,
+    pub origin: crate::Patch<Box<models::SessionOrigin>>,
 
     #[serde(
         rename = "title",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub title: Option<Option<String>>,
+    pub title: crate::Patch<String>,
 }
 
 impl SessionUpdate {
     pub fn new() -> SessionUpdate {
         SessionUpdate {
             auto_recreate_lost_environment: None,
-            labels: None,
-            memory: None,
-            origin: None,
-            title: None,
+            labels: crate::Patch::Omit,
+            memory: crate::Patch::Omit,
+            origin: crate::Patch::Omit,
+            title: crate::Patch::Omit,
         }
     }
 }

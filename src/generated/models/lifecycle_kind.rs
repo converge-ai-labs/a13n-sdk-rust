@@ -12,50 +12,52 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum LifecycleKind {
-    #[serde(rename = "run.accepted")]
     RunAccepted,
-    #[serde(rename = "run.running")]
+
     RunRunning,
-    #[serde(rename = "run.waiting")]
+
     RunWaiting,
-    #[serde(rename = "run.completed")]
+
     RunCompleted,
-    #[serde(rename = "run.failed")]
+
     RunFailed,
-    #[serde(rename = "run.cancelled")]
+
     RunCancelled,
-    #[serde(rename = "run_attempt.leased")]
+
     RunAttemptLeased,
-    #[serde(rename = "run_attempt.running")]
+
     RunAttemptRunning,
-    #[serde(rename = "run_attempt.succeeded")]
+
     RunAttemptSucceeded,
-    #[serde(rename = "run_attempt.yielded")]
+
     RunAttemptYielded,
-    #[serde(rename = "run_attempt.failed")]
+
     RunAttemptFailed,
-    #[serde(rename = "run_attempt.cancelled")]
+
     RunAttemptCancelled,
-    #[serde(rename = "schedule.enabled")]
+
     ScheduleEnabled,
-    #[serde(rename = "schedule.paused")]
+
     SchedulePaused,
-    #[serde(rename = "schedule.completed")]
+
     ScheduleCompleted,
-    #[serde(rename = "schedule.archived")]
+
     ScheduleArchived,
-    #[serde(rename = "schedule_occurrence.submitted")]
+
     ScheduleOccurrenceSubmitted,
-    #[serde(rename = "schedule_occurrence.skipped")]
+
     ScheduleOccurrenceSkipped,
-    #[serde(rename = "schedule_occurrence.failed")]
+
     ScheduleOccurrenceFailed,
-    #[serde(rename = "schedule_occurrence.cancelled")]
+
     ScheduleOccurrenceCancelled,
-    #[serde(rename = "schedule_occurrence.completed")]
+
     ScheduleOccurrenceCompleted,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for LifecycleKind {
@@ -82,10 +84,46 @@ impl std::fmt::Display for LifecycleKind {
             Self::ScheduleOccurrenceFailed => write!(f, "schedule_occurrence.failed"),
             Self::ScheduleOccurrenceCancelled => write!(f, "schedule_occurrence.cancelled"),
             Self::ScheduleOccurrenceCompleted => write!(f, "schedule_occurrence.completed"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for LifecycleKind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for LifecycleKind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "run.accepted" => Self::RunAccepted,
+            "run.running" => Self::RunRunning,
+            "run.waiting" => Self::RunWaiting,
+            "run.completed" => Self::RunCompleted,
+            "run.failed" => Self::RunFailed,
+            "run.cancelled" => Self::RunCancelled,
+            "run_attempt.leased" => Self::RunAttemptLeased,
+            "run_attempt.running" => Self::RunAttemptRunning,
+            "run_attempt.succeeded" => Self::RunAttemptSucceeded,
+            "run_attempt.yielded" => Self::RunAttemptYielded,
+            "run_attempt.failed" => Self::RunAttemptFailed,
+            "run_attempt.cancelled" => Self::RunAttemptCancelled,
+            "schedule.enabled" => Self::ScheduleEnabled,
+            "schedule.paused" => Self::SchedulePaused,
+            "schedule.completed" => Self::ScheduleCompleted,
+            "schedule.archived" => Self::ScheduleArchived,
+            "schedule_occurrence.submitted" => Self::ScheduleOccurrenceSubmitted,
+            "schedule_occurrence.skipped" => Self::ScheduleOccurrenceSkipped,
+            "schedule_occurrence.failed" => Self::ScheduleOccurrenceFailed,
+            "schedule_occurrence.cancelled" => Self::ScheduleOccurrenceCancelled,
+            "schedule_occurrence.completed" => Self::ScheduleOccurrenceCompleted,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for LifecycleKind {
     fn default() -> LifecycleKind {
         Self::RunAccepted

@@ -41,12 +41,33 @@ impl ToolReviewRule {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum OnFlagged {
-    #[serde(rename = "deny")]
     Deny,
-    #[serde(rename = "approval_required")]
+
     ApprovalRequired,
+
+    Unknown(String),
+}
+impl Serialize for OnFlagged {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Deny => "deny",
+            Self::ApprovalRequired => "approval_required",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for OnFlagged {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "deny" => Self::Deny,
+            "approval_required" => Self::ApprovalRequired,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for OnFlagged {

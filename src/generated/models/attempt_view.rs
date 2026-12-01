@@ -94,14 +94,37 @@ impl AttemptView {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum StartReason {
-    #[serde(rename = "initial")]
     Initial,
-    #[serde(rename = "recovery")]
+
     Recovery,
-    #[serde(rename = "handoff")]
+
     Handoff,
+
+    Unknown(String),
+}
+impl Serialize for StartReason {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Initial => "initial",
+            Self::Recovery => "recovery",
+            Self::Handoff => "handoff",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for StartReason {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "initial" => Self::Initial,
+            "recovery" => Self::Recovery,
+            "handoff" => Self::Handoff,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for StartReason {
@@ -110,20 +133,49 @@ impl Default for StartReason {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Status {
-    #[serde(rename = "leased")]
     Leased,
-    #[serde(rename = "running")]
+
     Running,
-    #[serde(rename = "succeeded")]
+
     Succeeded,
-    #[serde(rename = "yielded")]
+
     Yielded,
-    #[serde(rename = "failed")]
+
     Failed,
-    #[serde(rename = "cancelled")]
+
     Cancelled,
+
+    Unknown(String),
+}
+impl Serialize for Status {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Leased => "leased",
+            Self::Running => "running",
+            Self::Succeeded => "succeeded",
+            Self::Yielded => "yielded",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Status {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "leased" => Self::Leased,
+            "running" => Self::Running,
+            "succeeded" => Self::Succeeded,
+            "yielded" => Self::Yielded,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Status {

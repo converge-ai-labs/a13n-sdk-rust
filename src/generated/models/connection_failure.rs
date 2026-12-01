@@ -44,12 +44,33 @@ impl ConnectionFailure {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Reason {
-    #[serde(rename = "rejected")]
     Rejected,
-    #[serde(rename = "outcome_unknown")]
+
     OutcomeUnknown,
+
+    Unknown(String),
+}
+impl Serialize for Reason {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Rejected => "rejected",
+            Self::OutcomeUnknown => "outcome_unknown",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Reason {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "rejected" => Self::Rejected,
+            "outcome_unknown" => Self::OutcomeUnknown,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Reason {

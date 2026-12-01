@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum SystemPreset {
-    #[serde(rename = "general")]
     General,
-    #[serde(rename = "journal")]
+
     Journal,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for SystemPreset {
@@ -25,10 +27,27 @@ impl std::fmt::Display for SystemPreset {
         match self {
             Self::General => write!(f, "general"),
             Self::Journal => write!(f, "journal"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for SystemPreset {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for SystemPreset {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "general" => Self::General,
+            "journal" => Self::Journal,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for SystemPreset {
     fn default() -> SystemPreset {
         Self::General

@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum OperatingSystem {
-    #[serde(rename = "linux")]
     Linux,
-    #[serde(rename = "macos")]
+
     Macos,
-    #[serde(rename = "windows")]
+
     Windows,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for OperatingSystem {
@@ -28,10 +30,28 @@ impl std::fmt::Display for OperatingSystem {
             Self::Linux => write!(f, "linux"),
             Self::Macos => write!(f, "macos"),
             Self::Windows => write!(f, "windows"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for OperatingSystem {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for OperatingSystem {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "linux" => Self::Linux,
+            "macos" => Self::Macos,
+            "windows" => Self::Windows,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for OperatingSystem {
     fn default() -> OperatingSystem {
         Self::Linux

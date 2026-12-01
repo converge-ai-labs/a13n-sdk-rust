@@ -43,14 +43,37 @@ impl ComputerCheck {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Status {
-    #[serde(rename = "checked")]
     Checked,
-    #[serde(rename = "unsupported")]
+
     Unsupported,
-    #[serde(rename = "not_ready")]
+
     NotReady,
+
+    Unknown(String),
+}
+impl Serialize for Status {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Checked => "checked",
+            Self::Unsupported => "unsupported",
+            Self::NotReady => "not_ready",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Status {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "checked" => Self::Checked,
+            "unsupported" => Self::Unsupported,
+            "not_ready" => Self::NotReady,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Status {

@@ -6,16 +6,20 @@ version = 4
 name = "a13n"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "bytes",
  "chrono",
+ "futures-util",
  "getrandom 0.4.3",
  "reqwest",
+ "ring",
  "serde",
  "serde_json",
  "serde_repr",
  "serde_with",
  "tokio",
  "tokio-util",
+ "tracing",
  "url",
  "uuid",
 ]

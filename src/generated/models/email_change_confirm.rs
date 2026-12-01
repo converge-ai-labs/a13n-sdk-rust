@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EmailChangeConfirm {
     #[serde(rename = "token")]
     pub token: String,
@@ -20,5 +20,10 @@ pub struct EmailChangeConfirm {
 impl EmailChangeConfirm {
     pub fn new(token: String) -> EmailChangeConfirm {
         EmailChangeConfirm { token }
+    }
+}
+impl std::fmt::Debug for EmailChangeConfirm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("EmailChangeConfirm { .. }")
     }
 }

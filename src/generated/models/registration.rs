@@ -19,7 +19,7 @@ pub struct Registration {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub declared_capabilities: Option<Option<Box<models::EnvironmentPermissionSetInput>>>,
+    pub declared_capabilities: Option<Option<Box<models::EnvironmentPermissionSet>>>,
 
     #[serde(rename = "default_working_directory")]
     pub default_working_directory: String,
@@ -39,7 +39,7 @@ pub struct Registration {
     pub name: String,
 
     #[serde(rename = "permission_ceiling", skip_serializing_if = "Option::is_none")]
-    pub permission_ceiling: Option<Box<models::EnvironmentPermissionSetInput>>,
+    pub permission_ceiling: Option<Box<models::EnvironmentPermissionSet>>,
 }
 
 impl Registration {

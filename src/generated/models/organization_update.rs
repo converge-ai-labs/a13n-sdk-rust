@@ -16,14 +16,15 @@ pub struct OrganizationUpdate {
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl OrganizationUpdate {
     pub fn new() -> OrganizationUpdate {
-        OrganizationUpdate { name: None }
+        OrganizationUpdate {
+            name: crate::Patch::Omit,
+        }
     }
 }

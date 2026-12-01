@@ -68,12 +68,33 @@ impl MemorySource {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Kind {
-    #[serde(rename = "record")]
     Record,
-    #[serde(rename = "file")]
+
     File,
+
+    Unknown(String),
+}
+impl Serialize for Kind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Record => "record",
+            Self::File => "file",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Kind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "record" => Self::Record,
+            "file" => Self::File,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Kind {
@@ -82,24 +103,57 @@ impl Default for Kind {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Status {
-    #[serde(rename = "recalled")]
     Recalled,
-    #[serde(rename = "failed")]
+
     Failed,
-    #[serde(rename = "timeout")]
+
     Timeout,
-    #[serde(rename = "full")]
+
     Full,
-    #[serde(rename = "changes")]
+
     Changes,
-    #[serde(rename = "unchanged")]
+
     Unchanged,
-    #[serde(rename = "omitted")]
+
     Omitted,
-    #[serde(rename = "unavailable")]
+
     Unavailable,
+
+    Unknown(String),
+}
+impl Serialize for Status {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Recalled => "recalled",
+            Self::Failed => "failed",
+            Self::Timeout => "timeout",
+            Self::Full => "full",
+            Self::Changes => "changes",
+            Self::Unchanged => "unchanged",
+            Self::Omitted => "omitted",
+            Self::Unavailable => "unavailable",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Status {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "recalled" => Self::Recalled,
+            "failed" => Self::Failed,
+            "timeout" => Self::Timeout,
+            "full" => Self::Full,
+            "changes" => Self::Changes,
+            "unchanged" => Self::Unchanged,
+            "omitted" => Self::Omitted,
+            "unavailable" => Self::Unavailable,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Status {

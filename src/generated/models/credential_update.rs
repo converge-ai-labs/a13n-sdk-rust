@@ -16,25 +16,23 @@ pub struct CredentialUpdate {
     #[serde(
         rename = "description",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub description: Option<Option<String>>,
+    pub description: crate::Patch<String>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl CredentialUpdate {
     pub fn new() -> CredentialUpdate {
         CredentialUpdate {
-            description: None,
-            name: None,
+            description: crate::Patch::Omit,
+            name: crate::Patch::Omit,
         }
     }
 }

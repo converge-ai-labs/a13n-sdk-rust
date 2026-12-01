@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum McpAuth {
-    #[serde(rename = "none")]
     None,
-    #[serde(rename = "bearer")]
+
     Bearer,
-    #[serde(rename = "headers")]
+
     Headers,
-    #[serde(rename = "oauth")]
+
     Oauth,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for McpAuth {
@@ -31,10 +33,29 @@ impl std::fmt::Display for McpAuth {
             Self::Bearer => write!(f, "bearer"),
             Self::Headers => write!(f, "headers"),
             Self::Oauth => write!(f, "oauth"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for McpAuth {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for McpAuth {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "none" => Self::None,
+            "bearer" => Self::Bearer,
+            "headers" => Self::Headers,
+            "oauth" => Self::Oauth,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for McpAuth {
     fn default() -> McpAuth {
         Self::None

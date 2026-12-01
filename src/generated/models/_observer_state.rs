@@ -21,9 +21,21 @@ pub struct ObserverState {
     #[serde(rename = "parts", skip_serializing_if = "Option::is_none")]
     pub parts: Option<std::collections::HashMap<String, models::PartCursor>>,
 
+    #[serde(
+        rename = "parts_request_index",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub parts_request_index: Option<Option<i32>>,
+
     #[serde(default, deserialize_with = "deserialize_non_null_request_index")]
     #[serde(rename = "request_index", skip_serializing_if = "Option::is_none")]
     pub request_index: Option<i32>,
+
+    #[serde(default, deserialize_with = "deserialize_non_null_text_message_ids")]
+    #[serde(rename = "text_message_ids", skip_serializing_if = "Option::is_none")]
+    pub text_message_ids: Option<std::collections::HashMap<String, String>>,
 
     #[serde(default, deserialize_with = "deserialize_non_null_threads")]
     #[serde(rename = "threads", skip_serializing_if = "Option::is_none")]
@@ -35,7 +47,9 @@ impl ObserverState {
         ObserverState {
             children: None,
             parts: None,
+            parts_request_index: None,
             request_index: None,
+            text_message_ids: None,
             threads: None,
         }
     }
@@ -51,6 +65,11 @@ fn deserialize_non_null_parts<'de, D: serde::Deserializer<'de>, T: Deserialize<'
     T::deserialize(deserializer).map(Some)
 }
 fn deserialize_non_null_request_index<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_text_message_ids<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
     deserializer: D,
 ) -> Result<Option<T>, D::Error> {
     T::deserialize(deserializer).map(Some)

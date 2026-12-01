@@ -12,67 +12,62 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 /// SubscriptionUpdate : Secret replacement applies only to newly queued deliveries.
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SubscriptionUpdate {
     #[serde(
         rename = "enabled",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub enabled: Option<Option<bool>>,
+    pub enabled: crate::Patch<bool>,
 
     #[serde(
         rename = "filter",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub filter: Option<Option<Box<models::SubscriptionFilter>>>,
+    pub filter: crate::Patch<Box<models::SubscriptionFilter>>,
 
     #[serde(
         rename = "kinds",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub kinds: Option<Option<Vec<models::LifecycleKind>>>,
+    pub kinds: crate::Patch<Vec<models::LifecycleKind>>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 
     #[serde(
         rename = "signing_secret",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub signing_secret: Option<Option<String>>,
+    pub signing_secret: crate::Patch<String>,
 
-    #[serde(
-        rename = "url",
-        default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub url: Option<Option<String>>,
+    #[serde(rename = "url", default, skip_serializing_if = "crate::Patch::is_omit")]
+    pub url: crate::Patch<String>,
 }
 
 impl SubscriptionUpdate {
     /// Secret replacement applies only to newly queued deliveries.
     pub fn new() -> SubscriptionUpdate {
         SubscriptionUpdate {
-            enabled: None,
-            filter: None,
-            kinds: None,
-            name: None,
-            signing_secret: None,
-            url: None,
+            enabled: crate::Patch::Omit,
+            filter: crate::Patch::Omit,
+            kinds: crate::Patch::Omit,
+            name: crate::Patch::Omit,
+            signing_secret: crate::Patch::Omit,
+            url: crate::Patch::Omit,
         }
+    }
+}
+impl std::fmt::Debug for SubscriptionUpdate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SubscriptionUpdate { .. }")
     }
 }

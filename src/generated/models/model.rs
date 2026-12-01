@@ -17,7 +17,7 @@ pub struct Model {
     pub catalog_ref: Option<Box<models::CatalogRef>>,
 
     #[serde(rename = "config")]
-    pub config: Box<models::ModelConfigOutput>,
+    pub config: Box<models::ModelConfig>,
 
     #[serde(rename = "created_at")]
     pub created_at: chrono::DateTime<chrono::FixedOffset>,
@@ -41,7 +41,7 @@ pub struct Model {
     pub organization_id: String,
 
     #[serde(rename = "pricing", deserialize_with = "Option::deserialize")]
-    pub pricing: Option<Box<models::ModelPricingEntryOutput>>,
+    pub pricing: Option<Box<models::ModelPricingEntry>>,
 
     #[serde(rename = "provider_id")]
     pub provider_id: String,
@@ -62,7 +62,7 @@ pub struct Model {
 impl Model {
     pub fn new(
         catalog_ref: Option<models::CatalogRef>,
-        config: models::ModelConfigOutput,
+        config: models::ModelConfig,
         created_at: chrono::DateTime<chrono::FixedOffset>,
         created_by_id: String,
         description: String,
@@ -70,7 +70,7 @@ impl Model {
         key: String,
         name: String,
         organization_id: String,
-        pricing: Option<models::ModelPricingEntryOutput>,
+        pricing: Option<models::ModelPricingEntry>,
         provider_id: String,
         updated_at: chrono::DateTime<chrono::FixedOffset>,
         updated_by_id: String,

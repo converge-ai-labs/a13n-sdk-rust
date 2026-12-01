@@ -44,29 +44,41 @@ impl CollectorStatus {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum State {
     #[serde(rename = "reload_requested")]
     ReloadRequested,
+
     #[serde(rename = "not_ready")]
     NotReady,
+
     #[serde(rename = "unsupported")]
     Unsupported,
+
     #[serde(rename = "disabled")]
     Disabled,
+
     #[serde(rename = "discovery_failed")]
     DiscoveryFailed,
+
     #[serde(rename = "changed")]
     Changed,
+
     #[serde(rename = "not_selected")]
     NotSelected,
+
     #[serde(rename = "not_configured")]
     NotConfigured,
+
     #[serde(rename = "pending")]
     Pending,
+
     #[serde(rename = "failed")]
     Failed,
+
     #[serde(rename = "unavailable")]
     Unavailable,
+
     #[serde(rename = "capacity")]
     Capacity,
 }

@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AgentRevisionCreate {
     #[serde(rename = "config")]
-    pub config: Box<models::AgentConfigInput>,
+    pub config: Box<models::AgentConfig>,
 
     #[serde(rename = "make_default", skip_serializing_if = "Option::is_none")]
     pub make_default: Option<bool>,
@@ -29,7 +29,7 @@ pub struct AgentRevisionCreate {
 }
 
 impl AgentRevisionCreate {
-    pub fn new(config: models::AgentConfigInput) -> AgentRevisionCreate {
+    pub fn new(config: models::AgentConfig) -> AgentRevisionCreate {
         AgentRevisionCreate {
             config: Box::new(config),
             make_default: None,

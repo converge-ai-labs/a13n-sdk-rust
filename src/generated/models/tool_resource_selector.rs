@@ -29,6 +29,7 @@ impl ToolResourceSelector {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Kind {
     #[serde(rename = "web_provider")]
     WebProvider,

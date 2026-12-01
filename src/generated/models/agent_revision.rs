@@ -26,7 +26,7 @@ pub struct AgentRevision {
     pub builtin_instructions: Option<Option<String>>,
 
     #[serde(rename = "config")]
-    pub config: Box<models::AgentConfigOutput>,
+    pub config: Box<models::AgentConfig>,
 
     #[serde(rename = "created_at")]
     pub created_at: chrono::DateTime<chrono::FixedOffset>,
@@ -50,7 +50,7 @@ pub struct AgentRevision {
 impl AgentRevision {
     pub fn new(
         agent_id: String,
-        config: models::AgentConfigOutput,
+        config: models::AgentConfig,
         created_at: chrono::DateTime<chrono::FixedOffset>,
         created_by_id: String,
         digest: String,

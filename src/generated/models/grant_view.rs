@@ -66,12 +66,33 @@ impl GrantView {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Source {
-    #[serde(rename = "manual")]
     Manual,
-    #[serde(rename = "oidc")]
+
     Oidc,
+
+    Unknown(String),
+}
+impl Serialize for Source {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Manual => "manual",
+            Self::Oidc => "oidc",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Source {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "manual" => Self::Manual,
+            "oidc" => Self::Oidc,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Source {

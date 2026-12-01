@@ -12,14 +12,16 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum DeploymentCleanupStatus {
-    #[serde(rename = "removed")]
     Removed,
-    #[serde(rename = "pending")]
+
     Pending,
-    #[serde(rename = "not_created")]
+
     NotCreated,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for DeploymentCleanupStatus {
@@ -28,10 +30,28 @@ impl std::fmt::Display for DeploymentCleanupStatus {
             Self::Removed => write!(f, "removed"),
             Self::Pending => write!(f, "pending"),
             Self::NotCreated => write!(f, "not_created"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for DeploymentCleanupStatus {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for DeploymentCleanupStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "removed" => Self::Removed,
+            "pending" => Self::Pending,
+            "not_created" => Self::NotCreated,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for DeploymentCleanupStatus {
     fn default() -> DeploymentCleanupStatus {
         Self::Removed

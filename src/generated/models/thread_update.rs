@@ -11,39 +11,41 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ThreadUpdate {
     #[serde(
         rename = "execution",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub execution: Option<Option<Box<models::ExecutionOverride>>>,
+    pub execution: crate::Patch<Box<models::ExecutionOverride>>,
 
     #[serde(
         rename = "labels",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub labels: Option<Option<std::collections::HashMap<String, String>>>,
+    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
 
     #[serde(
         rename = "mcp_headers",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub mcp_headers: Option<Option<serde_json::Value>>,
+    pub mcp_headers: crate::Patch<serde_json::Value>,
 }
 
 impl ThreadUpdate {
     pub fn new() -> ThreadUpdate {
         ThreadUpdate {
-            execution: None,
-            labels: None,
-            mcp_headers: None,
+            execution: crate::Patch::Omit,
+            labels: crate::Patch::Omit,
+            mcp_headers: crate::Patch::Omit,
         }
+    }
+}
+impl std::fmt::Debug for ThreadUpdate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ThreadUpdate { .. }")
     }
 }

@@ -58,7 +58,7 @@ pub struct EntryView {
     pub kind: Kind,
 
     #[serde(rename = "options")]
-    pub options: Box<models::RunOptionsOutput>,
+    pub options: Box<models::RunOptions>,
 
     #[serde(rename = "origin_run_id", deserialize_with = "Option::deserialize")]
     pub origin_run_id: Option<String>,
@@ -92,7 +92,7 @@ impl EntryView {
         id: String,
         incorporated_checkpoint_seq: Option<i32>,
         kind: Kind,
-        options: models::RunOptionsOutput,
+        options: models::RunOptions,
         origin_run_id: Option<String>,
         payload: std::collections::HashMap<String, serde_json::Value>,
         position: i32,
@@ -128,20 +128,49 @@ impl EntryView {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Kind {
-    #[serde(rename = "message")]
     Message,
-    #[serde(rename = "child_result")]
+
     ChildResult,
-    #[serde(rename = "child_message")]
+
     ChildMessage,
-    #[serde(rename = "tool_result")]
+
     ToolResult,
-    #[serde(rename = "browser_handback")]
+
     BrowserHandback,
-    #[serde(rename = "desktop_handback")]
+
     DesktopHandback,
+
+    Unknown(String),
+}
+impl Serialize for Kind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Message => "message",
+            Self::ChildResult => "child_result",
+            Self::ChildMessage => "child_message",
+            Self::ToolResult => "tool_result",
+            Self::BrowserHandback => "browser_handback",
+            Self::DesktopHandback => "desktop_handback",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Kind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "message" => Self::Message,
+            "child_result" => Self::ChildResult,
+            "child_message" => Self::ChildMessage,
+            "tool_result" => Self::ToolResult,
+            "browser_handback" => Self::BrowserHandback,
+            "desktop_handback" => Self::DesktopHandback,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Kind {

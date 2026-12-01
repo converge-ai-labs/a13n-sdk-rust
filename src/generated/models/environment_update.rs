@@ -12,40 +12,42 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 /// EnvironmentUpdate : Fields left out stay unchanged. Only an external target has an endpoint and token; a new endpoint comes with its token, so a stored token never reaches an endpoint it was not entered for.
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EnvironmentUpdate {
     #[serde(
         rename = "endpoint",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub endpoint: Option<Option<String>>,
+    pub endpoint: crate::Patch<String>,
 
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 
     #[serde(
         rename = "token",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub token: Option<Option<String>>,
+    pub token: crate::Patch<String>,
 }
 
 impl EnvironmentUpdate {
     /// Fields left out stay unchanged. Only an external target has an endpoint and token; a new endpoint comes with its token, so a stored token never reaches an endpoint it was not entered for.
     pub fn new() -> EnvironmentUpdate {
         EnvironmentUpdate {
-            endpoint: None,
-            name: None,
-            token: None,
+            endpoint: crate::Patch::Omit,
+            name: crate::Patch::Omit,
+            token: crate::Patch::Omit,
         }
+    }
+}
+impl std::fmt::Debug for EnvironmentUpdate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("EnvironmentUpdate { .. }")
     }
 }

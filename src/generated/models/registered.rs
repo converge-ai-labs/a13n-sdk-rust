@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Registered {
     #[serde(rename = "client")]
     pub client: Box<models::ClientEnvironment>,
@@ -35,5 +35,10 @@ impl Registered {
             connection_path,
             token: None,
         }
+    }
+}
+impl std::fmt::Debug for Registered {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Registered { .. }")
     }
 }

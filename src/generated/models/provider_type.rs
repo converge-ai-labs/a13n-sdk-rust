@@ -90,6 +90,14 @@ pub struct ProviderType {
     pub operations: Option<Option<Vec<models::WebOperation>>>,
 
     #[serde(
+        rename = "realtime_model_apis",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub realtime_model_apis: Option<Option<Vec<String>>>,
+
+    #[serde(
         rename = "settings_schemas",
         default,
         with = "::serde_with::rust::double_option",
@@ -120,6 +128,14 @@ pub struct ProviderType {
         skip_serializing_if = "Option::is_none"
     )]
     pub supports_model_discovery: Option<bool>,
+
+    #[serde(
+        rename = "supports_restricted_scrape",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub supports_restricted_scrape: Option<Option<bool>>,
 
     #[serde(
         rename = "supports_stop",
@@ -168,11 +184,13 @@ impl ProviderType {
             model_apis: None,
             oauth_scheme: None,
             operations: None,
+            realtime_model_apis: None,
             settings_schemas: None,
             setup_label,
             setup_url,
             supports_destroy: None,
             supports_model_discovery: None,
+            supports_restricted_scrape: None,
             supports_stop: None,
             supports_test,
             supports_viewer: None,

@@ -25,7 +25,7 @@ pub struct MountView {
     pub name: String,
 
     #[serde(rename = "permission_ceiling", skip_serializing_if = "Option::is_none")]
-    pub permission_ceiling: Option<Box<models::EnvironmentPermissionSetOutput>>,
+    pub permission_ceiling: Option<Box<models::EnvironmentPermissionSet>>,
 
     #[serde(rename = "session_binding")]
     pub session_binding: String,

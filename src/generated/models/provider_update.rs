@@ -16,26 +16,23 @@ pub struct ProviderUpdate {
     #[serde(
         rename = "config",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub config: Option<Option<std::collections::HashMap<String, serde_json::Value>>>,
+    pub config: crate::Patch<std::collections::HashMap<String, serde_json::Value>>,
 
     #[serde(
         rename = "credential",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub credential: Option<Option<std::collections::HashMap<String, serde_json::Value>>>,
+    pub credential: crate::Patch<std::collections::HashMap<String, serde_json::Value>>,
 
     #[serde(
         rename = "enabled",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub enabled: Option<Option<bool>>,
+    pub enabled: crate::Patch<bool>,
 
     #[serde(rename = "extra_headers", skip_serializing_if = "Option::is_none")]
     pub extra_headers: Option<serde_json::Value>,
@@ -43,20 +40,19 @@ pub struct ProviderUpdate {
     #[serde(
         rename = "name",
         default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
+        skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub name: Option<Option<String>>,
+    pub name: crate::Patch<String>,
 }
 
 impl ProviderUpdate {
     pub fn new() -> ProviderUpdate {
         ProviderUpdate {
-            config: None,
-            credential: None,
-            enabled: None,
+            config: crate::Patch::Omit,
+            credential: crate::Patch::Omit,
+            enabled: crate::Patch::Omit,
             extra_headers: None,
-            name: None,
+            name: crate::Patch::Omit,
         }
     }
 }

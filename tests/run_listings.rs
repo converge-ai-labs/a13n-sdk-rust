@@ -1,5 +1,6 @@
+#![cfg(feature = "raw")]
 mod common;
-use a13n::resources::ThreadRunsListOptions;
+use a13n::raw::resources::ThreadRunsListOptions;
 use common::*;
 use serde_json::json;
 
@@ -16,8 +17,7 @@ async fn anchored_run_pages_are_lazy_and_drop_the_anchor_when_following_a_cursor
             "previous_cursor":"newer","next_cursor":if request.target.contains("cursor=older") {None} else {Some("older")}}))
     }).await;
     let sdk = client(&fixture);
-    let mut pages = sdk
-        .api()
+    let mut pages = a13n::raw::resources(&sdk)
         .threads()
         .at("thr_1")
         .runs()
@@ -54,7 +54,7 @@ async fn anchored_run_pages_are_lazy_and_drop_the_anchor_when_following_a_cursor
 
 #[tokio::test]
 async fn metric_sorting_survives_lazy_pagination() {
-    use a13n::resources::{
+    use a13n::raw::resources::{
         SessionsDirection, SessionsListOptions, SessionsSort, ThreadRunsDirection, ThreadRunsSort,
     };
     let mut fixture = server(|request| {
@@ -62,8 +62,7 @@ async fn metric_sorting_survives_lazy_pagination() {
             "next_cursor":if request.target.contains("cursor=ranked") {None} else {Some("ranked")}}))
     }).await;
     let sdk = client(&fixture);
-    let mut pages = sdk
-        .api()
+    let mut pages = a13n::raw::resources(&sdk)
         .threads()
         .at("thr_1")
         .runs()
@@ -76,11 +75,13 @@ async fn metric_sorting_survives_lazy_pagination() {
     assert!(pages.next().await.unwrap().is_some());
     assert!(pages.next().await.unwrap().is_some());
     assert!(pages.next().await.unwrap().is_none());
-    let mut sessions = sdk.api().sessions().pages(SessionsListOptions {
-        sort: Some(SessionsSort::Cost),
-        direction: Some(SessionsDirection::Asc),
-        ..Default::default()
-    });
+    let mut sessions = a13n::raw::resources(&sdk)
+        .sessions()
+        .pages(SessionsListOptions {
+            sort: Some(SessionsSort::Cost),
+            direction: Some(SessionsDirection::Asc),
+            ..Default::default()
+        });
     assert!(sessions.next().await.unwrap().is_some());
     assert!(sessions.next().await.unwrap().is_some());
     assert!(sessions.next().await.unwrap().is_none());
@@ -103,11 +104,11 @@ fn nullable_cost_preserves_decimal_precision() {
     for cost in [json!(null), json!("0"), json!("0.1234567890123456789")] {
         let mut value = sample("ThreadRunItem");
         value["cost"] = cost.clone();
-        let item: a13n::generated::models::ThreadRunItem = serde_json::from_value(value).unwrap();
+        let item: a13n::raw::models::ThreadRunItem = serde_json::from_value(value).unwrap();
         assert_eq!(serde_json::to_value(item).unwrap()["cost"], cost);
         let mut value = sample("SessionView");
         value["cost"] = cost.clone();
-        let session: a13n::generated::models::SessionView = serde_json::from_value(value).unwrap();
+        let session: a13n::raw::models::SessionView = serde_json::from_value(value).unwrap();
         assert_eq!(serde_json::to_value(session).unwrap()["cost"], cost);
     }
 }

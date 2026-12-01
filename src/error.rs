@@ -48,7 +48,7 @@ impl TransportError {
         } else {
             TransportKind::Other
         };
-        crate::Error::Transport(Self { stage, kind })
+        crate::Error::Connection(Self { stage, kind })
     }
 }
 impl fmt::Display for TransportError {
@@ -86,14 +86,14 @@ pub struct ProtocolError {
 }
 impl ProtocolError {
     pub(crate) fn local(kind: ProtocolKind) -> crate::Error {
-        crate::Error::Protocol(Self {
+        crate::Error::UnexpectedResponse(Self {
             kind,
             status: None,
             request_id: None,
         })
     }
     pub(crate) fn response(kind: ProtocolKind, status: u16, headers: &HeaderMap) -> crate::Error {
-        crate::Error::Protocol(Self {
+        crate::Error::UnexpectedResponse(Self {
             kind,
             status: Some(status),
             request_id: headers

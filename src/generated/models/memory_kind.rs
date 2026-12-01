@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum MemoryKind {
-    #[serde(rename = "file")]
     File,
-    #[serde(rename = "record")]
+
     Record,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for MemoryKind {
@@ -25,10 +27,27 @@ impl std::fmt::Display for MemoryKind {
         match self {
             Self::File => write!(f, "file"),
             Self::Record => write!(f, "record"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for MemoryKind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for MemoryKind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "file" => Self::File,
+            "record" => Self::Record,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for MemoryKind {
     fn default() -> MemoryKind {
         Self::File

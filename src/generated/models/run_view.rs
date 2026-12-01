@@ -91,7 +91,7 @@ pub struct RunView {
     pub memory_mounts: Vec<models::RunMemoryMount>,
 
     #[serde(rename = "options")]
-    pub options: Box<models::RunOptionsOutput>,
+    pub options: Box<models::RunOptions>,
 
     #[serde(rename = "output", deserialize_with = "Option::deserialize")]
     pub output: Option<Box<serde_json::Value>>,
@@ -182,7 +182,7 @@ impl RunView {
         lineage: models::Lineage,
         max_attempts: i32,
         memory_mounts: Vec<models::RunMemoryMount>,
-        options: models::RunOptionsOutput,
+        options: models::RunOptions,
         output: Option<serde_json::Value>,
         parent_run_id: Option<String>,
         pending: Option<models::Pending1>,
@@ -263,16 +263,41 @@ impl RunView {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum RevisionSelection {
-    #[serde(rename = "pinned")]
     Pinned,
-    #[serde(rename = "default")]
+
     Default,
-    #[serde(rename = "inherited")]
+
     Inherited,
-    #[serde(rename = "snapshot")]
+
     Snapshot,
+
+    Unknown(String),
+}
+impl Serialize for RevisionSelection {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Pinned => "pinned",
+            Self::Default => "default",
+            Self::Inherited => "inherited",
+            Self::Snapshot => "snapshot",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for RevisionSelection {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "pinned" => Self::Pinned,
+            "default" => Self::Default,
+            "inherited" => Self::Inherited,
+            "snapshot" => Self::Snapshot,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for RevisionSelection {

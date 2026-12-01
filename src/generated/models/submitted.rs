@@ -26,6 +26,7 @@ pub struct Submitted {
 
 impl Submitted {
     /// A submission receipt: the entry and, when the thread was idle, the run it started.
+    #[cfg(feature = "raw")]
     pub fn new(
         entry: models::EntryView,
         run: Option<models::RunView>,

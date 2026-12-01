@@ -50,15 +50,16 @@ impl From<Error> for CliError {
                 Self {kind,message:format!("Service returned HTTP {} ({kind}); inspect the request and --schema", api.status),exit,
                     status:Some(api.status),code:Some(api.code),request_id:api.request_id}
             }
-            Error::UnknownOutcome(error) => Self { kind: "unknown_outcome", message: error.to_string(), exit: 5, status: error.http_status, code: None, request_id: None },
+            error @ Error::UnknownOutcome { http_status, .. } => Self { kind: "unknown_outcome", message: error.to_string(), exit: 5, status: http_status, code: None, request_id: None },
             Error::PreviewInterrupted(error) => Self::protocol(error.to_string()),
             Error::MutationTimeout => Self::protocol("Mutation request deadline elapsed; inspect dispatch evidence"),
-            Error::Transport(_) => Self {kind:"transport",message:"Service transport failed. A mutation may have succeeded; inspect server state before replaying it.".into(),exit:5,status:None,code:None,request_id:None},
-            Error::Protocol(_) => Self::protocol("Service response violates the pinned contract"),
-            Error::Submission(error) => Self::protocol(format!("Entry {} settled as {} without incorporation", error.entry_id, error.entry.data.status)),
+            Error::Connection(_) => Self {kind:"transport",message:"Service transport failed. A mutation may have succeeded; inspect server state before replaying it.".into(),exit:5,status:None,code:None,request_id:None},
+            Error::UnexpectedResponse(_) => Self::protocol("Service response violates the pinned contract"),
+            Error::InboxEntry { entry, .. } => Self::protocol(format!("Entry {} settled as {} without incorporation", entry.id, entry.status)),
             Error::Timeout => Self::protocol("Local observation deadline elapsed; remote work may continue"),
             Error::InvalidInput => Self::input("invalid URL, resource identifier or request precondition"),
             Error::Closed => Self::protocol("client closed during operation"),
+            other => Self::input(other.to_string()),
         }
     }
 }
@@ -298,13 +299,7 @@ async fn run(args: impl IntoIterator<Item = OsString>) -> Result<(), CliError> {
     }
     if let Some(bundle) = &config.ca_bundle {
         let pem = std::fs::read(bundle).map_err(|_| CliError::input("cannot read CA bundle"))?;
-        let certificate = reqwest::Certificate::from_pem(&pem)
-            .map_err(|_| CliError::input("invalid PEM CA bundle"))?;
-        builder = builder.http_builder(
-            reqwest::Client::builder()
-                .no_proxy()
-                .add_root_certificate(certificate),
-        );
+        builder = builder.ca_bundle(&pem)?;
     }
     let client = builder.build()?;
     let operation = async {
@@ -360,6 +355,7 @@ mod tests {
                         "start_oidc_sign_in",
                         "finish_oidc_sign_in",
                         "oidc_backchannel_logout",
+                        "receive_connector_webhook",
                     ]
                     .contains(&id)
                     {
@@ -375,7 +371,8 @@ mod tests {
             std::collections::BTreeSet::from([
                 "start_oidc_sign_in",
                 "finish_oidc_sign_in",
-                "oidc_backchannel_logout"
+                "oidc_backchannel_logout",
+                "receive_connector_webhook"
             ])
         );
         let actual: std::collections::BTreeSet<_> = generated::OPERATIONS

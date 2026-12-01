@@ -1,53 +1,84 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
-mod agent;
+mod assets;
 mod client;
+mod conversation;
 mod error;
+mod events;
+mod generated;
+mod models_ext;
 mod preview;
-mod workflow;
-pub use error::{ProtocolError, ProtocolKind, TransportError, TransportKind, TransportStage};
-/// Generated wire models and advanced HTTP access.
-/// ```compile_fail
-/// use a13n::generated::models::AgentUpdate;
-/// let _ = AgentUpdate { name: Some(Some(42)), ..Default::default() };
-/// ```
-/// ```compile_fail
-/// use a13n::generated::models::NewThread;
-/// let _ = NewThread { payload: 42, ..Default::default() };
-/// ```
-pub mod generated;
-mod interaction;
-pub mod resources;
+#[cfg(feature = "realtime")]
+mod realtime;
+mod request;
+pub(crate) mod resources;
 pub mod streaming;
-pub use agent::{Agent, ForkOptions, ResumeOptions, SendOptions, StartOptions};
-pub use generated::models::tool_execution_override::Mode as ToolExecutionMode;
-pub use generated::models::{ExecutionOverride, RequestContext, Steering, ToolExecutionOverride};
+pub mod webhooks;
+mod workflow;
+pub use assets::{AssetSource, AssetUploadRequest};
+pub use client::{ApiError, BinaryResponse, Client, ClientBuilder, Error, Secret, UploadFile};
+pub use conversation::{
+    ApprovalHandler, Chat, ConversationRequest, ResumeRequest, RunMode, RunStream, StepHandler,
+    StreamMode, SubmitMode, ToolHandler, ToolLoopConfig,
+};
+pub use error::{ProtocolError, ProtocolKind, TransportError, TransportKind, TransportStage};
+pub use events::{AgUiEvent, TextCitationsEvent, TextMessage};
+pub use generated::models::RunOptions;
+pub use generated::models::{
+    Agent, Asset, Delivery, EntryStatus, RunStatus, RunView as Run, ThreadDetail as Thread,
+};
+pub use generated::public_api::*;
+pub use models_ext::Patch;
 pub use preview::{PreviewInterruptedError, PreviewInterruptedKind};
-pub use workflow::{Answer, Input, InputPart, Overrides, RunConfiguration, RunOptions};
-// Selected canonical workflow primitives, not a duplicate schema hierarchy.
-pub use client::{
-    ApiError, BinaryResponse, CallError, Client, ClientBuilder, Error, Response, Secret,
-    SubmissionError, UnknownOutcomeError, UploadFile,
-};
-pub use generated::models::{
-    AgentModelCharacteristics, AgentReviewer, ClientToolDefinition, ConnectionSelection, Delivery,
-    DynamicSubagentsInput, EntryStatus, EnvironmentAction, EnvironmentPermissionSetInput, Failure,
-    IsolatedSkillSync, MediaUnderstandingSelection, MemoryAccess, MemoryMount, MountCreate,
-    OutputSpec, OutputVariant, PendingCall, PlatformGroup, PluginSelection, RetryOverride,
-    RunMemoryMount, RunStatus, SessionMemorySettings, SharedSkillSync, SkillSelection, SkillSync,
-    SpaceBinding, SubagentsInput, ToolPermissionSetting, ToolReviewRule, ToolRiskLevel, ToolSearch,
-    ToolSearchConfig, ToolSearchGroup, ToolsetSelection, UsageLimit,
-};
-pub use generated::models::{
-    AgentOverrideInputSkillSync as OverrideSkillSync, BuiltinSkillName as BuiltinSkill,
-    agent_reviewer::{OnError as ReviewerOnError, OnFlagged as ReviewerOnFlagged},
-    client_tool_definition::Permission as ClientToolPermission,
-    isolated_skill_sync::Mode as IsolatedSkillSyncMode,
-    shared_skill_sync::Mode as SharedSkillSyncMode,
-    subagents_input::Mode as SubagentsMode,
-    tool_review_rule::OnFlagged as RuleOnFlagged,
-};
-pub use interaction::{
-    Entry, Interaction, InteractionIdentity, ObservationOptions, ReceiptEvidence, Run, RunOutcome,
-    Submitted, Thread, text_payload,
-};
+#[cfg(feature = "realtime")]
+pub use realtime::{RealtimeEvent, RealtimeSession};
+pub use request::RawResponse;
+pub use workflow::{Answer, Input, InputPart};
+pub type InboxEntryHandle = ThreadsHandleInboxHandle;
+pub type AgentHandle = AgentsHandle;
+pub type RunHandle = RunsHandle;
+pub type ThreadHandle = ThreadsHandle;
+
+/// Data models for the public resource methods.
+pub mod models {
+    // Wire-only acceptance receipts and deprecated transport helpers are not re-exported.
+    include!("generated/public_models.rs");
+}
+
+/// Low-level Service wire bindings for the separately versioned CLI.
+#[doc(hidden)]
+#[cfg(feature = "raw")]
+pub mod raw {
+    pub use crate::client::{CallError, Response};
+    pub use crate::generated::{apis, models};
+    pub mod resources {
+        pub use crate::resources::*;
+    }
+    pub async fn session_stream(
+        client: &crate::Client,
+        id: &str,
+        options: crate::streaming::SessionStreamOptions,
+    ) -> Result<crate::streaming::SessionStream, crate::Error> {
+        crate::streaming::SessionStream::open_owned(client.clone(), id.into(), options, false).await
+    }
+    pub async fn thread_stream(
+        client: &crate::Client,
+        id: &str,
+        options: crate::streaming::StreamOptions,
+    ) -> Result<crate::streaming::ThreadStream, crate::Error> {
+        crate::streaming::ThreadStream::open_owned(client.clone(), id.into(), options).await
+    }
+    pub use crate::workflow::text_payload;
+    /// Preserve dispatch evidence for a wire-level mutation without retrying it.
+    pub async fn mutation<T>(
+        client: &crate::Client,
+        operation: &'static str,
+        key: String,
+        invoke: impl AsyncFnOnce(&crate::Client) -> Result<T, crate::Error>,
+    ) -> Result<T, crate::Error> {
+        client.mutation(operation, key, None, invoke).await
+    }
+    pub fn resources(client: &crate::Client) -> resources::ServiceResources<'_> {
+        client.raw_resources()
+    }
+}

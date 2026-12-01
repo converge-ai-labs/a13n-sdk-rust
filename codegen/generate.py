@@ -5,12 +5,14 @@ Generation does not import, check out, or execute the Service.
 
 import json
 import math
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 from cli import generate_cli
+from public_api import generate_model_exports, generate_public, validate_overlay
 from resources import generate_resources
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,6 +95,10 @@ def prepare(document: dict) -> dict:
             for child in value:
                 visit(child)
 
+    if "Submitted" in schemas:
+        # The public SDK consumes the wire receipt internally; only raw users construct it.
+        schemas["Submitted"]["x-sdk-wire-only-constructor"] = True
+
     # OpenAPI Generator gives an inline enum the same Rust name as its parent
     # Control struct. Promote it in the generator input, preserving the wire schema.
     if "Control" in schemas:
@@ -112,13 +118,53 @@ def prepare(document: dict) -> dict:
 
     # The nullable tool-search union otherwise inherits the title ToolSearch,
     # colliding with the distinct, named ToolSearch object in generator output.
-    for name in ("AgentConfig-Input", "AgentConfig-Output", "AgentOverride-Input", "AgentOverride-Output"):
+    for name in (
+        "AgentConfig",
+        "AgentOverride",
+        "AgentConfig-Input",
+        "AgentConfig-Output",
+        "AgentOverride-Input",
+        "AgentOverride-Output",
+    ):
         if name in schemas:
             schemas[name]["properties"]["tool_search"]["title"] = "AgentToolSearchSelection"
 
-    # Imported native history is immutable ordered JSON, including each message
-    # object. HashMap would reorder the model-visible context at the wire boundary.
+    def open_string_enum(schema: dict) -> None:
+        # Single-value constants discriminate unions and must stay closed.
+        if schema.get("type") == "string" and len(schema.get("enum", [])) > 1:
+            schema["x-rust-unknown-enum"] = True
+            if "unknown" in schema["enum"]:
+                schema["enum"].remove("unknown")
+
     for name, schema in schemas.items():
+        open_string_enum(schema)
+        for property_schema in schema.get("properties", {}).values():
+            open_string_enum(property_schema)
+            for variant in property_schema.get("anyOf", []) + property_schema.get("oneOf", []):
+                open_string_enum(variant)
+            if isinstance(property_schema.get("items"), dict):
+                open_string_enum(property_schema["items"])
+        if any(
+            field
+            in {
+                "csrf_token",
+                "signing_secret",
+                "mcp_headers",
+                "credentials",
+                "secret",
+                "private_key",
+                "ticket",
+                "api_key",
+                "password",
+                "plaintext_key",
+                "token",
+                "access_token",
+                "refresh_token",
+                "client_secret",
+            }
+            for field in schema.get("properties", {})
+        ):
+            schema["x-rust-sensitive"] = True
         if name in {"Pending", "HistoricalDesktopPending"}:
             # Both union arms are closed; without this serde would accept the
             # historical arm as Pending and silently discard its control ID.
@@ -141,7 +187,8 @@ def prepare(document: dict) -> dict:
             # Missing roots stays omitted; explicit null is not a valid roots array.
             schema["properties"]["roots"]["x-rust-non-null"] = True
     visit(document)
-    schemas["RunStatus"]["x-rust-unknown-enum"] = True
+    if "RunStatus" in schemas:
+        schemas["RunStatus"]["x-rust-unknown-enum"] = True
     return document
 
 
@@ -203,6 +250,81 @@ def with_session_models(document: dict, stream: dict) -> dict:
     return document
 
 
+def merge_models(document: dict) -> dict:
+    """Merge request/response views of the same type in generator inputs only."""
+    schemas = document["components"]["schemas"]
+    pairs = {name[:-6] for name in schemas if name.endswith("-Input") and name[:-6] + "-Output" in schemas}
+    mapping = {f"{name}-{direction}": name for name in pairs for direction in ("Input", "Output")}
+    for name in sorted(pairs):
+        request, response = schemas.pop(name + "-Input"), schemas.pop(name + "-Output")
+        if response.get("properties", {}).keys() != request.get("properties", {}).keys() or response.get(
+            "required"
+        ) != request.get("required"):
+            raise ValueError(f"Cannot merge non-equivalent model pair: {name}")
+        request["title"] = name
+        for field in ("allowed_models", "operations", "capabilities", "video", "allowed_hosts"):
+            if field in request.get("properties", {}) and request["properties"][field] != response["properties"][field]:
+                request["properties"][field] = response["properties"][field]
+        schemas[name] = request
+
+    def substitute(value: object) -> None:
+        if isinstance(value, dict):
+            if "$ref" in value:
+                prefix, _, name = value["$ref"].rpartition("/")
+                if name in mapping:
+                    value["$ref"] = f"{prefix}/{mapping[name]}"
+            for child in value.values():
+                substitute(child)
+        elif isinstance(value, list):
+            for child in value:
+                substitute(child)
+
+    substitute(document)
+    for name in pairs | {name for name in schemas if name.endswith(("Update", "Patch"))}:
+        schema = schemas[name]
+        for field, prop in schema.get("properties", {}).items():
+            if field not in schema.get("required", []) and any(
+                branch.get("type") == "null" for branch in prop.get("anyOf", [])
+            ):
+                prop["x-rust-patch"] = True
+    return document
+
+
+def apply_patch_types(document: dict, output: Path) -> None:
+    """Render presence for nullable properties normalized away by OpenAPI Generator."""
+    for name, schema in document["components"]["schemas"].items():
+        nullable = {name for name, prop in schema.get("properties", {}).items() if prop.get("x-rust-patch")}
+        if not nullable:
+            continue
+        module = re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+        file = output / "models" / f"{module}.rs"
+        if not file.exists():
+            continue
+        text = file.read_text()
+        for field in sorted(nullable):
+            # The generated models derive serde. Replace only the field's presence adapter
+            # while keeping its inferred value type (including boxes and nested aliases).
+            match = re.search(
+                r'    #\[serde\(\s*rename = "'
+                + re.escape(field)
+                + r'",[^#]*?    pub ((?:r#)?\w+): Option<Option<(.*)>>,',
+                text,
+            )
+            if match is None:
+                continue
+            rust_name, ty = match.groups()
+            text = (
+                text[: match.start()]
+                + (
+                    f'    #[serde(rename = "{field}", default, skip_serializing_if = "crate::Patch::is_omit")]\n'
+                    f"    pub {rust_name}: crate::Patch<{ty}>,"
+                )
+                + text[match.end() :]
+            )
+            text = re.sub(rf"\b{re.escape(rust_name)}: None\b", f"{rust_name}: crate::Patch::Omit", text)
+        file.write_text(text)
+
+
 def generate(document: dict, work: Path) -> Path:
     source = work / "openapi.json"
     source.write_text(json.dumps(prepare(document)))
@@ -237,6 +359,7 @@ def generate(document: dict, work: Path) -> Path:
             .replace("use crate::{", "use crate::generated::{")
         )
     run("rustfmt", "--edition", "2024", str(output / "mod.rs"))
+    apply_patch_types(document, output)
     return output
 
 
@@ -247,10 +370,13 @@ def install(output: Path, target: Path) -> None:
     shutil.copytree(output, target)
 
 
-def project_operations(document: dict) -> dict:
+def project_operations(document: dict, overlay: dict | None = None) -> dict:
     """Omit provider protocol endpoints from callable bindings without changing the contract."""
     document = json.loads(json.dumps(document))
-    excluded = {"start_oidc_sign_in", "finish_oidc_sign_in", "oidc_backchannel_logout"}
+    if overlay is None:
+        overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
+    assert overlay is not None
+    excluded = {name for name, policy in overlay["operations"].items() if policy["excluded"]}
     methods = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
     for path, item in list(document["paths"].items()):
         removed = False
@@ -264,17 +390,24 @@ def project_operations(document: dict) -> dict:
 
 
 def main() -> None:
-    document = project_operations(json.loads((ROOT / "contract/openapi.json").read_text()))
+    document = json.loads((ROOT / "contract/openapi.json").read_text())
+    overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
+    validate_overlay(document, overlay)
+    document = project_operations(document, overlay)
     with tempfile.TemporaryDirectory(prefix="a13n-codegen-") as temp:
         stream = json.loads((ROOT / "contract/session-stream.schema.json").read_text())
-        output = generate(with_session_models(document, stream), Path(temp))
-        nodes, tests = generate_resources(document, output)
+        output = generate(merge_models(with_session_models(document, stream)), Path(temp))
+        nodes, tests = generate_resources(document, output, overlay)
+        generate_model_exports(document, output)
+        generate_public(document, overlay, tests, output)
         cli = Path(temp) / "cli/generated.rs"
         generate_cli(document, nodes, tests, cli)
         run("rustfmt", "--edition", "2024", str(cli))
         module = output / "mod.rs"
-        module.write_text(module.read_text() + "\npub mod resources;\n")
-        run("rustfmt", "--edition", "2024", str(module))
+        module.write_text(
+            module.read_text() + '\n#[cfg(feature = "raw")]\npub mod resources;\npub(crate) mod public_api;\n'
+        )
+        run("rustfmt", "--edition", "2024", str(module), str(output / "etags.rs"), str(output / "public_models.rs"))
         install(output, TARGET)
         shutil.copy2(cli, ROOT / "a13n-service-cli/src/generated.rs")
         shutil.copy2(cli.with_name("schemas.json"), ROOT / "a13n-service-cli/src/schemas.json")

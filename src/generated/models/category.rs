@@ -12,26 +12,28 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Category {
-    #[serde(rename = "unclear_request")]
     UnclearRequest,
-    #[serde(rename = "instruction_issue")]
+
     InstructionIssue,
-    #[serde(rename = "tool_design")]
+
     ToolDesign,
-    #[serde(rename = "tool_usage")]
+
     ToolUsage,
-    #[serde(rename = "tool_execution")]
+
     ToolExecution,
-    #[serde(rename = "answer_quality")]
+
     AnswerQuality,
-    #[serde(rename = "context_gap")]
+
     ContextGap,
-    #[serde(rename = "workflow_issue")]
+
     WorkflowIssue,
-    #[serde(rename = "boundary_violation")]
+
     BoundaryViolation,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Category {
@@ -46,10 +48,34 @@ impl std::fmt::Display for Category {
             Self::ContextGap => write!(f, "context_gap"),
             Self::WorkflowIssue => write!(f, "workflow_issue"),
             Self::BoundaryViolation => write!(f, "boundary_violation"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Category {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Category {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "unclear_request" => Self::UnclearRequest,
+            "instruction_issue" => Self::InstructionIssue,
+            "tool_design" => Self::ToolDesign,
+            "tool_usage" => Self::ToolUsage,
+            "tool_execution" => Self::ToolExecution,
+            "answer_quality" => Self::AnswerQuality,
+            "context_gap" => Self::ContextGap,
+            "workflow_issue" => Self::WorkflowIssue,
+            "boundary_violation" => Self::BoundaryViolation,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Category {
     fn default() -> Category {
         Self::UnclearRequest

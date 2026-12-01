@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum ToolRiskLevel {
-    #[serde(rename = "low")]
     Low,
-    #[serde(rename = "medium")]
+
     Medium,
-    #[serde(rename = "high")]
+
     High,
-    #[serde(rename = "extra_high")]
+
     ExtraHigh,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for ToolRiskLevel {
@@ -31,10 +33,29 @@ impl std::fmt::Display for ToolRiskLevel {
             Self::Medium => write!(f, "medium"),
             Self::High => write!(f, "high"),
             Self::ExtraHigh => write!(f, "extra_high"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for ToolRiskLevel {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for ToolRiskLevel {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "low" => Self::Low,
+            "medium" => Self::Medium,
+            "high" => Self::High,
+            "extra_high" => Self::ExtraHigh,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for ToolRiskLevel {
     fn default() -> ToolRiskLevel {
         Self::Low

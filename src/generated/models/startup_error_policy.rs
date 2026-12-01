@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum StartupErrorPolicy {
-    #[serde(rename = "skip")]
     Skip,
-    #[serde(rename = "raise")]
+
     Raise,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for StartupErrorPolicy {
@@ -25,10 +27,27 @@ impl std::fmt::Display for StartupErrorPolicy {
         match self {
             Self::Skip => write!(f, "skip"),
             Self::Raise => write!(f, "raise"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for StartupErrorPolicy {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for StartupErrorPolicy {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "skip" => Self::Skip,
+            "raise" => Self::Raise,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for StartupErrorPolicy {
     fn default() -> StartupErrorPolicy {
         Self::Skip

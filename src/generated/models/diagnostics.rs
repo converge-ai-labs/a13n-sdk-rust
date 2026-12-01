@@ -97,12 +97,33 @@ impl Diagnostics {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Envd {
-    #[serde(rename = "previously_ready")]
     PreviouslyReady,
-    #[serde(rename = "not_verified")]
+
     NotVerified,
+
+    Unknown(String),
+}
+impl Serialize for Envd {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::PreviouslyReady => "previously_ready",
+            Self::NotVerified => "not_verified",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Envd {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "previously_ready" => Self::PreviouslyReady,
+            "not_verified" => Self::NotVerified,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Envd {

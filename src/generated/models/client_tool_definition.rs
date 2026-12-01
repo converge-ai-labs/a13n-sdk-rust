@@ -29,6 +29,10 @@ pub struct ClientToolDefinition {
     #[serde(rename = "metadata", skip_serializing_if = "Option::is_none")]
     pub metadata: Option<std::collections::HashMap<String, serde_json::Value>>,
 
+    #[serde(default, deserialize_with = "deserialize_non_null_mode")]
+    #[serde(rename = "mode", skip_serializing_if = "Option::is_none")]
+    pub mode: Option<Mode>,
+
     #[serde(rename = "name")]
     pub name: String,
 
@@ -51,6 +55,7 @@ impl ClientToolDefinition {
             description,
             instruction: None,
             metadata: None,
+            mode: None,
             name,
             parameters_json_schema,
             permission: None,
@@ -58,14 +63,72 @@ impl ClientToolDefinition {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
+pub enum Mode {
+    Blocking,
+
+    Async,
+
+    Unknown(String),
+}
+impl Serialize for Mode {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Blocking => "blocking",
+            Self::Async => "async",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Mode {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "blocking" => Self::Blocking,
+            "async" => Self::Async,
+            _ => Self::Unknown(value),
+        })
+    }
+}
+
+impl Default for Mode {
+    fn default() -> Mode {
+        Self::Blocking
+    }
+}
+///
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Permission {
-    #[serde(rename = "inherit")]
     Inherit,
-    #[serde(rename = "allow")]
+
     Allow,
-    #[serde(rename = "deny")]
+
     Deny,
+
+    Unknown(String),
+}
+impl Serialize for Permission {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Inherit => "inherit",
+            Self::Allow => "allow",
+            Self::Deny => "deny",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Permission {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "inherit" => Self::Inherit,
+            "allow" => Self::Allow,
+            "deny" => Self::Deny,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Permission {
@@ -74,6 +137,11 @@ impl Default for Permission {
     }
 }
 fn deserialize_non_null_metadata<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_mode<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
     deserializer: D,
 ) -> Result<Option<T>, D::Error> {
     T::deserialize(deserializer).map(Some)

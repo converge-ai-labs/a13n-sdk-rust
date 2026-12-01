@@ -12,12 +12,14 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum AgentSource {
-    #[serde(rename = "custom")]
     Custom,
-    #[serde(rename = "builtin")]
+
     Builtin,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for AgentSource {
@@ -25,10 +27,27 @@ impl std::fmt::Display for AgentSource {
         match self {
             Self::Custom => write!(f, "custom"),
             Self::Builtin => write!(f, "builtin"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for AgentSource {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for AgentSource {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "custom" => Self::Custom,
+            "builtin" => Self::Builtin,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for AgentSource {
     fn default() -> AgentSource {
         Self::Custom

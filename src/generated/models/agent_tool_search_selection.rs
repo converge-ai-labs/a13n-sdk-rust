@@ -24,6 +24,7 @@ impl Default for AgentToolSearchSelection {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Mode {
     #[serde(rename = "native")]
     Native,

@@ -24,12 +24,33 @@ impl Default for ResponseGetTrace {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Status {
-    #[serde(rename = "ok")]
     Ok,
-    #[serde(rename = "error")]
+
     Error,
+
+    Unknown(String),
+}
+impl Serialize for Status {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Ok => "ok",
+            Self::Error => "error",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Status {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "ok" => Self::Ok,
+            "error" => Self::Error,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Status {
@@ -39,6 +60,7 @@ impl Default for Status {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum View {
     #[serde(rename = "compact")]
     Compact,
@@ -50,12 +72,33 @@ impl Default for View {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum MediaType {
-    #[serde(rename = "text/plain")]
     TextSlashPlain,
-    #[serde(rename = "application/json")]
+
     ApplicationSlashJson,
+
+    Unknown(String),
+}
+impl Serialize for MediaType {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::TextSlashPlain => "text/plain",
+            Self::ApplicationSlashJson => "application/json",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for MediaType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "text/plain" => Self::TextSlashPlain,
+            "application/json" => Self::ApplicationSlashJson,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for MediaType {
@@ -65,6 +108,7 @@ impl Default for MediaType {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Representation {
     #[serde(rename = "fragment")]
     Fragment,

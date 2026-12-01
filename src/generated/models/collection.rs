@@ -12,16 +12,18 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Collection {
-    #[serde(rename = "native")]
     Native,
-    #[serde(rename = "pull")]
+
     Pull,
-    #[serde(rename = "proxy")]
+
     Proxy,
-    #[serde(rename = "external")]
+
     External,
+
+    Unknown(String),
 }
 
 impl std::fmt::Display for Collection {
@@ -31,10 +33,29 @@ impl std::fmt::Display for Collection {
             Self::Pull => write!(f, "pull"),
             Self::Proxy => write!(f, "proxy"),
             Self::External => write!(f, "external"),
+            Self::Unknown(value) => f.write_str(value),
         }
     }
 }
 
+impl Serialize for Collection {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+impl<'de> Deserialize<'de> for Collection {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "native" => Self::Native,
+            "pull" => Self::Pull,
+            "proxy" => Self::Proxy,
+            "external" => Self::External,
+
+            _ => Self::Unknown(value),
+        })
+    }
+}
 impl Default for Collection {
     fn default() -> Collection {
         Self::Native

@@ -112,6 +112,7 @@ impl McpElicitation {
 }
 ///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
 pub enum Kind {
     #[serde(rename = "mcp_elicitation")]
     McpElicitation,
@@ -123,12 +124,33 @@ impl Default for Kind {
     }
 }
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Mode {
-    #[serde(rename = "form")]
     Form,
-    #[serde(rename = "url")]
+
     Url,
+
+    Unknown(String),
+}
+impl Serialize for Mode {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Form => "form",
+            Self::Url => "url",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Mode {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "form" => Self::Form,
+            "url" => Self::Url,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Mode {

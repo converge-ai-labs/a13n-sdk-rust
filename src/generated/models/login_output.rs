@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct LoginOutput {
     #[serde(rename = "csrf_token")]
     pub csrf_token: String,
@@ -26,5 +26,10 @@ impl LoginOutput {
             csrf_token,
             principal_id,
         }
+    }
+}
+impl std::fmt::Debug for LoginOutput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("LoginOutput { .. }")
     }
 }

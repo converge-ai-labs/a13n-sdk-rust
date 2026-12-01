@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct A13nServiceRunsEnvironmentsDesktopSchemasViewer {
     #[serde(rename = "episode")]
     pub episode: i32,
@@ -60,13 +60,39 @@ impl A13nServiceRunsEnvironmentsDesktopSchemasViewer {
         }
     }
 }
+impl std::fmt::Debug for A13nServiceRunsEnvironmentsDesktopSchemasViewer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("A13nServiceRunsEnvironmentsDesktopSchemasViewer { .. }")
+    }
+}
 ///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Mode {
-    #[serde(rename = "view")]
     View,
-    #[serde(rename = "control")]
+
     Control,
+
+    Unknown(String),
+}
+impl Serialize for Mode {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::View => "view",
+            Self::Control => "control",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Mode {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "view" => Self::View,
+            "control" => Self::Control,
+            _ => Self::Unknown(value),
+        })
+    }
 }
 
 impl Default for Mode {

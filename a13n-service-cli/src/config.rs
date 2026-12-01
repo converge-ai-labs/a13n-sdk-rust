@@ -97,7 +97,7 @@ pub fn load(cli: &ArgMatches) -> Result<Effective, CliError> {
     let (base_url, base_src) = select(
         cli,
         "base_url",
-        "A13N_BASE_URL",
+        "A13N_SERVICE_URL",
         &profile.base_url,
         explicit,
     );
@@ -128,7 +128,7 @@ pub fn load(cli: &ArgMatches) -> Result<Effective, CliError> {
         (profile.token_env.clone(), "default")
     };
     let base_url = base_url.unwrap_or_else(|| "http://localhost".into());
-    let token_env = token_env.unwrap_or_else(|| "A13N_TOKEN".into());
+    let token_env = token_env.unwrap_or_else(|| "A13N_API_KEY".into());
     if token_env.is_empty() || token_env.contains('=') {
         return Err(CliError::input("invalid token_env name"));
     }
