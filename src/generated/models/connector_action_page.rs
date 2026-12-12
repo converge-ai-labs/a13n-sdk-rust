@@ -15,13 +15,10 @@ use serde::{Deserialize, Serialize};
 pub struct ConnectorActionPage {
     #[serde(rename = "items")]
     pub items: Vec<models::ToolInfo>,
-
-    #[serde(rename = "next_cursor", deserialize_with = "Option::deserialize")]
-    pub next_cursor: Option<String>,
 }
 
 impl ConnectorActionPage {
-    pub fn new(items: Vec<models::ToolInfo>, next_cursor: Option<String>) -> ConnectorActionPage {
-        ConnectorActionPage { items, next_cursor }
+    pub fn new(items: Vec<models::ToolInfo>) -> ConnectorActionPage {
+        ConnectorActionPage { items }
     }
 }

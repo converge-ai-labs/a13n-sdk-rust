@@ -35,6 +35,14 @@ pub struct Finding {
     #[serde(rename = "closed")]
     pub closed: bool,
 
+    #[serde(
+        rename = "closed_at",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub closed_at: Option<Option<chrono::DateTime<chrono::FixedOffset>>>,
+
     #[serde(rename = "created_at")]
     pub created_at: chrono::DateTime<chrono::FixedOffset>,
 
@@ -109,6 +117,7 @@ impl Finding {
             assessment_note,
             category,
             closed,
+            closed_at: None,
             created_at,
             created_by_id,
             evidence,

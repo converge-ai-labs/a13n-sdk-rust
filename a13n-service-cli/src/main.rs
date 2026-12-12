@@ -6,7 +6,7 @@ mod input;
 mod labels;
 mod output;
 
-use a13n::{Client, Error, Secret};
+use a13n::{ApiError, Client, Error, Secret};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use serde_json::json;
 use std::{env, ffi::OsString, time::Duration};
@@ -17,9 +17,7 @@ pub struct CliError {
     message: String,
     exit: i32,
     status: Option<u16>,
-    code: Option<String>,
-    reason: Option<String>,
-    request_id: Option<String>,
+    api: Option<Box<ApiError>>,
 }
 impl CliError {
     pub fn input(message: impl Into<String>) -> Self {
@@ -28,9 +26,7 @@ impl CliError {
             message: message.into(),
             exit: 2,
             status: None,
-            code: None,
-            reason: None,
-            request_id: None,
+            api: None,
         }
     }
     pub fn protocol(message: impl Into<String>) -> Self {
@@ -39,9 +35,7 @@ impl CliError {
             message: message.into(),
             exit: 5,
             status: None,
-            code: None,
-            reason: None,
-            request_id: None,
+            api: None,
         }
     }
 }
@@ -51,12 +45,12 @@ impl From<Error> for CliError {
             Error::Api(api) => {
                 let (kind, exit) = match api.status { 401 => ("auth", 3), 403 => ("permission", 3), 409 | 412 | 428 => ("conflict", 4), 400..=499 => ("request", 2), _ => ("service", 5) };
                 Self {kind,message:format!("Service returned HTTP {} ({kind}); inspect the request and --schema", api.status),exit,
-                    status:Some(api.status),code:Some(api.code),reason:api.reason,request_id:api.request_id}
+                    status:Some(api.status),api:Some(api)}
             }
-            error @ Error::UnknownOutcome { http_status, .. } => Self { kind: "unknown_outcome", message: error.to_string(), exit: 5, status: http_status, code: None, reason: None, request_id: None },
+            error @ Error::UnknownOutcome { http_status, .. } => Self { kind: "unknown_outcome", message: error.to_string(), exit: 5, status: http_status, api: None },
             Error::PreviewInterrupted(error) => Self::protocol(error.to_string()),
             Error::MutationTimeout => Self::protocol("Mutation request deadline elapsed; inspect dispatch evidence"),
-            Error::Connection(_) => Self {kind:"transport",message:"Service transport failed. A mutation may have succeeded; inspect server state before replaying it.".into(),exit:5,status:None,code:None,reason:None,request_id:None},
+            Error::Connection(_) => Self {kind:"transport",message:"Service transport failed. A mutation may have succeeded; inspect server state before replaying it.".into(),exit:5,status:None,api:None},
             Error::UnexpectedResponse(_) => Self::protocol("Service response violates the pinned contract"),
             error @ Error::InboxEntry { .. } => Self::protocol(error.to_string()),
             Error::Timeout => Self::protocol("Local observation deadline elapsed; remote work may continue"),
@@ -315,8 +309,8 @@ async fn run(args: impl IntoIterator<Item = OsString>) -> Result<(), CliError> {
         }
     };
     let result = tokio::select! {
-        _ = tokio::signal::ctrl_c() => Err(CliError {kind:"cancelled",message:"Local operation interrupted; remote work may continue".into(),exit:130,status:None,code:None,reason:None,request_id:None}),
-        value = tokio::time::timeout(Duration::from_secs(config.timeout), operation) => value.unwrap_or_else(|_| Err(CliError {kind:"timeout",message:"Local timeout; remote mutation may have succeeded".into(),exit:5,status:None,code:None,reason:None,request_id:None})),
+        _ = tokio::signal::ctrl_c() => Err(CliError {kind:"cancelled",message:"Local operation interrupted; remote work may continue".into(),exit:130,status:None,api:None}),
+        value = tokio::time::timeout(Duration::from_secs(config.timeout), operation) => value.unwrap_or_else(|_| Err(CliError {kind:"timeout",message:"Local timeout; remote mutation may have succeeded".into(),exit:5,status:None,api:None})),
     };
     client.close();
     result
@@ -329,15 +323,30 @@ async fn main() {
             .windows(2)
             .any(|pair| pair[0] == "--error-format" && pair[1] == "json");
     if let Err(error) = run(args).await {
+        let api = error.api.as_deref();
+        let reason = api.and_then(|api| api.reason.as_deref());
         if json_errors {
-            eprintln!(
-                "{}",
-                json!({"error":{"kind":error.kind,"message":error.message,"status":error.status,"code":error.code,"reason":error.reason,"request_id":error.request_id}})
-            );
-        } else if let Some(reason) = error.reason {
-            eprintln!("error: {} (reason: {reason:?})", error.message);
+            let mut data = json!({"kind":error.kind,"message":error.message,"status":error.status,
+                "code":api.map(|api| &api.code),"reason":reason,
+                "request_id":api.and_then(|api| api.request_id.as_deref())});
+            let fields: Vec<_> = api
+                .into_iter()
+                .flat_map(ApiError::field_issues)
+                .map(|(field, reason)| json!({"field": field, "reason": reason}))
+                .collect();
+            if !fields.is_empty() {
+                data["details"] = json!({"fields": fields});
+            }
+            eprintln!("{}", json!({"error": data}));
         } else {
-            eprintln!("error: {}", error.message);
+            if let Some(reason) = reason {
+                eprintln!("error: {} (reason: {reason:?})", error.message);
+            } else {
+                eprintln!("error: {}", error.message);
+            }
+            for (field, reason) in api.into_iter().flat_map(ApiError::field_issues) {
+                eprintln!("  {field:?}: {reason:?}");
+            }
         }
         std::process::exit(error.exit);
     }

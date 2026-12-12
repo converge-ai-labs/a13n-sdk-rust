@@ -38,7 +38,8 @@ impl fmt::Display for WebhookError {
 impl std::error::Error for WebhookError {}
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct RunSummary {
+/// Run fields included in webhook deliveries.
+pub struct WebhookRun {
     pub id: String,
     pub session_id: Option<String>,
     pub thread_id: String,
@@ -73,11 +74,11 @@ pub struct ScheduleSummary {
 #[non_exhaustive]
 pub enum Event {
     Run {
-        run: RunSummary,
+        run: WebhookRun,
         attempt: Option<AttemptSummary>,
     },
     RunAttempt {
-        run: RunSummary,
+        run: WebhookRun,
         attempt: AttemptSummary,
     },
     Schedule(ScheduleSummary),
@@ -159,7 +160,7 @@ fn verify(
         kind: String,
         occurred_at: chrono::DateTime<chrono::FixedOffset>,
         workspace_id: String,
-        run: Option<RunSummary>,
+        run: Option<WebhookRun>,
         attempt: Option<AttemptSummary>,
         schedule: Option<ScheduleSummary>,
         occurrence: Option<Box<OccurrenceSummary>>,

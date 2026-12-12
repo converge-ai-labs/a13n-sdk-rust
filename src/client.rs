@@ -64,6 +64,22 @@ pub struct ApiError {
     pub retry_after: Option<String>,
     pub headers: header::HeaderMap,
 }
+impl ApiError {
+    /// Structured validation issues, with malformed entries ignored. The full
+    /// Service payload remains available in `details`.
+    pub fn field_issues(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.details["fields"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|issue| {
+                Some((
+                    issue.get("field")?.as_str()?,
+                    issue.get("reason")?.as_str()?,
+                ))
+            })
+    }
+}
 impl fmt::Debug for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ApiError")

@@ -20,59 +20,81 @@ pub struct ScheduleUpdate {
     )]
     pub description: crate::Patch<String>,
 
-    #[serde(
-        rename = "invocation",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub invocation: crate::Patch<Box<models::ScheduleInvocation>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_invocation")]
+    #[serde(rename = "invocation", skip_serializing_if = "Option::is_none")]
+    pub invocation: Option<Box<models::ScheduleInvocation>>,
+
+    #[serde(default, deserialize_with = "deserialize_non_null_labels")]
+    #[serde(rename = "labels", skip_serializing_if = "Option::is_none")]
+    pub labels: Option<std::collections::HashMap<String, String>>,
 
     #[serde(
-        rename = "labels",
         default,
-        skip_serializing_if = "crate::Patch::is_omit"
+        deserialize_with = "deserialize_non_null_max_lateness_seconds"
     )]
-    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
-
     #[serde(
         rename = "max_lateness_seconds",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
+        skip_serializing_if = "Option::is_none"
     )]
-    pub max_lateness_seconds: crate::Patch<i32>,
+    pub max_lateness_seconds: Option<i32>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 
-    #[serde(
-        rename = "schedule",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub schedule: crate::Patch<Box<models::ScheduleRule>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_schedule")]
+    #[serde(rename = "schedule", skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<Box<models::ScheduleRule>>,
 
-    #[serde(
-        rename = "target",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub target: crate::Patch<Box<models::ScheduleTarget>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_target")]
+    #[serde(rename = "target", skip_serializing_if = "Option::is_none")]
+    pub target: Option<Box<models::ScheduleTarget>>,
 }
 
 impl ScheduleUpdate {
     pub fn new() -> ScheduleUpdate {
         ScheduleUpdate {
             description: crate::Patch::Omit,
-            invocation: crate::Patch::Omit,
-            labels: crate::Patch::Omit,
-            max_lateness_seconds: crate::Patch::Omit,
-            name: crate::Patch::Omit,
-            schedule: crate::Patch::Omit,
-            target: crate::Patch::Omit,
+            invocation: None,
+            labels: None,
+            max_lateness_seconds: None,
+            name: None,
+            schedule: None,
+            target: None,
         }
     }
+}
+fn deserialize_non_null_invocation<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_labels<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_max_lateness_seconds<
+    'de,
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_schedule<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_target<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

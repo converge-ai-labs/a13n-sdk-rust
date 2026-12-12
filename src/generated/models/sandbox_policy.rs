@@ -18,6 +18,8 @@ pub enum SandboxPolicy {
     Disabled(Box<models::DisabledSandbox>),
     #[serde(rename = "restricted")]
     Restricted(Box<models::RestrictedSandbox>),
+    #[serde(rename = "filesystem")]
+    Filesystem(Box<models::FilesystemSandbox>),
 }
 
 impl Default for SandboxPolicy {
@@ -37,6 +39,9 @@ impl<'de> Deserialize<'de> for SandboxPolicy {
                 .map_err(serde::de::Error::custom),
             Some("restricted") => serde_json::from_value(value)
                 .map(Self::Restricted)
+                .map_err(serde::de::Error::custom),
+            Some("filesystem") => serde_json::from_value(value)
+                .map(Self::Filesystem)
                 .map_err(serde::de::Error::custom),
             _ => Err(serde::de::Error::custom("Missing or unknown discriminator")),
         }

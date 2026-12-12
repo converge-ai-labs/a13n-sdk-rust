@@ -1,9 +1,15 @@
 {
   "repository": "converge-ai-labs/agent-foundation",
-  "commit": "d5ff6d48d2f39bd64c7a823507b97ef3c2434a85",
+  "commit": "bfe71eacad00120923dcfe79d86d8aca85c67670",
   "files": {
     "openapi.json": {
       "source_path": "proto/a13n-service/openapi.json"
+    },
+    "sdk-overlay.json": {
+      "source_path": "proto/a13n-service/sdk-overlay.json"
+    },
+    "realtime-stream.schema.json": {
+      "source_path": "proto/a13n-service/realtime-stream.schema.json"
     },
     "thread-stream.schema.json": {
       "source_path": "proto/a13n-service/thread-stream.schema.json"
@@ -22,12 +28,6 @@
     },
     "semantics/api.md": {
       "source_path": "spec/a13n-service/10-api.md"
-    },
-    "realtime-stream.schema.json": {
-      "source_path": "proto/a13n-service/realtime-stream.schema.json"
-    },
-    "sdk-overlay.json": {
-      "source_path": "proto/a13n-service/sdk-overlay.json"
     }
   }
 }

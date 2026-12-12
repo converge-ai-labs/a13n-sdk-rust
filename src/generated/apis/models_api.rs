@@ -58,10 +58,28 @@ pub enum GetModelCatalogError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`get_model_pricing`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GetModelPricingError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`list_models`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ListModelsError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`preview_model_catalog_pricing`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PreviewModelCatalogPricingError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
@@ -387,7 +405,7 @@ pub async fn get_model(
     }
 }
 
-/// Read public model metadata and prices. Filter by provider and model to avoid a large full-catalog response.  Both filters match exactly and combine with AND; omitted filters leave that dimension unrestricted. No match returns empty items with the catalog status. Refreshes always fetch the full catalog when due. Copy the selected item's characteristics, pricing and ref into model config, pricing and catalog_ref when saving.
+/// Read public model metadata and prices. Filter by provider and model to avoid a large full-catalog response.  Both filters match exactly and combine with AND; omitted filters leave that dimension unrestricted. No match returns empty items with the catalog status. Refreshes always fetch the full catalog when due. Select characteristics and catalog provenance here. Models follow their exact Harness pricing channel by default.
 pub async fn get_model_catalog(
     configuration: &configuration::Configuration,
     provider: Option<&str>,
@@ -503,15 +521,89 @@ pub async fn get_model_catalog(
     }
 }
 
+/// Read the current pricing policy and price entry for a configured model.
+pub async fn get_model_pricing(
+    configuration: &configuration::Configuration,
+    key: &str,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::ModelPricing>, Error<GetModelPricingError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_key = key;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/models/{key}/pricing",
+        configuration.base_path,
+        key = crate::generated::apis::urlencode(p_path_key)
+    );
+    let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::ModelPricing`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ModelPricing`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<GetModelPricingError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
 pub async fn list_models(
     configuration: &configuration::Configuration,
     limit: Option<i32>,
     cursor: Option<&str>,
+    include_pricing_status: Option<bool>,
     x_workspace_id: Option<&str>,
 ) -> Result<Response<models::ModelPage>, Error<ListModelsError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_query_limit = limit;
     let p_query_cursor = cursor;
+    let p_query_include_pricing_status = include_pricing_status;
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!("{}/api/v1/models", configuration.base_path);
@@ -522,6 +614,9 @@ pub async fn list_models(
     }
     if let Some(ref param_value) = p_query_cursor {
         req_builder = req_builder.query(&[("cursor", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_include_pricing_status {
+        req_builder = req_builder.query(&[("include_pricing_status", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
@@ -569,6 +664,86 @@ pub async fn list_models(
     } else {
         let content = resp.text().await?;
         let entity: Option<ListModelsError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
+/// Preview the catalog price on the provider's exact channel for a proposed model.
+pub async fn preview_model_catalog_pricing(
+    configuration: &configuration::Configuration,
+    provider_id: &str,
+    model_name: &str,
+    model_api: Option<&str>,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::ModelPricing>, Error<PreviewModelCatalogPricingError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_provider_id = provider_id;
+    let p_query_model_name = model_name;
+    let p_query_model_api = model_api;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/model-providers/{provider_id}/catalog-pricing",
+        configuration.base_path,
+        provider_id = crate::generated::apis::urlencode(p_path_provider_id)
+    );
+    let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
+
+    req_builder = req_builder.query(&[("model_name", &p_query_model_name.to_string())]);
+    if let Some(ref param_value) = p_query_model_api {
+        req_builder = req_builder.query(&[("model_api", &param_value.to_string())]);
+    }
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::ModelPricing`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ModelPricing`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<PreviewModelCatalogPricingError> = serde_json::from_str(&content).ok();
         Err(Error::ResponseError(Box::new(ResponseContent {
             status,
             headers,

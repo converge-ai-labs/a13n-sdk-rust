@@ -532,6 +532,7 @@ pub async fn read_asset_content(
     }
 }
 
+/// Retire the asset while keeping its content available for existing references.
 pub async fn retire_asset(
     configuration: &configuration::Configuration,
     asset_id: &str,
@@ -544,13 +545,13 @@ pub async fn retire_asset(
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!(
-        "{}/api/v1/assets/{asset_id}",
+        "{}/api/v1/assets/{asset_id}/retire",
         configuration.base_path,
         asset_id = crate::generated::apis::urlencode(p_path_asset_id)
     );
     let mut req_builder = configuration
         .client
-        .request(reqwest::Method::DELETE, &uri_str);
+        .request(reqwest::Method::POST, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());

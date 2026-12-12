@@ -59,6 +59,15 @@ pub enum DefineConnectorActionsError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`execute_connection_tool`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ExecuteConnectionToolError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`get_connection`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -148,10 +157,28 @@ pub enum ListMcpServersError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`list_service_account_connections`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ListServiceAccountConnectionsError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`revoke_connection`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum RevokeConnectionError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`set_service_account_connection_access`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SetServiceAccountConnectionAccessError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
@@ -649,6 +676,94 @@ pub async fn define_connector_actions(
     }
 }
 
+/// Execute one explicitly granted connection tool synchronously.
+pub async fn execute_connection_tool(
+    configuration: &configuration::Configuration,
+    connection_id: &str,
+    tool_name: &str,
+    direct_arguments: models::DirectArguments,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::DirectResult>, Error<ExecuteConnectionToolError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_connection_id = connection_id;
+    let p_path_tool_name = tool_name;
+    let p_body_direct_arguments = direct_arguments;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/connections/{connection_id}/tools/{tool_name}/execute",
+        configuration.base_path,
+        connection_id = crate::generated::apis::urlencode(p_path_connection_id),
+        tool_name = crate::generated::apis::urlencode(p_path_tool_name)
+    );
+    let mut req_builder = configuration
+        .client
+        .request(reqwest::Method::POST, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-CSRF-Token", value);
+    };
+    req_builder = req_builder.json(&p_body_direct_arguments);
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::DirectResult`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::DirectResult`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<ExecuteConnectionToolError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
 pub async fn get_connection(
     configuration: &configuration::Configuration,
     connection_id: &str,
@@ -1108,11 +1223,13 @@ pub async fn list_connections(
     configuration: &configuration::Configuration,
     limit: Option<i32>,
     cursor: Option<&str>,
+    archive_view: Option<&str>,
     x_workspace_id: Option<&str>,
 ) -> Result<Response<models::ConnectionPage>, Error<ListConnectionsError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_query_limit = limit;
     let p_query_cursor = cursor;
+    let p_query_archive_view = archive_view;
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!("{}/api/v1/connections", configuration.base_path);
@@ -1123,6 +1240,9 @@ pub async fn list_connections(
     }
     if let Some(ref param_value) = p_query_cursor {
         req_builder = req_builder.query(&[("cursor", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_archive_view {
+        req_builder = req_builder.query(&[("archive_view", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
@@ -1420,6 +1540,92 @@ pub async fn list_mcp_servers(
     }
 }
 
+/// List the workspace connections and their direct access for this service account.
+pub async fn list_service_account_connections(
+    configuration: &configuration::Configuration,
+    workspace_id: &str,
+    account_id: &str,
+    limit: Option<i32>,
+    cursor: Option<&str>,
+    ready_only: Option<bool>,
+) -> Result<Response<models::ConnectionAccessPage>, Error<ListServiceAccountConnectionsError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_workspace_id = workspace_id;
+    let p_path_account_id = account_id;
+    let p_query_limit = limit;
+    let p_query_cursor = cursor;
+    let p_query_ready_only = ready_only;
+
+    let uri_str = format!(
+        "{}/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections",
+        configuration.base_path,
+        workspace_id = crate::generated::apis::urlencode(p_path_workspace_id),
+        account_id = crate::generated::apis::urlencode(p_path_account_id)
+    );
+    let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
+
+    if let Some(ref param_value) = p_query_limit {
+        req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_cursor {
+        req_builder = req_builder.query(&[("cursor", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_ready_only {
+        req_builder = req_builder.query(&[("ready_only", &param_value.to_string())]);
+    }
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::ConnectionAccessPage`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ConnectionAccessPage`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<ListServiceAccountConnectionsError> =
+            serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
 pub async fn revoke_connection(
     configuration: &configuration::Configuration,
     connection_id: &str,
@@ -1497,6 +1703,88 @@ pub async fn revoke_connection(
     } else {
         let content = resp.text().await?;
         let entity: Option<RevokeConnectionError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
+/// Allow or revoke direct calls to the tools exposed by one connection.
+pub async fn set_service_account_connection_access(
+    configuration: &configuration::Configuration,
+    workspace_id: &str,
+    account_id: &str,
+    connection_id: &str,
+    connection_access_update: models::ConnectionAccessUpdate,
+) -> Result<Response<models::ConnectionAccess>, Error<SetServiceAccountConnectionAccessError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_workspace_id = workspace_id;
+    let p_path_account_id = account_id;
+    let p_path_connection_id = connection_id;
+    let p_body_connection_access_update = connection_access_update;
+
+    let uri_str = format!(
+        "{}/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections/{connection_id}",
+        configuration.base_path,
+        workspace_id = crate::generated::apis::urlencode(p_path_workspace_id),
+        account_id = crate::generated::apis::urlencode(p_path_account_id),
+        connection_id = crate::generated::apis::urlencode(p_path_connection_id)
+    );
+    let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-CSRF-Token", value);
+    };
+    req_builder = req_builder.json(&p_body_connection_access_update);
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::ConnectionAccess`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ConnectionAccess`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<SetServiceAccountConnectionAccessError> =
+            serde_json::from_str(&content).ok();
         Err(Error::ResponseError(Box::new(ResponseContent {
             status,
             headers,

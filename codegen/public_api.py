@@ -55,6 +55,8 @@ def validate_overlay(document: dict, overlay: dict) -> None:
 
 
 def retry_policy(method: str, operation: dict, keyed: bool) -> str:
+    if operation.get("x-a13n-retry") == "none":
+        return "none"
     if method == "get":
         return "safe_read"
     if method == "post" and operation.get("x-a13n-safe-repeat") is True:
@@ -113,12 +115,7 @@ def generate_public(document: dict, overlay: dict, raw_tests: list[dict], output
         }.get(operation, name)
         source = "self.clone(), Vec::new()" if not node else "self.0.client.clone(), self.0.ids.clone()"
         statuses = success_statuses(op)
-        # The stream reader owns its recovery budget, independent of HTTP JSON retries.
-        retry = (
-            "None"
-            if operation in {"session_stream", "thread_stream"}
-            else pascal(retry_policy(op["verb"], op, policy["idempotency_key"]))
-        )
+        retry = pascal(policy["retry"])
         mode = {"required": "Required", "conditional": "Optional", "none": "None"}[if_match_mode(op)]
         retry_after = str(retry_after_header(op, document)).lower()
         required = [

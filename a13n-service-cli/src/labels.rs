@@ -62,7 +62,7 @@ pub async fn run(
         ("agent", Some(labels)) => update!(
             agents,
             models::AgentUpdate {
-                labels: a13n::Patch::Value(labels),
+                labels: Some(labels),
                 ..Default::default()
             },
             AgentUpdateOptions
@@ -70,7 +70,7 @@ pub async fn run(
         ("session", Some(labels)) => update!(
             sessions,
             models::SessionUpdate {
-                labels: a13n::Patch::Value(labels),
+                labels: Some(labels),
                 ..Default::default()
             },
             SessionUpdateOptions
@@ -78,7 +78,7 @@ pub async fn run(
         ("thread", Some(labels)) => update!(
             threads,
             models::ThreadUpdate {
-                labels: a13n::Patch::Value(labels),
+                labels: Some(labels),
                 ..Default::default()
             },
             ThreadUpdateOptions
@@ -87,7 +87,7 @@ pub async fn run(
         ("skill", Some(labels)) => update!(
             skills,
             models::SkillUpdate {
-                labels: a13n::Patch::Value(labels),
+                labels: Some(labels),
                 ..Default::default()
             },
             SkillUpdateOptions
@@ -95,7 +95,7 @@ pub async fn run(
         ("environment-template", Some(labels)) => update!(
             environment_templates,
             models::TemplateUpdate {
-                labels: a13n::Patch::Value(labels),
+                labels: Some(labels),
                 ..Default::default()
             },
             EnvironmentTemplateUpdateOptions

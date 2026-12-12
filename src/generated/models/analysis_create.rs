@@ -20,16 +20,13 @@ pub struct AnalysisCreate {
         skip_serializing_if = "Option::is_none"
     )]
     pub agent_id: Option<Option<String>>,
-    /// Root-span key:value selectors matching the trace listing rules, combined with AND. With agent_id, searches the Agent's newest 100 ended Runs in the window.
+    /// Exact key:value selectors on trace roots, combined with AND.
 
     #[serde(rename = "attribute", skip_serializing_if = "Option::is_none")]
     pub attribute: Option<Vec<String>>,
 
     #[serde(rename = "instructions", skip_serializing_if = "Option::is_none")]
     pub instructions: Option<String>,
-
-    #[serde(rename = "max_traces", skip_serializing_if = "Option::is_none")]
-    pub max_traces: Option<i32>,
 
     #[serde(rename = "presets", skip_serializing_if = "Option::is_none")]
     pub presets: Option<Vec<models::Preset>>,
@@ -68,7 +65,6 @@ impl AnalysisCreate {
             agent_id: None,
             attribute: None,
             instructions: None,
-            max_traces: None,
             presets: None,
             session_ids: None,
             started_after: None,

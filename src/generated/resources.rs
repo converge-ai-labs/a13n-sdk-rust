@@ -22,6 +22,8 @@ pub enum AgentRevisionCompareSection {
     Skills,
     #[serde(rename = "skill_sync")]
     SkillSync,
+    #[serde(rename = "skill_policy")]
+    SkillPolicy,
     #[serde(rename = "connection_tools")]
     ConnectionTools,
     #[serde(rename = "tool_search")]
@@ -69,6 +71,7 @@ impl AgentRevisionCompareSection {
             Self::Toolsets => "toolsets",
             Self::Skills => "skills",
             Self::SkillSync => "skill_sync",
+            Self::SkillPolicy => "skill_policy",
             Self::ConnectionTools => "connection_tools",
             Self::ToolSearch => "tool_search",
             Self::BuiltinSkills => "builtin_skills",
@@ -163,30 +166,27 @@ impl std::fmt::Display for AssetsOrder {
         f.write_str(self.as_str())
     }
 }
-/// Allowed values for the `command` selector. Serialized using Service wire values.
+/// Allowed values for the `archive_view` selector. Serialized using Service wire values.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum ConnectorTriggerCommandCommand {
-    #[serde(rename = "enable")]
-    Enable,
-    #[serde(rename = "pause")]
-    Pause,
-    #[serde(rename = "retire")]
-    Retire,
-    #[serde(rename = "reconcile")]
-    Reconcile,
+pub enum ConnectionsArchiveView {
+    #[serde(rename = "unarchived")]
+    Unarchived,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "all")]
+    All,
 }
-impl ConnectorTriggerCommandCommand {
+impl ConnectionsArchiveView {
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Enable => "enable",
-            Self::Pause => "pause",
-            Self::Retire => "retire",
-            Self::Reconcile => "reconcile",
+            Self::Unarchived => "unarchived",
+            Self::Archived => "archived",
+            Self::All => "all",
         }
     }
 }
-impl std::fmt::Display for ConnectorTriggerCommandCommand {
+impl std::fmt::Display for ConnectionsArchiveView {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
@@ -324,6 +324,10 @@ pub enum RunSection {
     Options,
     #[serde(rename = "environment_mounts")]
     EnvironmentMounts,
+    #[serde(rename = "browser_binding")]
+    BrowserBinding,
+    #[serde(rename = "browser_bindings")]
+    BrowserBindings,
     #[serde(rename = "memory_mounts")]
     MemoryMounts,
     #[serde(rename = "usage_at_seal")]
@@ -341,6 +345,8 @@ impl RunSection {
             Self::Pending => "pending",
             Self::Options => "options",
             Self::EnvironmentMounts => "environment_mounts",
+            Self::BrowserBinding => "browser_binding",
+            Self::BrowserBindings => "browser_bindings",
             Self::MemoryMounts => "memory_mounts",
             Self::UsageAtSeal => "usage_at_seal",
             Self::Labels => "labels",
@@ -399,6 +405,8 @@ pub enum RunAgentPart {
     Skills,
     #[serde(rename = "skill_sync")]
     SkillSync,
+    #[serde(rename = "skill_policy")]
+    SkillPolicy,
     #[serde(rename = "connection_tools")]
     ConnectionTools,
     #[serde(rename = "tool_search")]
@@ -446,6 +454,7 @@ impl RunAgentPart {
             Self::Toolsets => "toolsets",
             Self::Skills => "skills",
             Self::SkillSync => "skill_sync",
+            Self::SkillPolicy => "skill_policy",
             Self::ConnectionTools => "connection_tools",
             Self::ToolSearch => "tool_search",
             Self::BuiltinSkills => "builtin_skills",
@@ -598,31 +607,6 @@ impl SkillsSource {
     }
 }
 impl std::fmt::Display for SkillsSource {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-/// Allowed values for the `kind` selector. Serialized using Service wire values.
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum InboxKind {
-    #[serde(rename = "message")]
-    Message,
-    #[serde(rename = "child_result")]
-    ChildResult,
-    #[serde(rename = "child_message")]
-    ChildMessage,
-}
-impl InboxKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Message => "message",
-            Self::ChildResult => "child_result",
-            Self::ChildMessage => "child_message",
-        }
-    }
-}
-impl std::fmt::Display for InboxKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
@@ -1029,6 +1013,10 @@ impl<'a> ServiceResources<'a> {
     pub fn finding_analyses(&self) -> FindingAnalysesResource<'a> {
         FindingAnalysesResource(self.0.clone())
     }
+    /// Access `finding-automation` locally, sharing the client and explicit scope.
+    pub fn finding_automation(&self) -> FindingAutomationResource<'a> {
+        FindingAutomationResource(self.0.clone())
+    }
     /// Access `findings` locally, sharing the client and explicit scope.
     pub fn findings(&self) -> FindingsResource<'a> {
         FindingsResource(self.0.clone())
@@ -1036,6 +1024,10 @@ impl<'a> ServiceResources<'a> {
     /// Access `invitations` locally, sharing the client and explicit scope.
     pub fn invitations(&self) -> InvitationsResource<'a> {
         InvitationsResource(self.0.clone())
+    }
+    /// Access `invite-links` locally, sharing the client and explicit scope.
+    pub fn invite_links(&self) -> InviteLinksResource<'a> {
+        InviteLinksResource(self.0.clone())
     }
     /// Access `mcp-servers` locally, sharing the client and explicit scope.
     pub fn mcp_servers(&self) -> McpServersResource<'a> {
@@ -1337,7 +1329,7 @@ impl<'a> AgentsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -1363,7 +1355,7 @@ impl<'a> AgentsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn validate(
@@ -1460,7 +1452,7 @@ impl<'a> AgentResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -1522,7 +1514,7 @@ impl<'a> AgentResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn duplicate(
@@ -1785,7 +1777,7 @@ impl<'a> AgentRevisionsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -1809,7 +1801,7 @@ impl<'a> AgentRevisionsResource<'a> {
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
-        let response = self.0.client.json(request, &[201]).await?;
+        let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
     }
 }
@@ -2096,7 +2088,7 @@ impl<'a> AssetsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -2121,17 +2113,17 @@ impl<'a> AssetsResource<'a> {
 
 #[derive(Clone)]
 pub struct AssetResource<'a>(pub(crate) Binding<'a>);
-/// Query and header options for [`AssetResource::delete`]. Required values must be supplied before calling the method.
-#[derive(Clone, Debug, Default)]
-pub struct AssetDeleteOptions {
-    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
-    pub if_match: String,
-    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
-    pub x_workspace_id: Option<String>,
-}
 /// Query and header options for [`AssetResource::get`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct AssetGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`AssetResource::retire`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct AssetRetireOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
@@ -2139,35 +2131,6 @@ impl<'a> AssetResource<'a> {
     /// Access `content` locally, sharing the client and explicit scope.
     pub fn content(&self) -> AssetContentResource<'a> {
         AssetContentResource(self.0.clone())
-    }
-    /// Retire Asset.
-    ///
-    /// `DELETE /api/v1/assets/{asset_id}`.
-    ///
-    /// Preserves the actual HTTP status and headers, including ETag and request ID.
-    ///
-    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
-    ///
-    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
-    pub async fn delete(
-        &self,
-        options: AssetDeleteOptions,
-    ) -> Result<Response<models::Asset>, Error> {
-        if options.if_match.is_empty() {
-            return Err(Error::InvalidInput);
-        }
-        let mut request = self.0.client.request(
-            reqwest::Method::DELETE,
-            "/api/v1/assets/{asset_id}",
-            &self.0.ids,
-        )?;
-        request = self
-            .0
-            .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
-        request = request.header("If-Match", &options.if_match);
-        let response = self.0.client.json(request, &[200]).await?;
-        Ok(response)
     }
     /// Get Asset.
     ///
@@ -2186,6 +2149,35 @@ impl<'a> AssetResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Retire Asset.
+    ///
+    /// `POST /api/v1/assets/{asset_id}/retire`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn retire(
+        &self,
+        options: AssetRetireOptions,
+    ) -> Result<Response<models::Asset>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/assets/{asset_id}/retire",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -2249,7 +2241,7 @@ impl<'a> AuthResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn bootstrap(
@@ -2270,7 +2262,7 @@ impl<'a> AuthResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn login(
@@ -2342,7 +2334,7 @@ impl<'a> AuthEmailChangeResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn confirm(&self, body: &models::EmailChangeConfirm) -> Result<Response<()>, Error> {
@@ -2367,7 +2359,7 @@ impl<'a> AuthPasswordResetResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(&self, body: &models::PasswordReset) -> Result<Response<()>, Error> {
@@ -2386,7 +2378,7 @@ impl<'a> AuthPasswordResetResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn confirm(
@@ -2511,7 +2503,7 @@ impl<'a> BrowserProvidersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -2624,7 +2616,7 @@ impl<'a> BrowserProviderResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -2772,7 +2764,7 @@ impl<'a> BrowsersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -2798,7 +2790,7 @@ impl<'a> BrowsersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn attach(
@@ -2827,6 +2819,12 @@ pub struct BrowserResource<'a>(pub(crate) Binding<'a>);
 /// Query and header options for [`BrowserResource::get`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct BrowserGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`BrowserResource::geometry`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct BrowserGeometryOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
@@ -2901,6 +2899,33 @@ impl<'a> BrowserResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Change Browser Geometry.
+    ///
+    /// `POST /api/v1/browsers/{browser_id}/geometry`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn geometry(
+        &self,
+        body: &models::GeometryChange,
+        options: BrowserGeometryOptions,
+    ) -> Result<Response<models::GeometryResult>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/browsers/{browser_id}/geometry",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -2991,7 +3016,7 @@ impl<'a> BrowserResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn renew(
@@ -3047,14 +3072,14 @@ impl<'a> BrowserResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn takeover(
         &self,
-        body: &models::A13nServiceRunsBrowsersSchemasTakeover,
+        body: &Option<models::BrowserTakeover>,
         options: BrowserTakeoverOptions,
     ) -> Result<Response<models::Browser>, Error> {
         if options.if_match.is_empty() {
@@ -3084,7 +3109,7 @@ impl<'a> BrowserResource<'a> {
     pub async fn viewer(
         &self,
         options: BrowserViewerOptions,
-    ) -> Result<Response<models::A13nServiceRunsBrowsersSchemasViewer>, Error> {
+    ) -> Result<Response<models::BrowserViewer>, Error> {
         let mut request = self.0.client.request(
             reqwest::Method::POST,
             "/api/v1/browsers/{browser_id}/viewer",
@@ -3246,7 +3271,7 @@ impl<'a> ClientEnvironmentsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -3273,7 +3298,7 @@ impl<'a> ClientEnvironmentsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn connect(
@@ -3330,7 +3355,7 @@ impl<'a> ClientEnvironmentsPairingsResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
-        let response = self.0.client.json(request, &[200]).await?;
+        let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
     }
 }
@@ -3386,7 +3411,7 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn approve(
@@ -3436,7 +3461,7 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn claim(
@@ -3458,7 +3483,7 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn recognize(
@@ -3607,7 +3632,7 @@ impl<'a> ClientEnvironmentStatusResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -3642,8 +3667,28 @@ pub struct CloudflareDeploymentsResource<'a>(pub(crate) Binding<'a>);
 /// Query and header options for [`CloudflareDeploymentsResource::list`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct CloudflareDeploymentsListOptions {
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
+}
+/// Page source owned by [`CloudflareDeploymentsResource::pages`].
+pub struct CloudflareDeploymentsPages<'a> {
+    resource: CloudflareDeploymentsResource<'a>,
+    options: CloudflareDeploymentsListOptions,
+}
+impl PageSource for CloudflareDeploymentsPages<'_> {
+    type Page = models::DeploymentList;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
 }
 /// Query and header options for [`CloudflareDeploymentsResource::create`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
@@ -3676,8 +3721,28 @@ impl<'a> CloudflareDeploymentsResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(
+        &self,
+        options: CloudflareDeploymentsListOptions,
+    ) -> Pages<CloudflareDeploymentsPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            CloudflareDeploymentsPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
     }
     /// Create Cloudflare Deployment.
     ///
@@ -3685,7 +3750,7 @@ impl<'a> CloudflareDeploymentsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -3837,7 +3902,7 @@ impl<'a> CloudflareDeploymentResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -3870,7 +3935,7 @@ impl<'a> CloudflareDeploymentResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -3909,6 +3974,8 @@ pub struct ConnectionsListOptions {
     pub limit: Option<i32>,
     /// Query parameter `cursor`. `None` omits this parameter.
     pub cursor: Option<String>,
+    /// Query parameter `archive_view`. `None` omits this parameter.
+    pub archive_view: Option<ConnectionsArchiveView>,
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
@@ -3972,6 +4039,9 @@ impl<'a> ConnectionsResource<'a> {
         if let Some(value) = &options.cursor {
             request = query(request, "cursor", value)?;
         }
+        if let Some(value) = &options.archive_view {
+            request = query(request, "archive_view", value)?;
+        }
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3992,7 +4062,7 @@ impl<'a> ConnectionsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -4164,7 +4234,7 @@ impl<'a> ConnectionResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -4197,7 +4267,7 @@ impl<'a> ConnectionResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -4295,6 +4365,10 @@ impl<'a> ConnectionToolsResource<'a> {
     /// Access `index` locally, sharing the client and explicit scope.
     pub fn index(&self) -> ConnectionToolsIndexResource<'a> {
         ConnectionToolsIndexResource(self.0.clone())
+    }
+    /// Bind `tool_name` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> ConnectionToolResource<'a> {
+        ConnectionToolResource(self.0.select(id.into()))
     }
     /// List Connection Tools.
     ///
@@ -4456,6 +4530,45 @@ impl<'a> ConnectionToolsIndexResource<'a> {
             },
             cursor,
         )
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ConnectionToolResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectionToolResource::execute`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectionToolExecuteOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ConnectionToolResource<'a> {
+    /// Execute Connection Tool.
+    ///
+    /// `POST /api/v1/connections/{connection_id}/tools/{tool_name}/execute`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn execute(
+        &self,
+        body: &models::DirectArguments,
+        options: ConnectionToolExecuteOptions,
+    ) -> Result<Response<models::DirectResult>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/connections/{connection_id}/tools/{tool_name}/execute",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
     }
 }
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
@@ -4701,7 +4814,7 @@ impl<'a> ConnectorProvidersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -4822,7 +4935,7 @@ impl<'a> ConnectorProviderResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -5269,6 +5382,14 @@ impl<'a> ConnectorProviderAppEventTypeResource<'a> {
 
 #[derive(Clone)]
 pub struct ConnectorProviderEventWebhookResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ConnectorProviderEventWebhookResource::delete`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorProviderEventWebhookDeleteOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
 /// Query and header options for [`ConnectorProviderEventWebhookResource::get`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct ConnectorProviderEventWebhookGetOptions {
@@ -5286,6 +5407,35 @@ pub struct ConnectorProviderEventWebhookCreateOptions {
     pub x_workspace_id: Option<String>,
 }
 impl<'a> ConnectorProviderEventWebhookResource<'a> {
+    /// Delete Connector Event Webhook.
+    ///
+    /// `DELETE /api/v1/connector-providers/{provider_id}/event-webhook`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn delete(
+        &self,
+        options: ConnectorProviderEventWebhookDeleteOptions,
+    ) -> Result<Response<()>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::DELETE,
+            "/api/v1/connector-providers/{provider_id}/event-webhook",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[204]).await?;
+        Ok(response)
+    }
     /// Get Connector Event Webhook.
     ///
     /// `GET /api/v1/connector-providers/{provider_id}/event-webhook`.
@@ -5439,7 +5589,7 @@ impl<'a> ConnectorTriggersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -5483,11 +5633,39 @@ pub struct ConnectorTriggerUpdateOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
+/// Query and header options for [`ConnectorTriggerResource::enable`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggerEnableOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`ConnectorTriggerResource::pause`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggerPauseOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`ConnectorTriggerResource::reconcile`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggerReconcileOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`ConnectorTriggerResource::retire`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ConnectorTriggerRetireOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
 impl<'a> ConnectorTriggerResource<'a> {
-    /// Bind `command` locally without an HTTP request. The returned reference borrows the client, not this collection.
-    pub fn at(&self, id: ConnectorTriggerCommandCommand) -> ConnectorTriggerCommandResource<'a> {
-        ConnectorTriggerCommandResource(self.0.select(id.as_str().into()))
-    }
     /// Get Connector Trigger.
     ///
     /// `GET /api/v1/connector-triggers/{trigger_id}`.
@@ -5517,7 +5695,7 @@ impl<'a> ConnectorTriggerResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -5544,39 +5722,112 @@ impl<'a> ConnectorTriggerResource<'a> {
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
-}
-/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
-
-#[derive(Clone)]
-pub struct ConnectorTriggerCommandResource<'a>(pub(crate) Binding<'a>);
-/// Query and header options for [`ConnectorTriggerCommandResource::create`]. Required values must be supplied before calling the method.
-#[derive(Clone, Debug, Default)]
-pub struct ConnectorTriggerCommandCreateOptions {
-    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
-    pub if_match: String,
-    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
-    pub x_workspace_id: Option<String>,
-}
-impl<'a> ConnectorTriggerCommandResource<'a> {
-    /// Transition Connector Trigger.
+    /// Enable Connector Trigger.
     ///
-    /// `POST /api/v1/connector-triggers/{trigger_id}/{command}`.
+    /// `POST /api/v1/connector-triggers/{trigger_id}/enable`.
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
-    pub async fn create(
+    pub async fn enable(
         &self,
-        options: ConnectorTriggerCommandCreateOptions,
+        options: ConnectorTriggerEnableOptions,
     ) -> Result<Response<models::ConnectorTrigger>, Error> {
         if options.if_match.is_empty() {
             return Err(Error::InvalidInput);
         }
         let mut request = self.0.client.request(
             reqwest::Method::POST,
-            "/api/v1/connector-triggers/{trigger_id}/{command}",
+            "/api/v1/connector-triggers/{trigger_id}/enable",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Pause Connector Trigger.
+    ///
+    /// `POST /api/v1/connector-triggers/{trigger_id}/pause`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn pause(
+        &self,
+        options: ConnectorTriggerPauseOptions,
+    ) -> Result<Response<models::ConnectorTrigger>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/connector-triggers/{trigger_id}/pause",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Reconcile Connector Trigger.
+    ///
+    /// `POST /api/v1/connector-triggers/{trigger_id}/reconcile`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn reconcile(
+        &self,
+        options: ConnectorTriggerReconcileOptions,
+    ) -> Result<Response<models::ConnectorTrigger>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/connector-triggers/{trigger_id}/reconcile",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Retire Connector Trigger.
+    ///
+    /// `POST /api/v1/connector-triggers/{trigger_id}/retire`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn retire(
+        &self,
+        options: ConnectorTriggerRetireOptions,
+    ) -> Result<Response<models::ConnectorTrigger>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/connector-triggers/{trigger_id}/retire",
             &self.0.ids,
         )?;
         request = self
@@ -5674,7 +5925,7 @@ impl<'a> DevicesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -5786,7 +6037,7 @@ impl<'a> DeviceResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -5860,7 +6111,7 @@ impl<'a> DeviceMetricsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn query(
@@ -5977,7 +6228,7 @@ impl<'a> EgressCredentialsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -6069,7 +6320,7 @@ impl<'a> EgressCredentialResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -6145,7 +6396,7 @@ impl<'a> EgressCredentialResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
-        let response = self.0.client.json(request, &[202]).await?;
+        let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
 }
@@ -6243,7 +6494,7 @@ impl<'a> EgressCredentialValueResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -6288,7 +6539,7 @@ impl<'a> EnvironmentProviderOptionsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn vercel(
@@ -6400,7 +6651,7 @@ impl<'a> EnvironmentProvidersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -6517,7 +6768,7 @@ impl<'a> EnvironmentProviderResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -6698,7 +6949,7 @@ impl<'a> EnvironmentTemplatesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -6774,7 +7025,7 @@ impl<'a> EnvironmentTemplateResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -6807,7 +7058,7 @@ impl<'a> EnvironmentTemplateResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn duplicate(
@@ -6925,7 +7176,7 @@ impl<'a> EnvironmentsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -7027,6 +7278,10 @@ impl<'a> EnvironmentResource<'a> {
     pub fn desktop_preview(&self) -> EnvironmentDesktopPreviewResource<'a> {
         EnvironmentDesktopPreviewResource(self.0.clone())
     }
+    /// Access `files` locally, sharing the client and explicit scope.
+    pub fn files(&self) -> EnvironmentFilesResource<'a> {
+        EnvironmentFilesResource(self.0.clone())
+    }
     /// Access `kubernetes` locally, sharing the client and explicit scope.
     pub fn kubernetes(&self) -> EnvironmentKubernetesResource<'a> {
         EnvironmentKubernetesResource(self.0.clone())
@@ -7097,7 +7352,7 @@ impl<'a> EnvironmentResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -7130,14 +7385,14 @@ impl<'a> EnvironmentResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn desktop_viewer(
         &self,
         body: &models::OpenViewer,
         options: EnvironmentDesktopViewerOptions,
-    ) -> Result<Response<models::A13nServiceRunsEnvironmentsDesktopSchemasViewer>, Error> {
+    ) -> Result<Response<models::DesktopViewer>, Error> {
         let mut request = self.0.client.request(
             reqwest::Method::POST,
             "/api/v1/environments/{environment_id}/desktop-viewer",
@@ -7403,7 +7658,7 @@ impl<'a> EnvironmentDebugHoldResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -7522,7 +7777,7 @@ impl<'a> EnvironmentDesktopControlResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn renew(
@@ -7549,14 +7804,14 @@ impl<'a> EnvironmentDesktopControlResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn takeover(
         &self,
-        body: &models::A13nServiceRunsEnvironmentsDesktopSchemasTakeover,
+        body: &models::DesktopTakeover,
         options: EnvironmentDesktopControlTakeoverOptions,
     ) -> Result<Response<models::Control>, Error> {
         if options.if_match.is_empty() {
@@ -7609,6 +7864,45 @@ impl<'a> EnvironmentDesktopPreviewResource<'a> {
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
         let response = self.0.client.send(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct EnvironmentFilesResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`EnvironmentFilesResource::create`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct EnvironmentFilesCreateOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> EnvironmentFilesResource<'a> {
+    /// Access Instance Files.
+    ///
+    /// `POST /api/v1/environments/{environment_id}/files`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        body: &models::Body1,
+        options: EnvironmentFilesCreateOptions,
+    ) -> Result<Response<models::ResponseAccessInstanceFiles>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/environments/{environment_id}/files",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
 }
@@ -7730,7 +8024,7 @@ impl<'a> EnvironmentMetricsBindingResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -7779,7 +8073,7 @@ impl<'a> EnvironmentMetricsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn query(
@@ -7875,6 +8169,10 @@ pub struct FindingAnalysesCreateOptions {
     pub x_workspace_id: Option<String>,
 }
 impl<'a> FindingAnalysesResource<'a> {
+    /// Bind `analysis_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> FindingAnalyseResource<'a> {
+        FindingAnalyseResource(self.0.select(id.into()))
+    }
     /// List Finding Analyses.
     ///
     /// `GET /api/v1/finding-analyses`.
@@ -7921,7 +8219,7 @@ impl<'a> FindingAnalysesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -7944,6 +8242,191 @@ impl<'a> FindingAnalysesResource<'a> {
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct FindingAnalyseResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`FindingAnalyseResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct FindingAnalyseGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> FindingAnalyseResource<'a> {
+    /// Get Finding Analysis.
+    ///
+    /// `GET /api/v1/finding-analyses/{analysis_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: FindingAnalyseGetOptions,
+    ) -> Result<Response<models::Analysis>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/finding-analyses/{analysis_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct FindingAutomationResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`FindingAutomationResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct FindingAutomationGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`FindingAutomationResource::replace`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct FindingAutomationReplaceOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`FindingAutomationResource::run`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct FindingAutomationRunOptions {
+    /// Header parameter `Idempotency-Key`. Caller-owned request key; uncertain mutations are not automatically replayed. Required; an empty string is rejected locally.
+    pub idempotency_key: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> FindingAutomationResource<'a> {
+    /// Access `status` locally, sharing the client and explicit scope.
+    pub fn status(&self) -> FindingAutomationStatusResource<'a> {
+        FindingAutomationStatusResource(self.0.clone())
+    }
+    /// Get Finding Automation.
+    ///
+    /// `GET /api/v1/finding-automation`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: FindingAutomationGetOptions,
+    ) -> Result<Response<models::AutomationConfig>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/finding-automation",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Configure Finding Automation.
+    ///
+    /// `PUT /api/v1/finding-automation`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn replace(
+        &self,
+        body: &models::AutomationPolicy,
+        options: FindingAutomationReplaceOptions,
+    ) -> Result<Response<models::AutomationConfig>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::PUT,
+            "/api/v1/finding-automation",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Run Finding Automation.
+    ///
+    /// `POST /api/v1/finding-automation/run`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn run(
+        &self,
+        options: FindingAutomationRunOptions,
+    ) -> Result<Response<models::AutomationDispatch>, Error> {
+        if options.idempotency_key.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/finding-automation/run",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("Idempotency-Key", &options.idempotency_key);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct FindingAutomationStatusResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`FindingAutomationStatusResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct FindingAutomationStatusGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> FindingAutomationStatusResource<'a> {
+    /// Get Finding Automation Status.
+    ///
+    /// `GET /api/v1/finding-automation/status`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: FindingAutomationStatusGetOptions,
+    ) -> Result<Response<models::AutomationStatus>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/finding-automation/status",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
 }
@@ -8058,7 +8541,7 @@ impl<'a> FindingsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -8098,6 +8581,10 @@ pub struct FindingUpdateOptions {
     pub x_workspace_id: Option<String>,
 }
 impl<'a> FindingResource<'a> {
+    /// Access `recurrences` locally, sharing the client and explicit scope.
+    pub fn recurrences(&self) -> FindingRecurrencesResource<'a> {
+        FindingRecurrencesResource(self.0.clone())
+    }
     /// Get Finding.
     ///
     /// `GET /api/v1/findings/{finding_id}`.
@@ -8127,7 +8614,7 @@ impl<'a> FindingResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -8158,6 +8645,81 @@ impl<'a> FindingResource<'a> {
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
 
 #[derive(Clone)]
+pub struct FindingRecurrencesResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`FindingRecurrencesResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct FindingRecurrencesListOptions {
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Page source owned by [`FindingRecurrencesResource::pages`].
+pub struct FindingRecurrencesPages<'a> {
+    resource: FindingRecurrencesResource<'a>,
+    options: FindingRecurrencesListOptions,
+}
+impl PageSource for FindingRecurrencesPages<'_> {
+    type Page = models::RecurrencePage;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
+}
+impl<'a> FindingRecurrencesResource<'a> {
+    /// List Finding Recurrences.
+    ///
+    /// `GET /api/v1/findings/{finding_id}/recurrences`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: FindingRecurrencesListOptions,
+    ) -> Result<Response<models::RecurrencePage>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/findings/{finding_id}/recurrences",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(
+        &self,
+        options: FindingRecurrencesListOptions,
+    ) -> Pages<FindingRecurrencesPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            FindingRecurrencesPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
 pub struct InvitationsResource<'a>(pub(crate) Binding<'a>);
 impl<'a> InvitationsResource<'a> {
     /// Bind `invitation_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
@@ -8176,7 +8738,7 @@ impl<'a> InvitationResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn accept(
@@ -8186,6 +8748,66 @@ impl<'a> InvitationResource<'a> {
         let mut request = self.0.client.request(
             reqwest::Method::POST,
             "/api/v1/invitations/{invitation_id}/accept",
+            &self.0.ids,
+        )?;
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct InviteLinksResource<'a>(pub(crate) Binding<'a>);
+impl<'a> InviteLinksResource<'a> {
+    /// Bind `link_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> InviteLinkResource<'a> {
+        InviteLinkResource(self.0.select(id.into()))
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct InviteLinkResource<'a>(pub(crate) Binding<'a>);
+impl<'a> InviteLinkResource<'a> {
+    /// Redeem Invite Link.
+    ///
+    /// `POST /api/v1/invite-links/{link_id}/redeem`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn redeem(
+        &self,
+        body: &models::InviteLinkRedeem,
+    ) -> Result<Response<models::InviteLinkRedeemResult>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/invite-links/{link_id}/redeem",
+            &self.0.ids,
+        )?;
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Register With Invite Link.
+    ///
+    /// `POST /api/v1/invite-links/{link_id}/register`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn register(
+        &self,
+        body: &models::InviteLinkRegister,
+    ) -> Result<Response<models::LoginOutput>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/invite-links/{link_id}/register",
             &self.0.ids,
         )?;
         request = request.json(body);
@@ -8311,7 +8933,7 @@ impl<'a> MediaUnderstandingDefaultsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -8444,7 +9066,7 @@ impl<'a> MemoriesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -8595,7 +9217,7 @@ impl<'a> MemoryResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -8723,7 +9345,7 @@ impl<'a> MemoryFilesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -8750,7 +9372,7 @@ impl<'a> MemoryFilesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -8860,7 +9482,7 @@ impl<'a> MemoryFileResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -8936,7 +9558,7 @@ impl<'a> MemoryOrganizationStatusResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -9057,7 +9679,7 @@ impl<'a> MemoryRecordsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -9084,7 +9706,7 @@ impl<'a> MemoryRecordsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn search(
@@ -9149,7 +9771,7 @@ impl<'a> MemoryRecordResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn replace(
@@ -9453,7 +10075,7 @@ impl<'a> MemoryOrganizationsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -9578,7 +10200,7 @@ impl<'a> MemoryOrganizationCandidateResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn apply(
@@ -9836,7 +10458,7 @@ impl<'a> MemoryProvidersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -9949,7 +10571,7 @@ impl<'a> MemoryProviderResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -10101,7 +10723,7 @@ impl<'a> MemorySpacesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -10216,7 +10838,7 @@ impl<'a> MemorySpaceResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -10552,7 +11174,7 @@ impl<'a> MetricsDashboardsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -10694,7 +11316,7 @@ impl<'a> MetricsDashboardResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -10820,7 +11442,7 @@ impl<'a> MetricsDataSourcesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -11003,7 +11625,7 @@ impl<'a> MetricsDataSourceResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -11036,12 +11658,12 @@ impl<'a> MetricsDataSourceResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn query(
         &self,
-        body: &models::Body1,
+        body: &models::Body2,
         options: MetricsDataSourceQueryOptions,
     ) -> Result<Response<models::QueryResult>, Error> {
         let mut request = self.0.client.request(
@@ -11227,7 +11849,7 @@ impl<'a> ModelProvidersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -11292,6 +11914,10 @@ impl<'a> ModelProviderResource<'a> {
     pub fn authorization(&self) -> ModelProviderAuthorizationResource<'a> {
         ModelProviderAuthorizationResource(self.0.clone())
     }
+    /// Access `catalog-pricing` locally, sharing the client and explicit scope.
+    pub fn catalog_pricing(&self) -> ModelProviderCatalogPricingResource<'a> {
+        ModelProviderCatalogPricingResource(self.0.clone())
+    }
     /// Access `models` locally, sharing the client and explicit scope.
     pub fn models(&self) -> ModelProviderModelsResource<'a> {
         ModelProviderModelsResource(self.0.clone())
@@ -11351,7 +11977,7 @@ impl<'a> ModelProviderResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -11384,7 +12010,7 @@ impl<'a> ModelProviderResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn authorize(
@@ -11504,7 +12130,7 @@ impl<'a> ModelProviderAuthorizationResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn callback(
@@ -11522,6 +12148,52 @@ impl<'a> ModelProviderAuthorizationResource<'a> {
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ModelProviderCatalogPricingResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ModelProviderCatalogPricingResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ModelProviderCatalogPricingGetOptions {
+    /// Query parameter `model_name`. Required; an empty string is rejected locally.
+    pub model_name: String,
+    /// Query parameter `model_api`. `None` omits this parameter.
+    pub model_api: Option<String>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ModelProviderCatalogPricingResource<'a> {
+    /// Preview Model Catalog Pricing.
+    ///
+    /// `GET /api/v1/model-providers/{provider_id}/catalog-pricing`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: ModelProviderCatalogPricingGetOptions,
+    ) -> Result<Response<models::ModelPricing>, Error> {
+        if options.model_name.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/model-providers/{provider_id}/catalog-pricing",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = query(request, "model_name", &options.model_name)?;
+        if let Some(value) = &options.model_api {
+            request = query(request, "model_api", value)?;
+        }
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -11572,6 +12244,8 @@ pub struct ModelsListOptions {
     pub limit: Option<i32>,
     /// Query parameter `cursor`. `None` omits this parameter.
     pub cursor: Option<String>,
+    /// Query parameter `include_pricing_status`. `None` omits this parameter.
+    pub include_pricing_status: Option<bool>,
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
@@ -11627,6 +12301,9 @@ impl<'a> ModelsResource<'a> {
         if let Some(value) = &options.cursor {
             request = query(request, "cursor", value)?;
         }
+        if let Some(value) = &options.include_pricing_status {
+            request = query(request, "include_pricing_status", value)?;
+        }
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -11647,7 +12324,7 @@ impl<'a> ModelsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -11693,6 +12370,10 @@ pub struct ModelDuplicateOptions {
     pub x_workspace_id: Option<String>,
 }
 impl<'a> ModelResource<'a> {
+    /// Access `pricing` locally, sharing the client and explicit scope.
+    pub fn pricing(&self) -> ModelPricingResource<'a> {
+        ModelPricingResource(self.0.clone())
+    }
     /// Get Model.
     ///
     /// `GET /api/v1/models/{key}`.
@@ -11718,7 +12399,7 @@ impl<'a> ModelResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -11750,7 +12431,7 @@ impl<'a> ModelResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn duplicate(
@@ -11769,6 +12450,41 @@ impl<'a> ModelResource<'a> {
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ModelPricingResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ModelPricingResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ModelPricingGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ModelPricingResource<'a> {
+    /// Get Model Pricing.
+    ///
+    /// `GET /api/v1/models/{key}/pricing`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: ModelPricingGetOptions,
+    ) -> Result<Response<models::ModelPricing>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/models/{key}/pricing",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
 }
@@ -11872,6 +12588,10 @@ impl<'a> OrganizationResource<'a> {
     pub fn invitations(&self) -> OrganizationInvitationsResource<'a> {
         OrganizationInvitationsResource(self.0.clone())
     }
+    /// Access `invite-links` locally, sharing the client and explicit scope.
+    pub fn invite_links(&self) -> OrganizationInviteLinksResource<'a> {
+        OrganizationInviteLinksResource(self.0.clone())
+    }
     /// Access `members` locally, sharing the client and explicit scope.
     pub fn members(&self) -> OrganizationMembersResource<'a> {
         OrganizationMembersResource(self.0.clone())
@@ -11906,7 +12626,7 @@ impl<'a> OrganizationResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -11934,6 +12654,12 @@ impl<'a> OrganizationResource<'a> {
 
 #[derive(Clone)]
 pub struct OrganizationAppPluginsResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`OrganizationAppPluginsResource::update`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct OrganizationAppPluginsUpdateOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+}
 impl<'a> OrganizationAppPluginsResource<'a> {
     /// Bind `app_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
     pub fn at(&self, id: impl Into<String>) -> OrganizationAppPluginResource<'a> {
@@ -11955,6 +12681,35 @@ impl<'a> OrganizationAppPluginsResource<'a> {
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
+    /// Update App Plugin Defaults.
+    ///
+    /// `PATCH /api/v1/organizations/{organization_id}/app-plugins`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn update(
+        &self,
+        body: &models::AppThemeUpdate,
+        options: OrganizationAppPluginsUpdateOptions,
+    ) -> Result<Response<models::AppPlugins>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::PATCH,
+            "/api/v1/organizations/{organization_id}/app-plugins",
+            &self.0.ids,
+        )?;
+        request = request.header("If-Match", &options.if_match);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
 }
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
 
@@ -11973,7 +12728,7 @@ impl<'a> OrganizationAppPluginResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -12144,7 +12899,7 @@ impl<'a> OrganizationGrantsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -12188,7 +12943,7 @@ impl<'a> OrganizationGrantResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn update(
@@ -12376,7 +13131,7 @@ impl<'a> OrganizationInvitationsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -12454,6 +13209,138 @@ impl<'a> OrganizationInvitationResource<'a> {
         let mut request = self.0.client.request(
             reqwest::Method::POST,
             "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
+            &self.0.ids,
+        )?;
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct OrganizationInviteLinksResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`OrganizationInviteLinksResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct OrganizationInviteLinksListOptions {
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
+}
+/// Page source owned by [`OrganizationInviteLinksResource::pages`].
+pub struct OrganizationInviteLinksPages<'a> {
+    resource: OrganizationInviteLinksResource<'a>,
+    options: OrganizationInviteLinksListOptions,
+}
+impl PageSource for OrganizationInviteLinksPages<'_> {
+    type Page = models::InviteLinkPage;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
+}
+impl<'a> OrganizationInviteLinksResource<'a> {
+    /// Bind `link_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> OrganizationInviteLinkResource<'a> {
+        OrganizationInviteLinkResource(self.0.select(id.into()))
+    }
+    /// List Organization Invite Links.
+    ///
+    /// `GET /api/v1/organizations/{organization_id}/invite-links`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: OrganizationInviteLinksListOptions,
+    ) -> Result<Response<models::InviteLinkPage>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/organizations/{organization_id}/invite-links",
+            &self.0.ids,
+        )?;
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(
+        &self,
+        options: OrganizationInviteLinksListOptions,
+    ) -> Pages<OrganizationInviteLinksPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            OrganizationInviteLinksPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
+    }
+    /// Create Organization Invite Link.
+    ///
+    /// `POST /api/v1/organizations/{organization_id}/invite-links`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        body: &models::InviteLinkCreate,
+    ) -> Result<Response<models::InviteLinkReceipt>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/organizations/{organization_id}/invite-links",
+            &self.0.ids,
+        )?;
+        request = request.json(body);
+        let response = self.0.client.json(request, &[201]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct OrganizationInviteLinkResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`OrganizationInviteLinkResource::revoke`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct OrganizationInviteLinkRevokeOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+}
+impl<'a> OrganizationInviteLinkResource<'a> {
+    /// Revoke Organization Invite Link.
+    ///
+    /// `POST /api/v1/organizations/{organization_id}/invite-links/{link_id}/revoke`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn revoke(
+        &self,
+        options: OrganizationInviteLinkRevokeOptions,
+    ) -> Result<Response<models::InviteLink>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/organizations/{organization_id}/invite-links/{link_id}/revoke",
             &self.0.ids,
         )?;
         request = request.header("If-Match", &options.if_match);
@@ -12657,7 +13544,7 @@ impl<'a> OrganizationWorkspacesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -12821,7 +13708,7 @@ impl<'a> RealtimeSessionsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -12866,6 +13753,12 @@ pub struct RunsListOptions {
     pub created_after: Option<chrono::DateTime<chrono::FixedOffset>>,
     /// Query parameter `created_before`. `None` omits this parameter.
     pub created_before: Option<chrono::DateTime<chrono::FixedOffset>>,
+    /// Query parameter `sealed_after`. Inclusive lower bound on Run seal time. `None` omits this parameter.
+    pub sealed_after: Option<chrono::DateTime<chrono::FixedOffset>>,
+    /// Query parameter `sealed_before`. Exclusive upper bound on Run seal time. `None` omits this parameter.
+    pub sealed_before: Option<chrono::DateTime<chrono::FixedOffset>>,
+    /// Query parameter `agent_revision_id`. `None` omits this parameter.
+    pub agent_revision_id: Option<String>,
     /// Query parameter `limit`. `None` omits this parameter.
     pub limit: Option<i32>,
     /// Query parameter `cursor`. `None` omits this parameter.
@@ -12890,6 +13783,10 @@ impl PageSource for RunsPages<'_> {
     }
 }
 impl<'a> RunsResource<'a> {
+    /// Access `summary` locally, sharing the client and explicit scope.
+    pub fn summary(&self) -> RunsSummaryResource<'a> {
+        RunsSummaryResource(self.0.clone())
+    }
     /// Bind `run_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
     pub fn at(&self, id: impl Into<String>) -> RunResource<'a> {
         RunResource(self.0.select(id.into()))
@@ -12934,6 +13831,15 @@ impl<'a> RunsResource<'a> {
         if let Some(value) = &options.created_before {
             request = query(request, "created_before", value)?;
         }
+        if let Some(value) = &options.sealed_after {
+            request = query(request, "sealed_after", value)?;
+        }
+        if let Some(value) = &options.sealed_before {
+            request = query(request, "sealed_before", value)?;
+        }
+        if let Some(value) = &options.agent_revision_id {
+            request = query(request, "agent_revision_id", value)?;
+        }
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -12953,6 +13859,63 @@ impl<'a> RunsResource<'a> {
             },
             cursor,
         )
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct RunsSummaryResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`RunsSummaryResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct RunsSummaryGetOptions {
+    /// Query parameter `sealed_after`. Exclusive lower bound on Run seal time. Required; an empty string is rejected locally.
+    pub sealed_after: chrono::DateTime<chrono::FixedOffset>,
+    /// Query parameter `sealed_before`. Inclusive upper bound; defaults to now. `None` omits this parameter.
+    pub sealed_before: Option<chrono::DateTime<chrono::FixedOffset>>,
+    /// Query parameter `agent_id`. `None` omits this parameter.
+    pub agent_id: Option<String>,
+    /// Query parameter `agent_revision_id`. `None` omits this parameter.
+    pub agent_revision_id: Option<String>,
+    /// Query parameter `session_ids`. `None` omits this parameter.
+    pub session_ids: Option<Vec<String>>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> RunsSummaryResource<'a> {
+    /// Summarize Runs.
+    ///
+    /// `GET /api/v1/runs/summary`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: RunsSummaryGetOptions,
+    ) -> Result<Response<models::RunSummary>, Error> {
+        let mut request =
+            self.0
+                .client
+                .request(reqwest::Method::GET, "/api/v1/runs/summary", &self.0.ids)?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = query(request, "sealed_after", &options.sealed_after)?;
+        if let Some(value) = &options.sealed_before {
+            request = query(request, "sealed_before", value)?;
+        }
+        if let Some(value) = &options.agent_id {
+            request = query(request, "agent_id", value)?;
+        }
+        if let Some(value) = &options.agent_revision_id {
+            request = query(request, "agent_revision_id", value)?;
+        }
+        if let Some(value) = &options.session_ids {
+            request = query(request, "session_ids", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
     }
 }
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
@@ -13086,7 +14049,7 @@ impl<'a> RunResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -13141,7 +14104,7 @@ impl<'a> RunResource<'a> {
     ///
     /// Returns the raw acceptance receipt. The authored Agent layer binds its Thread/Entry references and observes incorporation; acceptance is not completion.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn fork(
@@ -13172,7 +14135,7 @@ impl<'a> RunResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Returns the successor Run. Bind its returned ID before waiting; waiting on the original Run does not follow successors.
     ///
@@ -13340,7 +14303,7 @@ impl<'a> RunAppResourcesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn read(
@@ -13379,7 +14342,7 @@ impl<'a> RunAppToolsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn call(
@@ -13961,7 +14924,7 @@ impl<'a> RunMcpInputResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn response(
@@ -14107,7 +15070,7 @@ impl<'a> SchedulesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -14137,7 +15100,7 @@ impl<'a> SchedulesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn preview(
@@ -14163,14 +15126,6 @@ impl<'a> SchedulesResource<'a> {
 
 #[derive(Clone)]
 pub struct ScheduleResource<'a>(pub(crate) Binding<'a>);
-/// Query and header options for [`ScheduleResource::delete`]. Required values must be supplied before calling the method.
-#[derive(Clone, Debug, Default)]
-pub struct ScheduleDeleteOptions {
-    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
-    pub if_match: String,
-    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
-    pub x_workspace_id: Option<String>,
-}
 /// Query and header options for [`ScheduleResource::get`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct ScheduleGetOptions {
@@ -14180,6 +15135,14 @@ pub struct ScheduleGetOptions {
 /// Query and header options for [`ScheduleResource::update`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct ScheduleUpdateOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`ScheduleResource::archive`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ScheduleArchiveOptions {
     /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
     pub if_match: String,
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
@@ -14226,32 +15189,6 @@ impl<'a> ScheduleResource<'a> {
     pub fn status(&self) -> ScheduleStatusResource<'a> {
         ScheduleStatusResource(self.0.clone())
     }
-    /// Archive Schedule.
-    ///
-    /// `DELETE /api/v1/schedules/{schedule_id}`.
-    ///
-    /// Preserves the actual HTTP status and headers, including ETag and request ID.
-    ///
-    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
-    ///
-    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
-    pub async fn delete(&self, options: ScheduleDeleteOptions) -> Result<Response<()>, Error> {
-        if options.if_match.is_empty() {
-            return Err(Error::InvalidInput);
-        }
-        let mut request = self.0.client.request(
-            reqwest::Method::DELETE,
-            "/api/v1/schedules/{schedule_id}",
-            &self.0.ids,
-        )?;
-        request = self
-            .0
-            .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
-        request = request.header("If-Match", &options.if_match);
-        let response = self.0.client.json(request, &[204]).await?;
-        Ok(response)
-    }
     /// Get Schedule.
     ///
     /// `GET /api/v1/schedules/{schedule_id}`.
@@ -14281,7 +15218,7 @@ impl<'a> ScheduleResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -14308,13 +15245,42 @@ impl<'a> ScheduleResource<'a> {
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
+    /// Archive Schedule.
+    ///
+    /// `POST /api/v1/schedules/{schedule_id}/archive`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn archive(
+        &self,
+        options: ScheduleArchiveOptions,
+    ) -> Result<Response<models::Schedule>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/schedules/{schedule_id}/archive",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
     /// Dispatch Schedule.
     ///
     /// `POST /api/v1/schedules/{schedule_id}/dispatch`.
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -14351,7 +15317,7 @@ impl<'a> ScheduleResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn duplicate(
@@ -14378,7 +15344,7 @@ impl<'a> ScheduleResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -14411,7 +15377,7 @@ impl<'a> ScheduleResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -14787,7 +15753,7 @@ impl<'a> SessionsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -14868,7 +15834,7 @@ impl<'a> SessionResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -15160,7 +16126,7 @@ impl<'a> SkillsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -15186,7 +16152,7 @@ impl<'a> SkillsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn validate(
@@ -15279,7 +16245,7 @@ impl<'a> SkillResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -15341,7 +16307,7 @@ impl<'a> SkillResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn duplicate(
@@ -15481,7 +16447,7 @@ impl<'a> SkillRevisionsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -15505,7 +16471,7 @@ impl<'a> SkillRevisionsResource<'a> {
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
-        let response = self.0.client.json(request, &[201]).await?;
+        let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
     }
 }
@@ -15786,7 +16752,7 @@ impl<'a> SubscriptionsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -15893,7 +16859,7 @@ impl<'a> SubscriptionResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -16004,6 +16970,12 @@ impl<'a> SubscriptionDeliveriesResource<'a> {
 
 #[derive(Clone)]
 pub struct SubscriptionDeliveryResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`SubscriptionDeliveryResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct SubscriptionDeliveryGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
 /// Query and header options for [`SubscriptionDeliveryResource::redeliver`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct SubscriptionDeliveryRedeliverOptions {
@@ -16011,6 +16983,29 @@ pub struct SubscriptionDeliveryRedeliverOptions {
     pub x_workspace_id: Option<String>,
 }
 impl<'a> SubscriptionDeliveryResource<'a> {
+    /// Get Delivery.
+    ///
+    /// `GET /api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: SubscriptionDeliveryGetOptions,
+    ) -> Result<Response<models::WebhookDelivery>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
     /// Redeliver.
     ///
     /// `POST /api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}/redeliver`.
@@ -16031,7 +17026,7 @@ impl<'a> SubscriptionDeliveryResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
-        let response = self.0.client.json(request, &[200]).await?;
+        let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
     }
 }
@@ -16171,7 +17166,7 @@ impl<'a> ThreadsResource<'a> {
     ///
     /// Returns the raw acceptance receipt. The authored Agent layer binds its Thread/Entry references and observes incorporation; acceptance is not completion.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -16223,9 +17218,9 @@ pub struct ThreadArchiveOptions {
     pub x_workspace_id: Option<String>,
 }
 impl<'a> ThreadResource<'a> {
-    /// Access `browser` locally, sharing the client and explicit scope.
-    pub fn browser(&self) -> ThreadBrowserResource<'a> {
-        ThreadBrowserResource(self.0.clone())
+    /// Access `browsers` locally, sharing the client and explicit scope.
+    pub fn browsers(&self) -> ThreadBrowsersResource<'a> {
+        ThreadBrowsersResource(self.0.clone())
     }
     /// Access `environments` locally, sharing the client and explicit scope.
     pub fn environments(&self) -> ThreadEnvironmentsResource<'a> {
@@ -16284,7 +17279,7 @@ impl<'a> ThreadResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -16344,36 +17339,36 @@ impl<'a> ThreadResource<'a> {
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
 
 #[derive(Clone)]
-pub struct ThreadBrowserResource<'a>(pub(crate) Binding<'a>);
-/// Query and header options for [`ThreadBrowserResource::get`]. Required values must be supplied before calling the method.
+pub struct ThreadBrowsersResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ThreadBrowsersResource::list`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
-pub struct ThreadBrowserGetOptions {
+pub struct ThreadBrowsersListOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
-/// Query and header options for [`ThreadBrowserResource::replace`]. Required values must be supplied before calling the method.
+/// Query and header options for [`ThreadBrowsersResource::replace`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
-pub struct ThreadBrowserReplaceOptions {
+pub struct ThreadBrowsersReplaceOptions {
     /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
     pub if_match: String,
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
-impl<'a> ThreadBrowserResource<'a> {
-    /// Get Binding.
+impl<'a> ThreadBrowsersResource<'a> {
+    /// Get Browser Bindings.
     ///
-    /// `GET /api/v1/threads/{thread_id}/browser`.
+    /// `GET /api/v1/threads/{thread_id}/browsers`.
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
-    pub async fn get(
+    pub async fn list(
         &self,
-        options: ThreadBrowserGetOptions,
-    ) -> Result<Response<Option<models::BrowserBinding>>, Error> {
+        options: ThreadBrowsersListOptions,
+    ) -> Result<Response<models::BrowserBindingsView>, Error> {
         let mut request = self.0.client.request(
             reqwest::Method::GET,
-            "/api/v1/threads/{thread_id}/browser",
+            "/api/v1/threads/{thread_id}/browsers",
             &self.0.ids,
         )?;
         request = self
@@ -16383,28 +17378,28 @@ impl<'a> ThreadBrowserResource<'a> {
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
-    /// Bind Browser.
+    /// Replace Browser Bindings.
     ///
-    /// `PUT /api/v1/threads/{thread_id}/browser`.
+    /// `PUT /api/v1/threads/{thread_id}/browsers`.
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn replace(
         &self,
-        body: &Option<models::BrowserBinding>,
-        options: ThreadBrowserReplaceOptions,
-    ) -> Result<Response<Option<models::BrowserBinding>>, Error> {
+        body: &models::BrowserBindingsUpdate,
+        options: ThreadBrowsersReplaceOptions,
+    ) -> Result<Response<models::BrowserBindingsView>, Error> {
         if options.if_match.is_empty() {
             return Err(Error::InvalidInput);
         }
         let mut request = self.0.client.request(
             reqwest::Method::PUT,
-            "/api/v1/threads/{thread_id}/browser",
+            "/api/v1/threads/{thread_id}/browsers",
             &self.0.ids,
         )?;
         request = self
@@ -16436,7 +17431,7 @@ pub struct ThreadEnvironmentsCreateOptions {
     pub x_workspace_id: Option<String>,
 }
 impl<'a> ThreadEnvironmentsResource<'a> {
-    /// Bind `name` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    /// Bind `mount_name` locally without an HTTP request. The returned reference borrows the client, not this collection.
     pub fn at(&self, id: impl Into<String>) -> ThreadEnvironmentResource<'a> {
         ThreadEnvironmentResource(self.0.select(id.into()))
     }
@@ -16469,7 +17464,7 @@ impl<'a> ThreadEnvironmentsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -16518,9 +17513,13 @@ pub struct ThreadEnvironmentUpdateOptions {
     pub x_workspace_id: Option<String>,
 }
 impl<'a> ThreadEnvironmentResource<'a> {
+    /// Access `files` locally, sharing the client and explicit scope.
+    pub fn files(&self) -> ThreadEnvironmentFilesResource<'a> {
+        ThreadEnvironmentFilesResource(self.0.clone())
+    }
     /// Remove Environment Mount.
     ///
-    /// `DELETE /api/v1/threads/{thread_id}/environments/{name}`.
+    /// `DELETE /api/v1/threads/{thread_id}/environments/{mount_name}`.
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
@@ -16536,7 +17535,7 @@ impl<'a> ThreadEnvironmentResource<'a> {
         }
         let mut request = self.0.client.request(
             reqwest::Method::DELETE,
-            "/api/v1/threads/{thread_id}/environments/{name}",
+            "/api/v1/threads/{thread_id}/environments/{mount_name}",
             &self.0.ids,
         )?;
         request = self
@@ -16549,11 +17548,11 @@ impl<'a> ThreadEnvironmentResource<'a> {
     }
     /// Update Environment Mount.
     ///
-    /// `PATCH /api/v1/threads/{thread_id}/environments/{name}`.
+    /// `PATCH /api/v1/threads/{thread_id}/environments/{mount_name}`.
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -16568,7 +17567,7 @@ impl<'a> ThreadEnvironmentResource<'a> {
         }
         let mut request = self.0.client.request(
             reqwest::Method::PATCH,
-            "/api/v1/threads/{thread_id}/environments/{name}",
+            "/api/v1/threads/{thread_id}/environments/{mount_name}",
             &self.0.ids,
         )?;
         request = self
@@ -16576,6 +17575,45 @@ impl<'a> ThreadEnvironmentResource<'a> {
             .client
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.header("If-Match", &options.if_match);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ThreadEnvironmentFilesResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ThreadEnvironmentFilesResource::create`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ThreadEnvironmentFilesCreateOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> ThreadEnvironmentFilesResource<'a> {
+    /// Access Mounted Files.
+    ///
+    /// `POST /api/v1/threads/{thread_id}/environments/{mount_name}/files`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        body: &models::Body1,
+        options: ThreadEnvironmentFilesCreateOptions,
+    ) -> Result<Response<models::ResponseAccessMountedFiles>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/threads/{thread_id}/environments/{mount_name}/files",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -16593,7 +17631,7 @@ pub struct InboxListOptions {
     /// Query parameter `view`. Use compact for discovery; detailed preserves the original response. `None` omits this parameter.
     pub view: Option<String>,
     /// Query parameter `kind`. `None` omits this parameter.
-    pub kind: Option<InboxKind>,
+    pub kind: Option<String>,
     /// Query parameter `limit`. `None` omits this parameter.
     pub limit: Option<i32>,
     /// Query parameter `cursor`. `None` omits this parameter.
@@ -16692,7 +17730,7 @@ impl<'a> InboxResource<'a> {
     ///
     /// Returns the raw acceptance receipt. The authored Agent layer binds its Thread/Entry references and observes incorporation; acceptance is not completion.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -16737,7 +17775,7 @@ impl<'a> ThreadInboxOrderResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -16880,7 +17918,7 @@ impl<'a> EntryResource<'a> {
     ///
     /// Returns the raw acceptance receipt. The authored Agent layer binds its Thread/Entry references and observes incorporation; acceptance is not completion.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -16960,7 +17998,7 @@ impl<'a> ThreadMemoriesResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -17041,7 +18079,7 @@ impl<'a> ThreadMemoryResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -17227,7 +18265,7 @@ impl<'a> ThreadSessionBindingResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -17481,7 +18519,7 @@ impl<'a> ThreadToolExecutionResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn respond(
@@ -18280,9 +19318,9 @@ impl<'a> TraceSpanResource<'a> {
 
 #[derive(Clone)]
 pub struct TraceSpanContentResource<'a>(pub(crate) Binding<'a>);
-/// Query and header options for [`TraceSpanContentResource::list`]. Required values must be supplied before calling the method.
+/// Query and header options for [`TraceSpanContentResource::get`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
-pub struct TraceSpanContentListOptions {
+pub struct TraceSpanContentGetOptions {
     /// Query parameter `section`. `None` omits this parameter.
     pub section: Option<TraceSpanContentSection>,
     /// Query parameter `offset`. Unicode code-point offset; continue with next_offset. `None` omits this parameter.
@@ -18304,10 +19342,10 @@ impl<'a> TraceSpanContentResource<'a> {
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
-    pub async fn list(
+    pub async fn get(
         &self,
-        options: TraceSpanContentListOptions,
-    ) -> Result<Response<models::SpanContentPage>, Error> {
+        options: TraceSpanContentGetOptions,
+    ) -> Result<Response<models::TextRead>, Error> {
         let mut request = self.0.client.request(
             reqwest::Method::GET,
             "/api/v1/traces/{trace_id}/spans/{span_id}/content",
@@ -18374,7 +19412,7 @@ impl<'a> UploadsResource<'a> {
             .scoped_request(request, options.x_workspace_id.as_deref());
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.multipart(file.form()?);
-        let response = self.0.client.json(request, &[200]).await?;
+        let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
     }
 }
@@ -19125,7 +20163,7 @@ impl<'a> UsersMeResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -19153,7 +20191,7 @@ impl<'a> UsersMeResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn disable(&self, body: &models::AccountDisable) -> Result<Response<()>, Error> {
@@ -19172,7 +20210,7 @@ impl<'a> UsersMeResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn password(&self, body: &models::PasswordChange) -> Result<Response<()>, Error> {
@@ -19410,7 +20448,7 @@ impl<'a> UsersMeKeysResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -19676,7 +20714,7 @@ impl<'a> WebProvidersResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -19785,7 +20823,7 @@ impl<'a> WebProviderResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -19938,6 +20976,10 @@ impl<'a> WorkspaceResource<'a> {
     pub fn invitations(&self) -> WorkspaceInvitationsResource<'a> {
         WorkspaceInvitationsResource(self.0.clone())
     }
+    /// Access `invite-links` locally, sharing the client and explicit scope.
+    pub fn invite_links(&self) -> WorkspaceInviteLinksResource<'a> {
+        WorkspaceInviteLinksResource(self.0.clone())
+    }
     /// Access `keys` locally, sharing the client and explicit scope.
     pub fn keys(&self) -> KeysResource<'a> {
         KeysResource(self.0.clone())
@@ -19968,7 +21010,7 @@ impl<'a> WorkspaceResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -20158,7 +21200,7 @@ impl<'a> GrantsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -20202,7 +21244,7 @@ impl<'a> GrantResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn update(
@@ -20390,7 +21432,7 @@ impl<'a> WorkspaceInvitationsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -20468,6 +21510,138 @@ impl<'a> WorkspaceInvitationResource<'a> {
         let mut request = self.0.client.request(
             reqwest::Method::POST,
             "/api/v1/workspaces/{workspace_id}/invitations/{invitation_id}/revoke",
+            &self.0.ids,
+        )?;
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct WorkspaceInviteLinksResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`WorkspaceInviteLinksResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct WorkspaceInviteLinksListOptions {
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
+}
+/// Page source owned by [`WorkspaceInviteLinksResource::pages`].
+pub struct WorkspaceInviteLinksPages<'a> {
+    resource: WorkspaceInviteLinksResource<'a>,
+    options: WorkspaceInviteLinksListOptions,
+}
+impl PageSource for WorkspaceInviteLinksPages<'_> {
+    type Page = models::InviteLinkPage;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
+}
+impl<'a> WorkspaceInviteLinksResource<'a> {
+    /// Bind `link_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> WorkspaceInviteLinkResource<'a> {
+        WorkspaceInviteLinkResource(self.0.select(id.into()))
+    }
+    /// List Workspace Invite Links.
+    ///
+    /// `GET /api/v1/workspaces/{workspace_id}/invite-links`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: WorkspaceInviteLinksListOptions,
+    ) -> Result<Response<models::InviteLinkPage>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/workspaces/{workspace_id}/invite-links",
+            &self.0.ids,
+        )?;
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(
+        &self,
+        options: WorkspaceInviteLinksListOptions,
+    ) -> Pages<WorkspaceInviteLinksPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            WorkspaceInviteLinksPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
+    }
+    /// Create Workspace Invite Link.
+    ///
+    /// `POST /api/v1/workspaces/{workspace_id}/invite-links`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        body: &models::InviteLinkCreate,
+    ) -> Result<Response<models::InviteLinkReceipt>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/workspaces/{workspace_id}/invite-links",
+            &self.0.ids,
+        )?;
+        request = request.json(body);
+        let response = self.0.client.json(request, &[201]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct WorkspaceInviteLinkResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`WorkspaceInviteLinkResource::revoke`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct WorkspaceInviteLinkRevokeOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+}
+impl<'a> WorkspaceInviteLinkResource<'a> {
+    /// Revoke Workspace Invite Link.
+    ///
+    /// `POST /api/v1/workspaces/{workspace_id}/invite-links/{link_id}/revoke`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn revoke(
+        &self,
+        options: WorkspaceInviteLinkRevokeOptions,
+    ) -> Result<Response<models::InviteLink>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/workspaces/{workspace_id}/invite-links/{link_id}/revoke",
             &self.0.ids,
         )?;
         request = request.header("If-Match", &options.if_match);
@@ -20662,7 +21836,7 @@ impl<'a> ServiceAccountsResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -20696,6 +21870,10 @@ pub struct ServiceAccountUpdateOptions {
     pub if_match: String,
 }
 impl<'a> ServiceAccountResource<'a> {
+    /// Access `connections` locally, sharing the client and explicit scope.
+    pub fn connections(&self) -> ServiceAccountConnectionsResource<'a> {
+        ServiceAccountConnectionsResource(self.0.clone())
+    }
     /// Access `keys` locally, sharing the client and explicit scope.
     pub fn keys(&self) -> ServiceAccountKeysResource<'a> {
         ServiceAccountKeysResource(self.0.clone())
@@ -20747,7 +21925,7 @@ impl<'a> ServiceAccountResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
     ///
     /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
     ///
@@ -20766,6 +21944,108 @@ impl<'a> ServiceAccountResource<'a> {
             &self.0.ids,
         )?;
         request = request.header("If-Match", &options.if_match);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ServiceAccountConnectionsResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ServiceAccountConnectionsResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ServiceAccountConnectionsListOptions {
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
+    /// Query parameter `ready_only`. `None` omits this parameter.
+    pub ready_only: Option<bool>,
+}
+/// Page source owned by [`ServiceAccountConnectionsResource::pages`].
+pub struct ServiceAccountConnectionsPages<'a> {
+    resource: ServiceAccountConnectionsResource<'a>,
+    options: ServiceAccountConnectionsListOptions,
+}
+impl PageSource for ServiceAccountConnectionsPages<'_> {
+    type Page = models::ConnectionAccessPage;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
+}
+impl<'a> ServiceAccountConnectionsResource<'a> {
+    /// Bind `connection_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> ServiceAccountConnectionResource<'a> {
+        ServiceAccountConnectionResource(self.0.select(id.into()))
+    }
+    /// List Service Account Connections.
+    ///
+    /// `GET /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: ServiceAccountConnectionsListOptions,
+    ) -> Result<Response<models::ConnectionAccessPage>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections",
+            &self.0.ids,
+        )?;
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
+        if let Some(value) = &options.ready_only {
+            request = query(request, "ready_only", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(
+        &self,
+        options: ServiceAccountConnectionsListOptions,
+    ) -> Pages<ServiceAccountConnectionsPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            ServiceAccountConnectionsPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct ServiceAccountConnectionResource<'a>(pub(crate) Binding<'a>);
+impl<'a> ServiceAccountConnectionResource<'a> {
+    /// Set Service Account Connection Access.
+    ///
+    /// `PUT /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections/{connection_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn replace(
+        &self,
+        body: &models::ConnectionAccessUpdate,
+    ) -> Result<Response<models::ConnectionAccess>, Error> {
+        let mut request=self.0.client.request(reqwest::Method::PUT,"/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections/{connection_id}",&self.0.ids)?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -20845,7 +22125,7 @@ impl<'a> ServiceAccountKeysResource<'a> {
     ///
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
-    /// Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`).
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn create(
@@ -21000,13 +22280,13 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     ("GET", "/api/v1/assets", "AssetsResource", "list"),
     ("POST", "/api/v1/assets", "AssetsResource", "create"),
-    (
-        "DELETE",
-        "/api/v1/assets/{asset_id}",
-        "AssetResource",
-        "delete",
-    ),
     ("GET", "/api/v1/assets/{asset_id}", "AssetResource", "get"),
+    (
+        "POST",
+        "/api/v1/assets/{asset_id}/retire",
+        "AssetResource",
+        "retire",
+    ),
     (
         "GET",
         "/api/v1/assets/{asset_id}/content",
@@ -21095,6 +22375,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/browsers/{browser_id}",
         "BrowserResource",
         "get",
+    ),
+    (
+        "POST",
+        "/api/v1/browsers/{browser_id}/geometry",
+        "BrowserResource",
+        "geometry",
     ),
     (
         "POST",
@@ -21338,6 +22624,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "list",
     ),
     (
+        "POST",
+        "/api/v1/connections/{connection_id}/tools/{tool_name}/execute",
+        "ConnectionToolResource",
+        "execute",
+    ),
+    (
         "GET",
         "/api/v1/connector-events",
         "ConnectorEventsResource",
@@ -21434,6 +22726,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "get",
     ),
     (
+        "DELETE",
+        "/api/v1/connector-providers/{provider_id}/event-webhook",
+        "ConnectorProviderEventWebhookResource",
+        "delete",
+    ),
+    (
         "GET",
         "/api/v1/connector-providers/{provider_id}/event-webhook",
         "ConnectorProviderEventWebhookResource",
@@ -21471,9 +22769,27 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "POST",
-        "/api/v1/connector-triggers/{trigger_id}/{command}",
-        "ConnectorTriggerCommandResource",
-        "create",
+        "/api/v1/connector-triggers/{trigger_id}/enable",
+        "ConnectorTriggerResource",
+        "enable",
+    ),
+    (
+        "POST",
+        "/api/v1/connector-triggers/{trigger_id}/pause",
+        "ConnectorTriggerResource",
+        "pause",
+    ),
+    (
+        "POST",
+        "/api/v1/connector-triggers/{trigger_id}/reconcile",
+        "ConnectorTriggerResource",
+        "reconcile",
+    ),
+    (
+        "POST",
+        "/api/v1/connector-triggers/{trigger_id}/retire",
+        "ConnectorTriggerResource",
+        "retire",
     ),
     ("GET", "/api/v1/devices", "DevicesResource", "list"),
     ("POST", "/api/v1/devices", "DevicesResource", "create"),
@@ -21742,6 +23058,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "get",
     ),
     (
+        "POST",
+        "/api/v1/environments/{environment_id}/files",
+        "EnvironmentFilesResource",
+        "create",
+    ),
+    (
         "GET",
         "/api/v1/environments/{environment_id}/kubernetes/diagnostics",
         "EnvironmentKubernetesDiagnosticsResource",
@@ -21783,6 +23105,36 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "FindingAnalysesResource",
         "create",
     ),
+    (
+        "GET",
+        "/api/v1/finding-analyses/{analysis_id}",
+        "FindingAnalyseResource",
+        "get",
+    ),
+    (
+        "GET",
+        "/api/v1/finding-automation",
+        "FindingAutomationResource",
+        "get",
+    ),
+    (
+        "PUT",
+        "/api/v1/finding-automation",
+        "FindingAutomationResource",
+        "replace",
+    ),
+    (
+        "POST",
+        "/api/v1/finding-automation/run",
+        "FindingAutomationResource",
+        "run",
+    ),
+    (
+        "GET",
+        "/api/v1/finding-automation/status",
+        "FindingAutomationStatusResource",
+        "get",
+    ),
     ("GET", "/api/v1/findings", "FindingsResource", "list"),
     ("POST", "/api/v1/findings", "FindingsResource", "create"),
     (
@@ -21798,10 +23150,28 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "update",
     ),
     (
+        "GET",
+        "/api/v1/findings/{finding_id}/recurrences",
+        "FindingRecurrencesResource",
+        "list",
+    ),
+    (
         "POST",
         "/api/v1/invitations/{invitation_id}/accept",
         "InvitationResource",
         "accept",
+    ),
+    (
+        "POST",
+        "/api/v1/invite-links/{link_id}/redeem",
+        "InviteLinkResource",
+        "redeem",
+    ),
+    (
+        "POST",
+        "/api/v1/invite-links/{link_id}/register",
+        "InviteLinkResource",
+        "register",
     ),
     ("GET", "/api/v1/mcp-servers", "McpServersResource", "list"),
     (
@@ -22240,6 +23610,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/api/v1/model-providers/{provider_id}/catalog-pricing",
+        "ModelProviderCatalogPricingResource",
+        "get",
+    ),
+    (
+        "GET",
         "/api/v1/model-providers/{provider_id}/models",
         "ModelProviderModelsResource",
         "get",
@@ -22253,6 +23629,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/models/{key}/duplicate",
         "ModelResource",
         "duplicate",
+    ),
+    (
+        "GET",
+        "/api/v1/models/{key}/pricing",
+        "ModelPricingResource",
+        "get",
     ),
     (
         "GET",
@@ -22277,6 +23659,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/organizations/{organization_id}/app-plugins",
         "OrganizationAppPluginsResource",
         "list",
+    ),
+    (
+        "PATCH",
+        "/api/v1/organizations/{organization_id}/app-plugins",
+        "OrganizationAppPluginsResource",
+        "update",
     ),
     (
         "PUT",
@@ -22358,6 +23746,24 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/api/v1/organizations/{organization_id}/invite-links",
+        "OrganizationInviteLinksResource",
+        "list",
+    ),
+    (
+        "POST",
+        "/api/v1/organizations/{organization_id}/invite-links",
+        "OrganizationInviteLinksResource",
+        "create",
+    ),
+    (
+        "POST",
+        "/api/v1/organizations/{organization_id}/invite-links/{link_id}/revoke",
+        "OrganizationInviteLinkResource",
+        "revoke",
+    ),
+    (
+        "GET",
         "/api/v1/organizations/{organization_id}/members",
         "OrganizationMembersResource",
         "list",
@@ -22401,6 +23807,7 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "create",
     ),
     ("GET", "/api/v1/runs", "RunsResource", "list"),
+    ("GET", "/api/v1/runs/summary", "RunsSummaryResource", "get"),
     ("GET", "/api/v1/runs/{run_id}", "RunResource", "get"),
     ("PATCH", "/api/v1/runs/{run_id}", "RunResource", "update"),
     (
@@ -22509,12 +23916,6 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "preview",
     ),
     (
-        "DELETE",
-        "/api/v1/schedules/{schedule_id}",
-        "ScheduleResource",
-        "delete",
-    ),
-    (
         "GET",
         "/api/v1/schedules/{schedule_id}",
         "ScheduleResource",
@@ -22525,6 +23926,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/schedules/{schedule_id}",
         "ScheduleResource",
         "update",
+    ),
+    (
+        "POST",
+        "/api/v1/schedules/{schedule_id}/archive",
+        "ScheduleResource",
+        "archive",
     ),
     (
         "POST",
@@ -22707,6 +24114,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "list",
     ),
     (
+        "GET",
+        "/api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}",
+        "SubscriptionDeliveryResource",
+        "get",
+    ),
+    (
         "POST",
         "/api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}/redeliver",
         "SubscriptionDeliveryResource",
@@ -22734,14 +24147,14 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "GET",
-        "/api/v1/threads/{thread_id}/browser",
-        "ThreadBrowserResource",
-        "get",
+        "/api/v1/threads/{thread_id}/browsers",
+        "ThreadBrowsersResource",
+        "list",
     ),
     (
         "PUT",
-        "/api/v1/threads/{thread_id}/browser",
-        "ThreadBrowserResource",
+        "/api/v1/threads/{thread_id}/browsers",
+        "ThreadBrowsersResource",
         "replace",
     ),
     (
@@ -22758,15 +24171,21 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "DELETE",
-        "/api/v1/threads/{thread_id}/environments/{name}",
+        "/api/v1/threads/{thread_id}/environments/{mount_name}",
         "ThreadEnvironmentResource",
         "delete",
     ),
     (
         "PATCH",
-        "/api/v1/threads/{thread_id}/environments/{name}",
+        "/api/v1/threads/{thread_id}/environments/{mount_name}",
         "ThreadEnvironmentResource",
         "update",
+    ),
+    (
+        "POST",
+        "/api/v1/threads/{thread_id}/environments/{mount_name}/files",
+        "ThreadEnvironmentFilesResource",
+        "create",
     ),
     (
         "GET",
@@ -22931,7 +24350,7 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "GET",
         "/api/v1/traces/{trace_id}/spans/{span_id}/content",
         "TraceSpanContentResource",
-        "list",
+        "get",
     ),
     ("POST", "/api/v1/uploads", "UploadsResource", "create"),
     ("GET", "/api/v1/usage", "UsageResource", "get"),
@@ -23165,6 +24584,24 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/api/v1/workspaces/{workspace_id}/invite-links",
+        "WorkspaceInviteLinksResource",
+        "list",
+    ),
+    (
+        "POST",
+        "/api/v1/workspaces/{workspace_id}/invite-links",
+        "WorkspaceInviteLinksResource",
+        "create",
+    ),
+    (
+        "POST",
+        "/api/v1/workspaces/{workspace_id}/invite-links/{link_id}/revoke",
+        "WorkspaceInviteLinkResource",
+        "revoke",
+    ),
+    (
+        "GET",
         "/api/v1/workspaces/{workspace_id}/keys",
         "KeysResource",
         "list",
@@ -23204,6 +24641,18 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}",
         "ServiceAccountResource",
         "update",
+    ),
+    (
+        "GET",
+        "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections",
+        "ServiceAccountConnectionsResource",
+        "list",
+    ),
+    (
+        "PUT",
+        "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections/{connection_id}",
+        "ServiceAccountConnectionResource",
+        "replace",
     ),
     (
         "GET",

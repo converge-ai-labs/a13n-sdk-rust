@@ -38,6 +38,10 @@ pub struct RunView {
     )]
     pub browser_binding: Option<Option<Box<models::BrowserBinding>>>,
 
+    #[serde(default, deserialize_with = "deserialize_non_null_browser_bindings")]
+    #[serde(rename = "browser_bindings", skip_serializing_if = "Option::is_none")]
+    pub browser_bindings: Option<Vec<models::BrowserBinding>>,
+
     #[serde(
         rename = "cancel_requested_at",
         deserialize_with = "Option::deserialize"
@@ -209,6 +213,7 @@ impl RunView {
             app_id: None,
             attempts,
             browser_binding: None,
+            browser_bindings: None,
             cancel_requested_at,
             created_at,
             current_attempt_id,
@@ -304,4 +309,9 @@ impl Default for RevisionSelection {
     fn default() -> RevisionSelection {
         Self::Pinned
     }
+}
+fn deserialize_non_null_browser_bindings<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

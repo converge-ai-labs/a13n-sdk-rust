@@ -13,283 +13,38 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RunSummary {
-    #[serde(rename = "agent_id")]
-    pub agent_id: String,
+    #[serde(rename = "cancelled", skip_serializing_if = "Option::is_none")]
+    pub cancelled: Option<i32>,
 
-    #[serde(rename = "agent_name", deserialize_with = "Option::deserialize")]
-    pub agent_name: Option<String>,
+    #[serde(rename = "completed", skip_serializing_if = "Option::is_none")]
+    pub completed: Option<i32>,
 
-    #[serde(rename = "agent_revision_id", deserialize_with = "Option::deserialize")]
-    pub agent_revision_id: Option<String>,
+    #[serde(rename = "failed", skip_serializing_if = "Option::is_none")]
+    pub failed: Option<i32>,
 
-    #[serde(
-        rename = "app_id",
-        default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub app_id: Option<Option<String>>,
+    #[serde(rename = "groups")]
+    pub groups: Vec<models::RunSummaryGroup>,
 
-    #[serde(rename = "attempts")]
-    pub attempts: i32,
+    #[serde(rename = "omitted_groups")]
+    pub omitted_groups: i32,
 
-    #[serde(rename = "created_at")]
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[serde(rename = "retried", skip_serializing_if = "Option::is_none")]
+    pub retried: Option<i32>,
 
-    #[serde(
-        rename = "current_attempt_id",
-        deserialize_with = "Option::deserialize"
-    )]
-    pub current_attempt_id: Option<String>,
-
-    #[serde(rename = "failure", deserialize_with = "Option::deserialize")]
-    pub failure: Option<Box<models::FailureSummary>>,
-
-    #[serde(rename = "id")]
-    pub id: String,
-
-    #[serde(rename = "input")]
-    pub input: Box<models::Preview>,
-
-    #[serde(rename = "lineage")]
-    pub lineage: Lineage,
-
-    #[serde(rename = "max_attempts")]
-    pub max_attempts: i32,
-
-    #[serde(rename = "omitted_sections", skip_serializing_if = "Option::is_none")]
-    pub omitted_sections: Option<Vec<String>>,
-
-    #[serde(rename = "output")]
-    pub output: Box<models::Preview>,
-
-    #[serde(rename = "parent_run_id", deserialize_with = "Option::deserialize")]
-    pub parent_run_id: Option<String>,
-
-    #[serde(rename = "principal_id")]
-    pub principal_id: String,
-
-    #[serde(rename = "revision_selection")]
-    pub revision_selection: RevisionSelection,
-
-    #[serde(
-        rename = "schedule_origin",
-        default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub schedule_origin: Option<Option<Box<models::ScheduleOrigin>>>,
-
-    #[serde(rename = "sealed_at", deserialize_with = "Option::deserialize")]
-    pub sealed_at: Option<chrono::DateTime<chrono::FixedOffset>>,
-
-    #[serde(rename = "session_id")]
-    pub session_id: String,
-
-    #[serde(rename = "source_entry_id", deserialize_with = "Option::deserialize")]
-    pub source_entry_id: Option<String>,
-
-    #[serde(rename = "started_at", deserialize_with = "Option::deserialize")]
-    pub started_at: Option<chrono::DateTime<chrono::FixedOffset>>,
-
-    #[serde(rename = "status")]
-    pub status: models::RunStatus,
-
-    #[serde(rename = "thread_id")]
-    pub thread_id: String,
-
-    #[serde(rename = "trigger")]
-    pub trigger: models::Trigger,
-
-    #[serde(
-        rename = "trigger_app_id",
-        default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub trigger_app_id: Option<Option<String>>,
-
-    #[serde(rename = "updated_at")]
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
-
-    #[serde(rename = "usage")]
-    pub usage: Box<models::Preview>,
-
-    #[serde(rename = "version")]
-    pub version: i32,
-
-    #[serde(rename = "view", skip_serializing_if = "Option::is_none")]
-    pub view: Option<View>,
-
-    #[serde(rename = "wait_reason", deserialize_with = "Option::deserialize")]
-    pub wait_reason: Option<models::WaitReason>,
-
-    #[serde(rename = "workspace_id")]
-    pub workspace_id: String,
+    #[serde(rename = "total", skip_serializing_if = "Option::is_none")]
+    pub total: Option<i32>,
 }
 
 impl RunSummary {
-    pub fn new(
-        agent_id: String,
-        agent_name: Option<String>,
-        agent_revision_id: Option<String>,
-        attempts: i32,
-        created_at: chrono::DateTime<chrono::FixedOffset>,
-        current_attempt_id: Option<String>,
-        failure: Option<models::FailureSummary>,
-        id: String,
-        input: models::Preview,
-        lineage: Lineage,
-        max_attempts: i32,
-        output: models::Preview,
-        parent_run_id: Option<String>,
-        principal_id: String,
-        revision_selection: RevisionSelection,
-        sealed_at: Option<chrono::DateTime<chrono::FixedOffset>>,
-        session_id: String,
-        source_entry_id: Option<String>,
-        started_at: Option<chrono::DateTime<chrono::FixedOffset>>,
-        status: models::RunStatus,
-        thread_id: String,
-        trigger: models::Trigger,
-        updated_at: chrono::DateTime<chrono::FixedOffset>,
-        usage: models::Preview,
-        version: i32,
-        wait_reason: Option<models::WaitReason>,
-        workspace_id: String,
-    ) -> RunSummary {
+    pub fn new(groups: Vec<models::RunSummaryGroup>, omitted_groups: i32) -> RunSummary {
         RunSummary {
-            agent_id,
-            agent_name,
-            agent_revision_id,
-            app_id: None,
-            attempts,
-            created_at,
-            current_attempt_id,
-            failure: if let Some(x) = failure {
-                Some(Box::new(x))
-            } else {
-                None
-            },
-            id,
-            input: Box::new(input),
-            lineage,
-            max_attempts,
-            omitted_sections: None,
-            output: Box::new(output),
-            parent_run_id,
-            principal_id,
-            revision_selection,
-            schedule_origin: None,
-            sealed_at,
-            session_id,
-            source_entry_id,
-            started_at,
-            status,
-            thread_id,
-            trigger,
-            trigger_app_id: None,
-            updated_at,
-            usage: Box::new(usage),
-            version,
-            view: None,
-            wait_reason,
-            workspace_id,
+            cancelled: None,
+            completed: None,
+            failed: None,
+            groups,
+            omitted_groups,
+            retried: None,
+            total: None,
         }
-    }
-}
-///
-#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[non_exhaustive]
-pub enum Lineage {
-    Root,
-
-    Continue,
-
-    Fork,
-
-    Unknown(String),
-}
-impl Serialize for Lineage {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(match self {
-            Self::Root => "root",
-            Self::Continue => "continue",
-            Self::Fork => "fork",
-            Self::Unknown(value) => value,
-        })
-    }
-}
-impl<'de> Deserialize<'de> for Lineage {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = String::deserialize(deserializer)?;
-        Ok(match value.as_str() {
-            "root" => Self::Root,
-            "continue" => Self::Continue,
-            "fork" => Self::Fork,
-            _ => Self::Unknown(value),
-        })
-    }
-}
-
-impl Default for Lineage {
-    fn default() -> Lineage {
-        Self::Root
-    }
-}
-///
-#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[non_exhaustive]
-pub enum RevisionSelection {
-    Pinned,
-
-    Default,
-
-    Inherited,
-
-    Snapshot,
-
-    Unknown(String),
-}
-impl Serialize for RevisionSelection {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(match self {
-            Self::Pinned => "pinned",
-            Self::Default => "default",
-            Self::Inherited => "inherited",
-            Self::Snapshot => "snapshot",
-            Self::Unknown(value) => value,
-        })
-    }
-}
-impl<'de> Deserialize<'de> for RevisionSelection {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = String::deserialize(deserializer)?;
-        Ok(match value.as_str() {
-            "pinned" => Self::Pinned,
-            "default" => Self::Default,
-            "inherited" => Self::Inherited,
-            "snapshot" => Self::Snapshot,
-            _ => Self::Unknown(value),
-        })
-    }
-}
-
-impl Default for RevisionSelection {
-    fn default() -> RevisionSelection {
-        Self::Pinned
-    }
-}
-///
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
-
-pub enum View {
-    #[serde(rename = "compact")]
-    Compact,
-}
-
-impl Default for View {
-    fn default() -> View {
-        Self::Compact
     }
 }

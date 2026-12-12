@@ -39,6 +39,20 @@ pub struct Browser {
     )]
     pub delete_after_seconds: Option<i32>,
 
+    #[serde(
+        rename = "desktop_resize_available",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub desktop_resize_available: Option<bool>,
+
+    #[serde(
+        rename = "display_size",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub display_size: Option<Option<Box<models::BrowserSize>>>,
+
     #[serde(rename = "episode")]
     pub episode: i32,
 
@@ -50,6 +64,9 @@ pub struct Browser {
 
     #[serde(rename = "generation")]
     pub generation: i32,
+
+    #[serde(rename = "geometry_revision", skip_serializing_if = "Option::is_none")]
+    pub geometry_revision: Option<i32>,
 
     #[serde(rename = "id")]
     pub id: String,
@@ -116,10 +133,13 @@ impl Browser {
             control_expires_at,
             created_at,
             delete_after_seconds,
+            desktop_resize_available: None,
+            display_size: None,
             episode,
             expires_at,
             failure,
             generation,
+            geometry_revision: None,
             id,
             idle_seconds,
             name,

@@ -14,12 +14,9 @@ use serde::{Deserialize, Serialize};
 /// TemplateUpdate : Fields left out stay unchanged; `description: null` clears it.  A new provider or recipe needs `write` on the provider and applies to environments created afterwards; existing ones keep their accepted recipe. Idle timers apply live to instances that inherit them. `enabled: false` refuses new environments, including reserved ones never created; created ones keep working.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TemplateUpdate {
-    #[serde(
-        rename = "config",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub config: crate::Patch<Box<models::TemplateConfig>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_config")]
+    #[serde(rename = "config", skip_serializing_if = "Option::is_none")]
+    pub config: Option<Box<models::TemplateConfig>>,
 
     #[serde(
         rename = "description",
@@ -28,45 +25,58 @@ pub struct TemplateUpdate {
     )]
     pub description: crate::Patch<String>,
 
-    #[serde(
-        rename = "enabled",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub enabled: crate::Patch<bool>,
+    #[serde(default, deserialize_with = "deserialize_non_null_enabled")]
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
 
-    #[serde(
-        rename = "labels",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_labels")]
+    #[serde(rename = "labels", skip_serializing_if = "Option::is_none")]
+    pub labels: Option<std::collections::HashMap<String, String>>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 
-    #[serde(
-        rename = "provider_id",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub provider_id: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_provider_id")]
+    #[serde(rename = "provider_id", skip_serializing_if = "Option::is_none")]
+    pub provider_id: Option<String>,
 }
 
 impl TemplateUpdate {
     /// Fields left out stay unchanged; `description: null` clears it.  A new provider or recipe needs `write` on the provider and applies to environments created afterwards; existing ones keep their accepted recipe. Idle timers apply live to instances that inherit them. `enabled: false` refuses new environments, including reserved ones never created; created ones keep working.
     pub fn new() -> TemplateUpdate {
         TemplateUpdate {
-            config: crate::Patch::Omit,
+            config: None,
             description: crate::Patch::Omit,
-            enabled: crate::Patch::Omit,
-            labels: crate::Patch::Omit,
-            name: crate::Patch::Omit,
-            provider_id: crate::Patch::Omit,
+            enabled: None,
+            labels: None,
+            name: None,
+            provider_id: None,
         }
     }
+}
+fn deserialize_non_null_config<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_enabled<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_labels<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_provider_id<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

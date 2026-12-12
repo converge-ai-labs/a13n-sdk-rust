@@ -13,12 +13,9 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FindingUpdate {
-    #[serde(
-        rename = "assessment",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub assessment: crate::Patch<models::Assessment>,
+    #[serde(default, deserialize_with = "deserialize_non_null_assessment")]
+    #[serde(rename = "assessment", skip_serializing_if = "Option::is_none")]
+    pub assessment: Option<models::Assessment>,
 
     #[serde(
         rename = "assessment_note",
@@ -27,20 +24,27 @@ pub struct FindingUpdate {
     )]
     pub assessment_note: crate::Patch<String>,
 
-    #[serde(
-        rename = "closed",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub closed: crate::Patch<bool>,
+    #[serde(default, deserialize_with = "deserialize_non_null_closed")]
+    #[serde(rename = "closed", skip_serializing_if = "Option::is_none")]
+    pub closed: Option<bool>,
 }
 
 impl FindingUpdate {
     pub fn new() -> FindingUpdate {
         FindingUpdate {
-            assessment: crate::Patch::Omit,
+            assessment: None,
             assessment_note: crate::Patch::Omit,
-            closed: crate::Patch::Omit,
+            closed: None,
         }
     }
+}
+fn deserialize_non_null_assessment<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_closed<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

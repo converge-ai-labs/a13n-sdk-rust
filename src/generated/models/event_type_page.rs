@@ -15,21 +15,10 @@ use serde::{Deserialize, Serialize};
 pub struct EventTypePage {
     #[serde(rename = "items")]
     pub items: Vec<models::EventType>,
-    #[serde(default, deserialize_with = "deserialize_optional_null")]
-    #[serde(rename = "next_cursor", skip_serializing_if = "Option::is_none")]
-    pub next_cursor: Option<()>,
 }
 
 impl EventTypePage {
     pub fn new(items: Vec<models::EventType>) -> EventTypePage {
-        EventTypePage {
-            items,
-            next_cursor: None,
-        }
+        EventTypePage { items }
     }
-}
-fn deserialize_optional_null<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<()>, D::Error> {
-    <()>::deserialize(deserializer).map(Some)
 }

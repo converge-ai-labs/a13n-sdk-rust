@@ -148,9 +148,6 @@ pub async fn approve_client_pairing(
     if let Some(param_value) = p_header_x_workspace_id {
         req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
     }
-    if let Some(ref token) = configuration.bearer_access_token {
-        req_builder = req_builder.bearer_auth(token.to_owned());
-    };
     if let Some(ref apikey) = configuration.api_key {
         let key = apikey.key.clone();
         let value = match apikey.prefix {
@@ -230,9 +227,6 @@ pub async fn cancel_client_pairing(
     if let Some(param_value) = p_header_x_workspace_id {
         req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
     }
-    if let Some(ref token) = configuration.bearer_access_token {
-        req_builder = req_builder.bearer_auth(token.to_owned());
-    };
     if let Some(ref apikey) = configuration.api_key {
         let key = apikey.key.clone();
         let value = match apikey.prefix {
@@ -398,6 +392,14 @@ pub async fn claim_client_pairing(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-A13n-Device-Credential", value);
+    };
     req_builder = req_builder.json(&p_body_device_claim);
 
     let req = req_builder.build()?;
@@ -547,9 +549,6 @@ pub async fn create_client_pairing(
     if let Some(param_value) = p_header_x_workspace_id {
         req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
     }
-    if let Some(ref token) = configuration.bearer_access_token {
-        req_builder = req_builder.bearer_auth(token.to_owned());
-    };
     if let Some(ref apikey) = configuration.api_key {
         let key = apikey.key.clone();
         let value = match apikey.prefix {
@@ -697,9 +696,6 @@ pub async fn get_client_pairing(
     if let Some(param_value) = p_header_x_workspace_id {
         req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
     }
-    if let Some(ref token) = configuration.bearer_access_token {
-        req_builder = req_builder.bearer_auth(token.to_owned());
-    };
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
@@ -767,6 +763,14 @@ pub async fn recognize_client_pairing(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-A13n-Device-Credential", value);
+    };
     req_builder = req_builder.json(&p_body_recognition);
 
     let req = req_builder.build()?;

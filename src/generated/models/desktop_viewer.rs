@@ -12,7 +12,7 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct A13nServiceRunsEnvironmentsDesktopSchemasViewer {
+pub struct DesktopViewer {
     #[serde(rename = "episode")]
     pub episode: i32,
 
@@ -40,7 +40,7 @@ pub struct A13nServiceRunsEnvironmentsDesktopSchemasViewer {
     pub websocket_url: String,
 }
 
-impl A13nServiceRunsEnvironmentsDesktopSchemasViewer {
+impl DesktopViewer {
     pub fn new(
         episode: i32,
         expires_at: chrono::DateTime<chrono::FixedOffset>,
@@ -48,8 +48,8 @@ impl A13nServiceRunsEnvironmentsDesktopSchemasViewer {
         mode: Mode,
         password: String,
         websocket_url: String,
-    ) -> A13nServiceRunsEnvironmentsDesktopSchemasViewer {
-        A13nServiceRunsEnvironmentsDesktopSchemasViewer {
+    ) -> DesktopViewer {
+        DesktopViewer {
             episode,
             expires_at,
             generation,
@@ -60,9 +60,9 @@ impl A13nServiceRunsEnvironmentsDesktopSchemasViewer {
         }
     }
 }
-impl std::fmt::Debug for A13nServiceRunsEnvironmentsDesktopSchemasViewer {
+impl std::fmt::Debug for DesktopViewer {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("A13nServiceRunsEnvironmentsDesktopSchemasViewer { .. }")
+        f.write_str("DesktopViewer { .. }")
     }
 }
 ///

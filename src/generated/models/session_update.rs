@@ -14,24 +14,22 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SessionUpdate {
     #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_auto_recreate_lost_environment"
+    )]
+    #[serde(
         rename = "auto_recreate_lost_environment",
         skip_serializing_if = "Option::is_none"
     )]
     pub auto_recreate_lost_environment: Option<bool>,
 
-    #[serde(
-        rename = "labels",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_labels")]
+    #[serde(rename = "labels", skip_serializing_if = "Option::is_none")]
+    pub labels: Option<std::collections::HashMap<String, String>>,
 
-    #[serde(
-        rename = "memory",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub memory: crate::Patch<Box<models::SessionMemorySettings>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_memory")]
+    #[serde(rename = "memory", skip_serializing_if = "Option::is_none")]
+    pub memory: Option<Box<models::SessionMemorySettings>>,
 
     #[serde(
         rename = "origin",
@@ -52,10 +50,29 @@ impl SessionUpdate {
     pub fn new() -> SessionUpdate {
         SessionUpdate {
             auto_recreate_lost_environment: None,
-            labels: crate::Patch::Omit,
-            memory: crate::Patch::Omit,
+            labels: None,
+            memory: None,
             origin: crate::Patch::Omit,
             title: crate::Patch::Omit,
         }
     }
+}
+fn deserialize_non_null_auto_recreate_lost_environment<
+    'de,
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_labels<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_memory<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

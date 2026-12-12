@@ -11,15 +11,15 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// ModelPricingEntry : Complete pricing declaration for one provider-qualified model.
+/// ModelPricingEntry : Service pricing declaration; the HTTP field names the unit explicitly.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ModelPricingEntry {
     #[serde(
-        rename = "context_window",
+        rename = "context_window_tokens",
         default,
         skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub context_window: crate::Patch<i32>,
+    pub context_window_tokens: crate::Patch<i32>,
 
     #[serde(rename = "model")]
     pub model: String,
@@ -45,7 +45,7 @@ pub struct ModelPricingEntry {
 }
 
 impl ModelPricingEntry {
-    /// Complete pricing declaration for one provider-qualified model.
+    /// Service pricing declaration; the HTTP field names the unit explicitly.
     pub fn new(
         model: String,
         provider: String,
@@ -54,7 +54,7 @@ impl ModelPricingEntry {
         source_revision: String,
     ) -> ModelPricingEntry {
         ModelPricingEntry {
-            context_window: crate::Patch::Omit,
+            context_window_tokens: crate::Patch::Omit,
             model,
             provider,
             rules,

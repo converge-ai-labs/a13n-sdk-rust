@@ -17,6 +17,14 @@ pub struct SkillManifest {
     #[serde(rename = "description")]
     pub description: String,
 
+    #[serde(
+        rename = "expose_in_instructions",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub expose_in_instructions: Option<Option<bool>>,
+
     #[serde(rename = "files")]
     pub files: Vec<models::SkillFile>,
 
@@ -39,6 +47,9 @@ pub struct SkillManifest {
 
     #[serde(rename = "source")]
     pub source: Box<models::Source>,
+
+    #[serde(rename = "triggers", skip_serializing_if = "Option::is_none")]
+    pub triggers: Option<Vec<models::SkillTrigger>>,
 }
 
 impl SkillManifest {
@@ -55,6 +66,7 @@ impl SkillManifest {
     ) -> SkillManifest {
         SkillManifest {
             description,
+            expose_in_instructions: None,
             files,
             name,
             package_digest,
@@ -62,6 +74,7 @@ impl SkillManifest {
             root,
             size,
             source: Box::new(source),
+            triggers: None,
         }
     }
 }

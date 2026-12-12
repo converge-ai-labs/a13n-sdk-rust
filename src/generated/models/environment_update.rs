@@ -14,12 +14,9 @@ use serde::{Deserialize, Serialize};
 /// EnvironmentUpdate : Omitted fields stay unchanged. Null idle_policy restores template inheritance. A new external endpoint requires its token.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EnvironmentUpdate {
-    #[serde(
-        rename = "endpoint",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub endpoint: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_endpoint")]
+    #[serde(rename = "endpoint", skip_serializing_if = "Option::is_none")]
+    pub endpoint: Option<String>,
 
     #[serde(
         rename = "idle_policy",
@@ -28,37 +25,28 @@ pub struct EnvironmentUpdate {
     )]
     pub idle_policy: crate::Patch<Box<models::IdlePolicy>>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 
-    #[serde(
-        rename = "reclamation",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub reclamation: crate::Patch<Box<models::Reclamation>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_reclamation")]
+    #[serde(rename = "reclamation", skip_serializing_if = "Option::is_none")]
+    pub reclamation: Option<Box<models::Reclamation>>,
 
-    #[serde(
-        rename = "token",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub token: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_token")]
+    #[serde(rename = "token", skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
 }
 
 impl EnvironmentUpdate {
     /// Omitted fields stay unchanged. Null idle_policy restores template inheritance. A new external endpoint requires its token.
     pub fn new() -> EnvironmentUpdate {
         EnvironmentUpdate {
-            endpoint: crate::Patch::Omit,
+            endpoint: None,
             idle_policy: crate::Patch::Omit,
-            name: crate::Patch::Omit,
-            reclamation: crate::Patch::Omit,
-            token: crate::Patch::Omit,
+            name: None,
+            reclamation: None,
+            token: None,
         }
     }
 }
@@ -66,4 +54,24 @@ impl std::fmt::Debug for EnvironmentUpdate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("EnvironmentUpdate { .. }")
     }
+}
+fn deserialize_non_null_endpoint<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_reclamation<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_token<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

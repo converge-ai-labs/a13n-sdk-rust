@@ -116,6 +116,15 @@ def prepare(document: dict) -> dict:
         }
         cleanup["additionalProperties"] = {"$ref": "#/components/schemas/DeploymentCleanupStatus"}
 
+    # OpenAPI Generator treats pattern-only objects as generic JSON values.
+    # Preserve the map type so a PATCH cannot encode a null in the object's place.
+    for schema, field, ty in (
+        ("ProviderUpdate", "extra_headers", "std::collections::HashMap<String, Option<String>>"),
+        ("ThreadUpdate", "mcp_headers", "std::collections::HashMap<String, std::collections::HashMap<String, String>>"),
+    ):
+        if schema in schemas:
+            schemas[schema]["properties"][field]["x-rust-type"] = ty
+
     # The nullable tool-search union otherwise inherits the title ToolSearch,
     # colliding with the distinct, named ToolSearch object in generator output.
     for name in (
@@ -288,13 +297,20 @@ def merge_models(document: dict) -> dict:
                 substitute(child)
 
     substitute(document)
-    for name in pairs | {name for name in schemas if name.endswith(("Update", "Patch"))}:
+    patch_models = {
+        item["patch"]["requestBody"]["content"]["application/json"]["schema"]["$ref"].rsplit("/", 1)[-1]
+        for item in document["paths"].values()
+        if "patch" in item
+    }
+    for name in pairs | patch_models | {name for name in schemas if name.endswith(("Update", "Patch"))}:
         schema = schemas[name]
         for field, prop in schema.get("properties", {}).items():
-            if field not in schema.get("required", []) and any(
-                branch.get("type") == "null" for branch in prop.get("anyOf", [])
-            ):
+            if field in schema.get("required", []):
+                continue
+            if any(branch.get("type") == "null" for branch in prop.get("anyOf", [])):
                 prop["x-rust-patch"] = True
+            elif name in patch_models:
+                prop["x-rust-non-null"] = True
     return document
 
 

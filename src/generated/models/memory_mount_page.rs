@@ -15,21 +15,10 @@ use serde::{Deserialize, Serialize};
 pub struct MemoryMountPage {
     #[serde(rename = "items")]
     pub items: Vec<models::MemoryMount>,
-
-    #[serde(
-        rename = "next_cursor",
-        default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub next_cursor: Option<Option<String>>,
 }
 
 impl MemoryMountPage {
     pub fn new(items: Vec<models::MemoryMount>) -> MemoryMountPage {
-        MemoryMountPage {
-            items,
-            next_cursor: None,
-        }
+        MemoryMountPage { items }
     }
 }

@@ -16,6 +16,12 @@ impl crate::generated::models::Asset {
         format!("\"{}:{}\"", self.id, self.version)
     }
 }
+impl crate::generated::models::AutomationConfig {
+    /// Compute the Service strong entity tag.
+    pub fn etag(&self) -> String {
+        format!("\"{}:{}\"", self.id, self.version)
+    }
+}
 impl crate::generated::models::Browser {
     /// Compute the Service strong entity tag.
     pub fn etag(&self) -> String {
@@ -95,6 +101,12 @@ impl crate::generated::models::Finding {
     }
 }
 impl crate::generated::models::Invitation {
+    /// Compute the Service strong entity tag.
+    pub fn etag(&self) -> String {
+        format!("\"{}:{}\"", self.id, self.version)
+    }
+}
+impl crate::generated::models::InviteLink {
     /// Compute the Service strong entity tag.
     pub fn etag(&self) -> String {
         format!("\"{}:{}\"", self.id, self.version)
@@ -184,13 +196,13 @@ impl crate::generated::models::RevokedConnection {
         format!("\"{}:{}\"", self.id, self.version)
     }
 }
-impl crate::generated::models::RunListItem {
+impl crate::generated::models::RunCompact {
     /// Compute the Service strong entity tag.
     pub fn etag(&self) -> String {
         format!("\"{}:{}\"", self.id, self.version)
     }
 }
-impl crate::generated::models::RunSummary {
+impl crate::generated::models::RunListItem {
     /// Compute the Service strong entity tag.
     pub fn etag(&self) -> String {
         format!("\"{}:{}\"", self.id, self.version)

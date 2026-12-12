@@ -23,6 +23,10 @@ pub struct DeploymentUpgrade {
 
     #[serde(rename = "target")]
     pub target: Target,
+    /// The upgrade target fingerprint from the deployment view.
+
+    #[serde(rename = "target_fingerprint", skip_serializing_if = "Option::is_none")]
+    pub target_fingerprint: Option<String>,
 }
 
 impl DeploymentUpgrade {
@@ -30,6 +34,7 @@ impl DeploymentUpgrade {
         DeploymentUpgrade {
             api_token: None,
             target,
+            target_fingerprint: None,
         }
     }
 }

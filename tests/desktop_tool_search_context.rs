@@ -293,7 +293,7 @@ async fn desktop_control_operations_preserve_routes_preconditions_and_payloads()
         control.get(Default::default()).await.unwrap().data.control,
         m::DesktopControlState::Human
     );
-    let takeover = m::A13nServiceRunsEnvironmentsDesktopSchemasTakeover::new("thread".into());
+    let takeover = m::DesktopTakeover::new("thread".into());
     control
         .takeover(
             &takeover,

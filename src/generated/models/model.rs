@@ -43,6 +43,9 @@ pub struct Model {
     #[serde(rename = "pricing", deserialize_with = "Option::deserialize")]
     pub pricing: Option<Box<models::ModelPricingEntry>>,
 
+    #[serde(rename = "pricing_mode")]
+    pub pricing_mode: models::PricingMode,
+
     #[serde(rename = "provider_id")]
     pub provider_id: String,
 
@@ -71,6 +74,7 @@ impl Model {
         name: String,
         organization_id: String,
         pricing: Option<models::ModelPricingEntry>,
+        pricing_mode: models::PricingMode,
         provider_id: String,
         updated_at: chrono::DateTime<chrono::FixedOffset>,
         updated_by_id: String,
@@ -96,6 +100,7 @@ impl Model {
             } else {
                 None
             },
+            pricing_mode,
             provider_id,
             updated_at,
             updated_by_id,

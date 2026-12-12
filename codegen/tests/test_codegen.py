@@ -423,11 +423,52 @@ def test_overlay_covers_every_operation_and_rejects_collisions() -> None:
     overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
     codegen.validate_overlay(document, overlay)
     operations = overlay["operations"]
-    assert len(operations) == 429
+    assert len(operations) == 458
     assert len(overlay["excluded"]) == 4
-    assert sum(row.get("pagination") == "cursor" for row in operations.values()) == 76
+    assert overlay["schema_merges"] == {}
+    assert sum(row.get("pagination") == "cursor" for row in operations.values()) == 81
     assert sum(row.get("pagination") == "ordinal" for row in operations.values()) == 1
     assert sum(row.get("pagination") == "hybrid" for row in operations.values()) == 1
+    operations["complete_authorization"]["retry"] = "safe_read"
+    with pytest.raises(ValueError, match="wire policy drift: complete_authorization"):
+        codegen.validate_overlay(document, overlay)
+    operations["complete_authorization"]["retry"] = "none"
     operations["create_agent"]["sdk_method"] = operations["list_agents"]["sdk_method"]
     with pytest.raises(ValueError, match="method collision"):
         codegen.validate_overlay(document, overlay)
+
+
+def test_patch_presence_matches_every_frozen_request_field() -> None:
+    import re
+
+    document = json.loads((ROOT / "contract/openapi.json").read_text())
+    cli = json.loads((ROOT / "a13n-service-cli/src/schemas.json").read_text())
+    counts = {"nullable": 0, "non_nullable": 0, "required": 0}
+    operations = 0
+    for item in document["paths"].values():
+        if "patch" not in item:
+            continue
+        operations += 1
+        schema = item["patch"]["requestBody"]["content"]["application/json"]["schema"]
+        model = schema["$ref"].rsplit("/", 1)[-1]
+        frozen = document["components"]["schemas"][model]
+        assert cli["components"][model] == frozen and schema in cli["requests"].values()
+        name = re.sub(r"(?<!^)(?=[A-Z])", "_", model).lower()
+        generated = (ROOT / f"src/generated/models/{name}.rs").read_text()
+        for field, field_schema in frozen["properties"].items():
+            nullable = any(branch.get("type") == "null" for branch in field_schema.get("anyOf", []))
+            rust = re.search(rf"pub (?:r#)?{field}:\s*([^\n]+)", generated)
+            assert rust is not None, (model, field)
+            if field in frozen.get("required", []):
+                counts["required"] += 1
+                assert not nullable and not rust[1].startswith(("Option<", "crate::Patch<")), (model, field, rust[1])
+            elif nullable:
+                counts["nullable"] += 1
+                assert rust[1].startswith("crate::Patch<"), (model, field, rust[1])
+            else:
+                counts["non_nullable"] += 1
+                assert rust[1].startswith("Option<") and not rust[1].startswith(
+                    ("Option<Option<", "Option<serde_json::Value>")
+                ), (model, field, rust[1])
+    assert operations == 36
+    assert counts == {"nullable": 30, "non_nullable": 99, "required": 5}

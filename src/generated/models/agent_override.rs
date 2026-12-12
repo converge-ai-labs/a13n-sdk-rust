@@ -106,6 +106,13 @@ pub struct AgentOverride {
     pub reviewer: crate::Patch<Box<models::AgentReviewer>>,
 
     #[serde(
+        rename = "skill_policy",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub skill_policy: crate::Patch<Box<models::SkillPolicy>>,
+
+    #[serde(
         rename = "skill_sync",
         default,
         skip_serializing_if = "crate::Patch::is_omit"
@@ -158,6 +165,7 @@ impl AgentOverride {
             plugins: crate::Patch::Omit,
             retries: crate::Patch::Omit,
             reviewer: crate::Patch::Omit,
+            skill_policy: crate::Patch::Omit,
             skill_sync: crate::Patch::Omit,
             skills: crate::Patch::Omit,
             subagents: crate::Patch::Omit,

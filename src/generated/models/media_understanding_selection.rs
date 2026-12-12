@@ -23,6 +23,14 @@ pub struct MediaUnderstandingSelection {
     pub audio: Option<Option<String>>,
 
     #[serde(
+        rename = "document",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub document: Option<Option<String>>,
+
+    #[serde(
         rename = "image",
         default,
         with = "::serde_with::rust::double_option",
@@ -44,6 +52,7 @@ impl MediaUnderstandingSelection {
     pub fn new() -> MediaUnderstandingSelection {
         MediaUnderstandingSelection {
             audio: None,
+            document: None,
             image: None,
             video: None,
         }

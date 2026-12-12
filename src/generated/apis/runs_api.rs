@@ -449,6 +449,15 @@ pub enum SubmitMessageError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`summarize_runs`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SummarizeRunsError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`thread_stream`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -2859,6 +2868,9 @@ pub async fn list_runs(
     status: Option<&str>,
     created_after: Option<chrono::DateTime<chrono::FixedOffset>>,
     created_before: Option<chrono::DateTime<chrono::FixedOffset>>,
+    sealed_after: Option<chrono::DateTime<chrono::FixedOffset>>,
+    sealed_before: Option<chrono::DateTime<chrono::FixedOffset>>,
+    agent_revision_id: Option<&str>,
     limit: Option<i32>,
     cursor: Option<&str>,
     x_workspace_id: Option<&str>,
@@ -2872,6 +2884,9 @@ pub async fn list_runs(
     let p_query_status = status;
     let p_query_created_after = created_after;
     let p_query_created_before = created_before;
+    let p_query_sealed_after = sealed_after;
+    let p_query_sealed_before = sealed_before;
+    let p_query_agent_revision_id = agent_revision_id;
     let p_query_limit = limit;
     let p_query_cursor = cursor;
     let p_header_x_workspace_id = x_workspace_id;
@@ -2902,6 +2917,15 @@ pub async fn list_runs(
     }
     if let Some(ref param_value) = p_query_created_before {
         req_builder = req_builder.query(&[("created_before", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_sealed_after {
+        req_builder = req_builder.query(&[("sealed_after", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_sealed_before {
+        req_builder = req_builder.query(&[("sealed_before", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_agent_revision_id {
+        req_builder = req_builder.query(&[("agent_revision_id", &param_value.to_string())]);
     }
     if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
@@ -4230,7 +4254,7 @@ pub async fn read_run_item_content(
     }
 }
 
-/// Read a fragment of one span's content. The backend is queried for that span alone; items is empty when the trace has no such span. Continue fragments with version and next_offset.
+/// Read a fragment of one span's content. Continue fragments with version and next_offset.
 pub async fn read_span_content(
     configuration: &configuration::Configuration,
     trace_id: &str,
@@ -4241,7 +4265,7 @@ pub async fn read_span_content(
     version: Option<&str>,
     query: Option<&str>,
     x_workspace_id: Option<&str>,
-) -> Result<Response<models::SpanContentPage>, Error<ReadSpanContentError>> {
+) -> Result<Response<models::TextRead>, Error<ReadSpanContentError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_trace_id = trace_id;
     let p_path_span_id = span_id;
@@ -4309,12 +4333,12 @@ pub async fn read_span_content(
                 .map_err(Error::from),
             ContentType::Text => {
                 return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::SpanContentPage`",
+                    "Received `text/plain` content type response that cannot be converted to `models::TextRead`",
                 )));
             }
             ContentType::Unsupported(unknown_type) => {
                 return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::SpanContentPage`"
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::TextRead`"
                 ))));
             }
         }
@@ -4991,6 +5015,111 @@ pub async fn submit_message(
     } else {
         let content = resp.text().await?;
         let entity: Option<SubmitMessageError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
+/// Summarize started, ended non-Finding Runs by Agent revision in a seal-time window.
+pub async fn summarize_runs(
+    configuration: &configuration::Configuration,
+    sealed_after: chrono::DateTime<chrono::FixedOffset>,
+    sealed_before: Option<chrono::DateTime<chrono::FixedOffset>>,
+    agent_id: Option<&str>,
+    agent_revision_id: Option<&str>,
+    session_ids: Option<Vec<String>>,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::RunSummary>, Error<SummarizeRunsError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_query_sealed_after = sealed_after;
+    let p_query_sealed_before = sealed_before;
+    let p_query_agent_id = agent_id;
+    let p_query_agent_revision_id = agent_revision_id;
+    let p_query_session_ids = session_ids;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!("{}/api/v1/runs/summary", configuration.base_path);
+    let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
+
+    req_builder = req_builder.query(&[("sealed_after", &p_query_sealed_after.to_string())]);
+    if let Some(ref param_value) = p_query_sealed_before {
+        req_builder = req_builder.query(&[("sealed_before", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_agent_id {
+        req_builder = req_builder.query(&[("agent_id", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_agent_revision_id {
+        req_builder = req_builder.query(&[("agent_revision_id", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_session_ids {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(
+                &param_value
+                    .into_iter()
+                    .map(|p| ("session_ids".to_owned(), p.to_string()))
+                    .collect::<Vec<(std::string::String, std::string::String)>>(),
+            ),
+            _ => req_builder.query(&[(
+                "session_ids",
+                &param_value
+                    .into_iter()
+                    .map(|p| p.to_string())
+                    .collect::<Vec<String>>()
+                    .join(",")
+                    .to_string(),
+            )]),
+        };
+    }
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::RunSummary`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::RunSummary`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<SummarizeRunsError> = serde_json::from_str(&content).ok();
         Err(Error::ResponseError(Box::new(ResponseContent {
             status,
             headers,

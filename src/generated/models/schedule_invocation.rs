@@ -24,7 +24,10 @@ pub struct ScheduleInvocation {
         default,
         skip_serializing_if = "crate::Patch::is_omit"
     )]
-    pub browser_binding: crate::Patch<Box<models::BrowserBinding>>,
+    pub browser_binding: crate::Patch<Box<models::BrowserBindingInput>>,
+
+    #[serde(rename = "browser_bindings", skip_serializing_if = "Option::is_none")]
+    pub browser_bindings: Option<Vec<models::BrowserBindingInput>>,
 
     #[serde(rename = "environments", skip_serializing_if = "Option::is_none")]
     pub environments: Option<Vec<models::MountCreate>>,
@@ -49,6 +52,7 @@ impl ScheduleInvocation {
             agent_id,
             agent_revision_id,
             browser_binding: crate::Patch::Omit,
+            browser_bindings: None,
             environments: None,
             memories: None,
             options: None,

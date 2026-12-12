@@ -514,12 +514,12 @@ pub async fn list_metrics_data_sources(
 pub async fn query_metrics_data_source(
     configuration: &configuration::Configuration,
     source_id: &str,
-    body1: models::Body1,
+    body2: models::Body2,
     x_workspace_id: Option<&str>,
 ) -> Result<Response<models::QueryResult>, Error<QueryMetricsDataSourceError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_source_id = source_id;
-    let p_body_body1 = body1;
+    let p_body_body2 = body2;
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!(
@@ -548,7 +548,7 @@ pub async fn query_metrics_data_source(
         };
         req_builder = req_builder.header("X-CSRF-Token", value);
     };
-    req_builder = req_builder.json(&p_body_body1);
+    req_builder = req_builder.json(&p_body_body2);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;

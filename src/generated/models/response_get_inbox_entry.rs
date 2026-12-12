@@ -59,45 +59,6 @@ impl Default for Delivery {
     }
 }
 ///
-#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[non_exhaustive]
-pub enum Kind {
-    Message,
-
-    ChildResult,
-
-    ChildMessage,
-
-    Unknown(String),
-}
-impl Serialize for Kind {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(match self {
-            Self::Message => "message",
-            Self::ChildResult => "child_result",
-            Self::ChildMessage => "child_message",
-            Self::Unknown(value) => value,
-        })
-    }
-}
-impl<'de> Deserialize<'de> for Kind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = String::deserialize(deserializer)?;
-        Ok(match value.as_str() {
-            "message" => Self::Message,
-            "child_result" => Self::ChildResult,
-            "child_message" => Self::ChildMessage,
-            _ => Self::Unknown(value),
-        })
-    }
-}
-
-impl Default for Kind {
-    fn default() -> Kind {
-        Self::Message
-    }
-}
-///
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
 
 pub enum View {

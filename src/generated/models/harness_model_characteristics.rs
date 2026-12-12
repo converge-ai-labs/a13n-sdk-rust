@@ -34,6 +34,14 @@ pub struct HarnessModelCharacteristics {
         skip_serializing_if = "crate::Patch::is_omit"
     )]
     pub image_input: crate::Patch<Box<models::ImageInputPolicy>>,
+    /// Native file-input profile overrides for the model; null fields inherit provider defaults.
+
+    #[serde(
+        rename = "media_profile",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub media_profile: crate::Patch<Box<models::MediaProfileOverride>>,
 
     #[serde(
         rename = "proactive_context_management_threshold",
@@ -57,6 +65,7 @@ impl HarnessModelCharacteristics {
             compact_threshold: None,
             context_window_tokens: crate::Patch::Omit,
             image_input: crate::Patch::Omit,
+            media_profile: crate::Patch::Omit,
             proactive_context_management_threshold: crate::Patch::Omit,
             url_input: None,
             video_input: None,

@@ -12,28 +12,24 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
-pub struct SelectedTrace {
-    #[serde(rename = "run_id")]
-    pub run_id: String,
-
+pub struct DesktopTakeover {
     #[serde(
-        rename = "session_id",
+        rename = "lease_seconds",
         default,
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub session_id: Option<Option<String>>,
+    pub lease_seconds: Option<Option<i32>>,
 
-    #[serde(rename = "trace_id")]
-    pub trace_id: String,
+    #[serde(rename = "thread_id")]
+    pub thread_id: String,
 }
 
-impl SelectedTrace {
-    pub fn new(run_id: String, trace_id: String) -> SelectedTrace {
-        SelectedTrace {
-            run_id,
-            session_id: None,
-            trace_id,
+impl DesktopTakeover {
+    pub fn new(thread_id: String) -> DesktopTakeover {
+        DesktopTakeover {
+            lease_seconds: None,
+            thread_id,
         }
     }
 }

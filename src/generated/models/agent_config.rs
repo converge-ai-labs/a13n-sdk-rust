@@ -62,6 +62,13 @@ pub struct AgentConfig {
     )]
     pub execution: crate::Patch<Box<models::ExecutionOverride>>,
 
+    #[serde(
+        rename = "file_understanding",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub file_understanding: crate::Patch<Box<models::FileUnderstandingPolicy>>,
+
     #[serde(rename = "instructions", skip_serializing_if = "Option::is_none")]
     pub instructions: Option<String>,
 
@@ -122,6 +129,13 @@ pub struct AgentConfig {
     )]
     pub reviewer: crate::Patch<Box<models::AgentReviewer>>,
 
+    #[serde(
+        rename = "skill_policy",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub skill_policy: crate::Patch<Box<models::SkillPolicy>>,
+
     #[serde(rename = "skill_sync", skip_serializing_if = "Option::is_none")]
     pub skill_sync: Option<Box<models::SkillSync>>,
 
@@ -160,6 +174,7 @@ impl AgentConfig {
             default_environment_template_id: crate::Patch::Omit,
             default_session_configuration: crate::Patch::Omit,
             execution: crate::Patch::Omit,
+            file_understanding: crate::Patch::Omit,
             instructions: None,
             lazy_environment: None,
             media_understanding: None,
@@ -173,6 +188,7 @@ impl AgentConfig {
             respect_mcp_annotations: None,
             retries: crate::Patch::Omit,
             reviewer: crate::Patch::Omit,
+            skill_policy: crate::Patch::Omit,
             skill_sync: None,
             skills: None,
             subagents: None,

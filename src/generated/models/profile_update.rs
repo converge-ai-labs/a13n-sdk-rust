@@ -11,36 +11,47 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ProfileUpdate {
-    #[serde(
-        rename = "current_password",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub current_password: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_current_password")]
+    #[serde(rename = "current_password", skip_serializing_if = "Option::is_none")]
+    pub current_password: Option<String>,
 
-    #[serde(
-        rename = "email",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub email: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_email")]
+    #[serde(rename = "email", skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 impl ProfileUpdate {
     pub fn new() -> ProfileUpdate {
         ProfileUpdate {
-            current_password: crate::Patch::Omit,
-            email: crate::Patch::Omit,
-            name: crate::Patch::Omit,
+            current_password: None,
+            email: None,
+            name: None,
         }
     }
+}
+impl std::fmt::Debug for ProfileUpdate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ProfileUpdate { .. }")
+    }
+}
+fn deserialize_non_null_current_password<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_email<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

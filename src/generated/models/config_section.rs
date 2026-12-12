@@ -33,6 +33,8 @@ pub enum ConfigSection {
 
     SkillSync,
 
+    SkillPolicy,
+
     ConnectionTools,
 
     ToolSearch,
@@ -82,6 +84,7 @@ impl std::fmt::Display for ConfigSection {
             Self::Toolsets => write!(f, "toolsets"),
             Self::Skills => write!(f, "skills"),
             Self::SkillSync => write!(f, "skill_sync"),
+            Self::SkillPolicy => write!(f, "skill_policy"),
             Self::ConnectionTools => write!(f, "connection_tools"),
             Self::ToolSearch => write!(f, "tool_search"),
             Self::BuiltinSkills => write!(f, "builtin_skills"),
@@ -122,6 +125,7 @@ impl<'de> Deserialize<'de> for ConfigSection {
             "toolsets" => Self::Toolsets,
             "skills" => Self::Skills,
             "skill_sync" => Self::SkillSync,
+            "skill_policy" => Self::SkillPolicy,
             "connection_tools" => Self::ConnectionTools,
             "tool_search" => Self::ToolSearch,
             "builtin_skills" => Self::BuiltinSkills,

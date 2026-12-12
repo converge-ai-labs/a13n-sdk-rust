@@ -21,26 +21,17 @@ pub struct EntryUpdate {
     )]
     pub agent_revision_id: crate::Patch<String>,
 
-    #[serde(
-        rename = "delivery",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub delivery: crate::Patch<models::Delivery>,
+    #[serde(default, deserialize_with = "deserialize_non_null_delivery")]
+    #[serde(rename = "delivery", skip_serializing_if = "Option::is_none")]
+    pub delivery: Option<models::Delivery>,
 
-    #[serde(
-        rename = "input",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub input: crate::Patch<Box<models::MessagePayload>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_input")]
+    #[serde(rename = "input", skip_serializing_if = "Option::is_none")]
+    pub input: Option<Box<models::MessagePayload>>,
 
-    #[serde(
-        rename = "options",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub options: crate::Patch<Box<models::RunOptions>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_options")]
+    #[serde(rename = "options", skip_serializing_if = "Option::is_none")]
+    pub options: Option<Box<models::RunOptions>>,
 }
 
 impl EntryUpdate {
@@ -48,9 +39,24 @@ impl EntryUpdate {
     pub fn new() -> EntryUpdate {
         EntryUpdate {
             agent_revision_id: crate::Patch::Omit,
-            delivery: crate::Patch::Omit,
-            input: crate::Patch::Omit,
-            options: crate::Patch::Omit,
+            delivery: None,
+            input: None,
+            options: None,
         }
     }
+}
+fn deserialize_non_null_delivery<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_input<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_options<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

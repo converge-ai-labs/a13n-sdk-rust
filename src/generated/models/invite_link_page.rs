@@ -11,19 +11,17 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// SpanContentPage : A matching span's selected content, or no items when the trace has no such span.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
-pub struct SpanContentPage {
+pub struct InviteLinkPage {
     #[serde(rename = "items")]
-    pub items: Vec<models::TextRead>,
+    pub items: Vec<models::InviteLink>,
 
     #[serde(rename = "next_cursor", deserialize_with = "Option::deserialize")]
     pub next_cursor: Option<String>,
 }
 
-impl SpanContentPage {
-    /// A matching span's selected content, or no items when the trace has no such span.
-    pub fn new(items: Vec<models::TextRead>, next_cursor: Option<String>) -> SpanContentPage {
-        SpanContentPage { items, next_cursor }
+impl InviteLinkPage {
+    pub fn new(items: Vec<models::InviteLink>, next_cursor: Option<String>) -> InviteLinkPage {
+        InviteLinkPage { items, next_cursor }
     }
 }

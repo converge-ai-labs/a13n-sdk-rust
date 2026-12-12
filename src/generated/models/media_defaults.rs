@@ -22,6 +22,14 @@ pub struct MediaDefaults {
     )]
     pub audio: Option<Option<String>>,
 
+    #[serde(
+        rename = "document",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub document: Option<Option<String>>,
+
     #[serde(rename = "id")]
     pub id: String,
 
@@ -50,6 +58,7 @@ impl MediaDefaults {
     pub fn new(id: String, version: i32) -> MediaDefaults {
         MediaDefaults {
             audio: None,
+            document: None,
             id,
             image: None,
             version,
