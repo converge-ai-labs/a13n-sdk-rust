@@ -14,12 +14,9 @@ use serde::{Deserialize, Serialize};
 /// MemoryUpdate : Fields left out stay unchanged; `description: null` clears it and `guide: null` inherits the default.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MemoryUpdate {
-    #[serde(
-        rename = "always_load",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub always_load: crate::Patch<Vec<String>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_always_load")]
+    #[serde(rename = "always_load", skip_serializing_if = "Option::is_none")]
+    pub always_load: Option<Vec<String>>,
 
     #[serde(
         rename = "description",
@@ -28,12 +25,9 @@ pub struct MemoryUpdate {
     )]
     pub description: crate::Patch<String>,
 
-    #[serde(
-        rename = "guidance",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub guidance: crate::Patch<Box<models::FileMemoryGuidance>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_guidance")]
+    #[serde(rename = "guidance", skip_serializing_if = "Option::is_none")]
+    pub guidance: Option<Box<models::FileMemoryGuidance>>,
 
     #[serde(
         rename = "guide",
@@ -42,31 +36,45 @@ pub struct MemoryUpdate {
     )]
     pub guide: crate::Patch<String>,
 
-    #[serde(
-        rename = "labels",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_labels")]
+    #[serde(rename = "labels", skip_serializing_if = "Option::is_none")]
+    pub labels: Option<std::collections::HashMap<String, String>>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 impl MemoryUpdate {
     /// Fields left out stay unchanged; `description: null` clears it and `guide: null` inherits the default.
     pub fn new() -> MemoryUpdate {
         MemoryUpdate {
-            always_load: crate::Patch::Omit,
+            always_load: None,
             description: crate::Patch::Omit,
-            guidance: crate::Patch::Omit,
+            guidance: None,
             guide: crate::Patch::Omit,
-            labels: crate::Patch::Omit,
-            name: crate::Patch::Omit,
+            labels: None,
+            name: None,
         }
     }
+}
+fn deserialize_non_null_always_load<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_guidance<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_labels<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

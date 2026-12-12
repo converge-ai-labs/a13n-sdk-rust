@@ -13,6 +13,24 @@ use crate::generated::{apis::ResponseContent, models};
 use reqwest;
 use serde::{Deserialize, Serialize, de::Error as _};
 
+/// struct for typed errors of method [`access_instance_files`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AccessInstanceFilesError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`access_mounted_files`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AccessMountedFilesError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`add_environment_mount`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -309,6 +327,177 @@ pub enum UpdateSessionBindingError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
+}
+
+pub async fn access_instance_files(
+    configuration: &configuration::Configuration,
+    environment_id: &str,
+    body1: models::Body1,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::ResponseAccessInstanceFiles>, Error<AccessInstanceFilesError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_environment_id = environment_id;
+    let p_body_body1 = body1;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/environments/{environment_id}/files",
+        configuration.base_path,
+        environment_id = crate::generated::apis::urlencode(p_path_environment_id)
+    );
+    let mut req_builder = configuration
+        .client
+        .request(reqwest::Method::POST, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-CSRF-Token", value);
+    };
+    req_builder = req_builder.json(&p_body_body1);
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::ResponseAccessInstanceFiles`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ResponseAccessInstanceFiles`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<AccessInstanceFilesError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
+pub async fn access_mounted_files(
+    configuration: &configuration::Configuration,
+    thread_id: &str,
+    mount_name: &str,
+    body1: models::Body1,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::ResponseAccessMountedFiles>, Error<AccessMountedFilesError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_thread_id = thread_id;
+    let p_path_mount_name = mount_name;
+    let p_body_body1 = body1;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/threads/{thread_id}/environments/{mount_name}/files",
+        configuration.base_path,
+        thread_id = crate::generated::apis::urlencode(p_path_thread_id),
+        mount_name = crate::generated::apis::urlencode(p_path_mount_name)
+    );
+    let mut req_builder = configuration
+        .client
+        .request(reqwest::Method::POST, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-CSRF-Token", value);
+    };
+    req_builder = req_builder.json(&p_body_body1);
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::ResponseAccessMountedFiles`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::ResponseAccessMountedFiles`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<AccessMountedFilesError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
 }
 
 pub async fn add_environment_mount(
@@ -1703,10 +1892,7 @@ pub async fn open_desktop_viewer(
     environment_id: &str,
     open_viewer: models::OpenViewer,
     x_workspace_id: Option<&str>,
-) -> Result<
-    Response<models::A13nServiceRunsEnvironmentsDesktopSchemasViewer>,
-    Error<OpenDesktopViewerError>,
-> {
+) -> Result<Response<models::DesktopViewer>, Error<OpenDesktopViewerError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_environment_id = environment_id;
     let p_body_open_viewer = open_viewer;
@@ -1764,12 +1950,12 @@ pub async fn open_desktop_viewer(
                 .map_err(Error::from),
             ContentType::Text => {
                 return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::A13nServiceRunsEnvironmentsDesktopSchemasViewer`",
+                    "Received `text/plain` content type response that cannot be converted to `models::DesktopViewer`",
                 )));
             }
             ContentType::Unsupported(unknown_type) => {
                 return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::A13nServiceRunsEnvironmentsDesktopSchemasViewer`"
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::DesktopViewer`"
                 ))));
             }
         }
@@ -1873,21 +2059,21 @@ pub async fn query_environment_metrics(
 pub async fn remove_environment_mount(
     configuration: &configuration::Configuration,
     thread_id: &str,
-    name: &str,
+    mount_name: &str,
     if_match: Option<&str>,
     x_workspace_id: Option<&str>,
 ) -> Result<Response<()>, Error<RemoveEnvironmentMountError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_thread_id = thread_id;
-    let p_path_name = name;
+    let p_path_mount_name = mount_name;
     let p_header_if_match = if_match;
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!(
-        "{}/api/v1/threads/{thread_id}/environments/{name}",
+        "{}/api/v1/threads/{thread_id}/environments/{mount_name}",
         configuration.base_path,
         thread_id = crate::generated::apis::urlencode(p_path_thread_id),
-        name = crate::generated::apis::urlencode(p_path_name)
+        mount_name = crate::generated::apis::urlencode(p_path_mount_name)
     );
     let mut req_builder = configuration
         .client
@@ -2543,14 +2729,13 @@ pub async fn stop_environment(
 pub async fn take_over_desktop(
     configuration: &configuration::Configuration,
     environment_id: &str,
-    a13n_service_runs_environments_desktop_schemas_takeover: models::A13nServiceRunsEnvironmentsDesktopSchemasTakeover,
+    desktop_takeover: models::DesktopTakeover,
     if_match: Option<&str>,
     x_workspace_id: Option<&str>,
 ) -> Result<Response<models::Control>, Error<TakeOverDesktopError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_environment_id = environment_id;
-    let p_body_a13n_service_runs_environments_desktop_schemas_takeover =
-        a13n_service_runs_environments_desktop_schemas_takeover;
+    let p_body_desktop_takeover = desktop_takeover;
     let p_header_if_match = if_match;
     let p_header_x_workspace_id = x_workspace_id;
 
@@ -2583,7 +2768,7 @@ pub async fn take_over_desktop(
         };
         req_builder = req_builder.header("X-CSRF-Token", value);
     };
-    req_builder = req_builder.json(&p_body_a13n_service_runs_environments_desktop_schemas_takeover);
+    req_builder = req_builder.json(&p_body_desktop_takeover);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
@@ -2722,23 +2907,23 @@ pub async fn update_environment(
 pub async fn update_environment_mount(
     configuration: &configuration::Configuration,
     thread_id: &str,
-    name: &str,
+    mount_name: &str,
     mount_update: models::MountUpdate,
     if_match: Option<&str>,
     x_workspace_id: Option<&str>,
 ) -> Result<Response<models::MountView>, Error<UpdateEnvironmentMountError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_thread_id = thread_id;
-    let p_path_name = name;
+    let p_path_mount_name = mount_name;
     let p_body_mount_update = mount_update;
     let p_header_if_match = if_match;
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!(
-        "{}/api/v1/threads/{thread_id}/environments/{name}",
+        "{}/api/v1/threads/{thread_id}/environments/{mount_name}",
         configuration.base_path,
         thread_id = crate::generated::apis::urlencode(p_path_thread_id),
-        name = crate::generated::apis::urlencode(p_path_name)
+        mount_name = crate::generated::apis::urlencode(p_path_mount_name)
     );
     let mut req_builder = configuration
         .client

@@ -49,6 +49,9 @@ pub struct ModelCreate {
     )]
     pub pricing: Option<Option<Box<models::ModelPricingEntry>>>,
 
+    #[serde(rename = "pricing_mode", skip_serializing_if = "Option::is_none")]
+    pub pricing_mode: Option<models::PricingMode>,
+
     #[serde(rename = "provider_id")]
     pub provider_id: String,
 }
@@ -63,6 +66,7 @@ impl ModelCreate {
             key: None,
             name,
             pricing: None,
+            pricing_mode: None,
             provider_id,
         }
     }

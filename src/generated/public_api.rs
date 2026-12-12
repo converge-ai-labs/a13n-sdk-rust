@@ -556,6 +556,24 @@ impl IntoFuture for CreateAssetRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct GetAssetRequest(pub(crate) Request);
+impl GetAssetRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Asset>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for GetAssetRequest {
+    type Output = Result<models::Asset, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct RetireAssetRequest(pub(crate) Request);
 impl RetireAssetRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::Asset>, Error> {
@@ -571,24 +589,6 @@ impl RetireAssetRequest {
     }
 }
 impl IntoFuture for RetireAssetRequest {
-    type Output = Result<models::Asset, Error>;
-    type IntoFuture = BoxFuture<'static, Self::Output>;
-    fn into_future(self) -> Self::IntoFuture {
-        Box::pin(async move { Ok(self.send_raw().await?.value) })
-    }
-}
-#[must_use = "a request must be awaited or sent"]
-pub struct GetAssetRequest(pub(crate) Request);
-impl GetAssetRequest {
-    pub async fn send_raw(self) -> Result<RawResponse<models::Asset>, Error> {
-        self.0.send_json().await
-    }
-    pub fn timeout(mut self, timeout: Duration) -> Self {
-        self.0.timeout = Some(timeout);
-        self
-    }
-}
-impl IntoFuture for GetAssetRequest {
     type Output = Result<models::Asset, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
@@ -976,6 +976,24 @@ impl IntoFuture for GetBrowserRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct ChangeBrowserGeometryRequest(pub(crate) Request);
+impl ChangeBrowserGeometryRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::GeometryResult>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for ChangeBrowserGeometryRequest {
+    type Output = Result<models::GeometryResult, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct HandbackBrowserRequest(pub(crate) Request);
 impl HandbackBrowserRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::Browser>, Error> {
@@ -1102,9 +1120,7 @@ impl IntoFuture for TakeoverBrowserRequest {
 #[must_use = "a request must be awaited or sent"]
 pub struct BrowserViewerRequest(pub(crate) Request);
 impl BrowserViewerRequest {
-    pub async fn send_raw(
-        self,
-    ) -> Result<RawResponse<models::A13nServiceRunsBrowsersSchemasViewer>, Error> {
+    pub async fn send_raw(self) -> Result<RawResponse<models::BrowserViewer>, Error> {
         self.0.send_json().await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
@@ -1113,7 +1129,7 @@ impl BrowserViewerRequest {
     }
 }
 impl IntoFuture for BrowserViewerRequest {
-    type Output = Result<models::A13nServiceRunsBrowsersSchemasViewer, Error>;
+    type Output = Result<models::BrowserViewer, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -1415,6 +1431,19 @@ impl ListCloudflareDeploymentsRequest {
         self.0.timeout = Some(timeout);
         self
     }
+    pub fn limit(mut self, value: i32) -> Self {
+        self.0.query("limit", value);
+        self
+    }
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        self.0.query("cursor", value.into());
+        self
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Deployment, Error>> + Send + 'static {
+        paginate(self.0, |page: models::DeploymentList| {
+            (page.items, page.next_cursor)
+        })
+    }
 }
 impl IntoFuture for ListCloudflareDeploymentsRequest {
     type Output = Result<models::DeploymentList, Error>;
@@ -1563,6 +1592,10 @@ impl ListConnectionsRequest {
     }
     pub fn cursor(mut self, value: impl Into<String>) -> Self {
         self.0.query("cursor", value.into());
+        self
+    }
+    pub fn archive_view(mut self, value: impl Into<String>) -> Self {
+        self.0.query("archive_view", value.into());
         self
     }
     pub fn all(self) -> impl Stream<Item = Result<models::Connection, Error>> + Send + 'static {
@@ -1844,6 +1877,24 @@ impl IndexConnectionToolsRequest {
 }
 impl IntoFuture for IndexConnectionToolsRequest {
     type Output = Result<models::CatalogIndex, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct ExecuteConnectionToolRequest(pub(crate) Request);
+impl ExecuteConnectionToolRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::DirectResult>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for ExecuteConnectionToolRequest {
+    type Output = Result<models::DirectResult, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -2248,6 +2299,28 @@ impl IntoFuture for GetConnectorEventTypeRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct DeleteConnectorEventWebhookRequest(pub(crate) Request);
+impl DeleteConnectorEventWebhookRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<()>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for DeleteConnectorEventWebhookRequest {
+    type Output = Result<(), Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct GetConnectorEventWebhookRequest(pub(crate) Request);
 impl GetConnectorEventWebhookRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::Webhook>, Error> {
@@ -2391,8 +2464,8 @@ impl IntoFuture for UpdateConnectorTriggerRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
-pub struct TransitionConnectorTriggerRequest(pub(crate) Request);
-impl TransitionConnectorTriggerRequest {
+pub struct EnableConnectorTriggerRequest(pub(crate) Request);
+impl EnableConnectorTriggerRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::ConnectorTrigger>, Error> {
         self.0.send_json().await
     }
@@ -2405,7 +2478,73 @@ impl TransitionConnectorTriggerRequest {
         self
     }
 }
-impl IntoFuture for TransitionConnectorTriggerRequest {
+impl IntoFuture for EnableConnectorTriggerRequest {
+    type Output = Result<models::ConnectorTrigger, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct PauseConnectorTriggerRequest(pub(crate) Request);
+impl PauseConnectorTriggerRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ConnectorTrigger>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for PauseConnectorTriggerRequest {
+    type Output = Result<models::ConnectorTrigger, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct ReconcileConnectorTriggerRequest(pub(crate) Request);
+impl ReconcileConnectorTriggerRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ConnectorTrigger>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for ReconcileConnectorTriggerRequest {
+    type Output = Result<models::ConnectorTrigger, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct RetireConnectorTriggerRequest(pub(crate) Request);
+impl RetireConnectorTriggerRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ConnectorTrigger>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for RetireConnectorTriggerRequest {
     type Output = Result<models::ConnectorTrigger, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
@@ -3153,9 +3292,7 @@ impl IntoFuture for UpdateEnvironmentRequest {
 #[must_use = "a request must be awaited or sent"]
 pub struct OpenDesktopViewerRequest(pub(crate) Request);
 impl OpenDesktopViewerRequest {
-    pub async fn send_raw(
-        self,
-    ) -> Result<RawResponse<models::A13nServiceRunsEnvironmentsDesktopSchemasViewer>, Error> {
+    pub async fn send_raw(self) -> Result<RawResponse<models::DesktopViewer>, Error> {
         self.0.send_json().await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
@@ -3164,7 +3301,7 @@ impl OpenDesktopViewerRequest {
     }
 }
 impl IntoFuture for OpenDesktopViewerRequest {
-    type Output = Result<models::A13nServiceRunsEnvironmentsDesktopSchemasViewer, Error>;
+    type Output = Result<models::DesktopViewer, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -3426,6 +3563,24 @@ impl IntoFuture for GetEnvironmentDesktopPreviewRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct AccessInstanceFilesRequest(pub(crate) Request);
+impl AccessInstanceFilesRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ResponseAccessInstanceFiles>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for AccessInstanceFilesRequest {
+    type Output = Result<models::ResponseAccessInstanceFiles, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct GetKubernetesEnvironmentDiagnosticsRequest(pub(crate) Request);
 impl GetKubernetesEnvironmentDiagnosticsRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::InstanceDiagnostics>, Error> {
@@ -3587,6 +3742,104 @@ impl IntoFuture for StartAnalysisRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct GetFindingAnalysisRequest(pub(crate) Request);
+impl GetFindingAnalysisRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Analysis>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for GetFindingAnalysisRequest {
+    type Output = Result<models::Analysis, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct GetFindingAutomationRequest(pub(crate) Request);
+impl GetFindingAutomationRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::AutomationConfig>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for GetFindingAutomationRequest {
+    type Output = Result<models::AutomationConfig, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct ConfigureFindingAutomationRequest(pub(crate) Request);
+impl ConfigureFindingAutomationRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::AutomationConfig>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for ConfigureFindingAutomationRequest {
+    type Output = Result<models::AutomationConfig, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct RunFindingAutomationRequest(pub(crate) Request);
+impl RunFindingAutomationRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::AutomationDispatch>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn idempotency_key(mut self, value: impl Into<String>) -> Self {
+        self.0.header("Idempotency-Key", value.into());
+        self
+    }
+}
+impl IntoFuture for RunFindingAutomationRequest {
+    type Output = Result<models::AutomationDispatch, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct GetFindingAutomationStatusRequest(pub(crate) Request);
+impl GetFindingAutomationStatusRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::AutomationStatus>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for GetFindingAutomationStatusRequest {
+    type Output = Result<models::AutomationStatus, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct ListFindingsRequest(pub(crate) Request);
 impl ListFindingsRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::FindingPage>, Error> {
@@ -3696,6 +3949,39 @@ impl IntoFuture for UpdateFindingRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct ListFindingRecurrencesRequest(pub(crate) Request);
+impl ListFindingRecurrencesRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::RecurrencePage>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn limit(mut self, value: i32) -> Self {
+        self.0.query("limit", value);
+        self
+    }
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        self.0.query("cursor", value.into());
+        self
+    }
+    pub fn all(
+        self,
+    ) -> impl Stream<Item = Result<models::FindingRecurrence, Error>> + Send + 'static {
+        paginate(self.0, |page: models::RecurrencePage| {
+            (page.items, page.next_cursor)
+        })
+    }
+}
+impl IntoFuture for ListFindingRecurrencesRequest {
+    type Output = Result<models::RecurrencePage, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct AcceptRequest(pub(crate) Request);
 impl AcceptRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::LoginOutput>, Error> {
@@ -3707,6 +3993,42 @@ impl AcceptRequest {
     }
 }
 impl IntoFuture for AcceptRequest {
+    type Output = Result<models::LoginOutput, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct RedeemInviteLinkRequest(pub(crate) Request);
+impl RedeemInviteLinkRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::InviteLinkRedeemResult>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for RedeemInviteLinkRequest {
+    type Output = Result<models::InviteLinkRedeemResult, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct RegisterWithInviteLinkRequest(pub(crate) Request);
+impl RegisterWithInviteLinkRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::LoginOutput>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for RegisterWithInviteLinkRequest {
     type Output = Result<models::LoginOutput, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
@@ -5444,6 +5766,32 @@ impl IntoFuture for CompleteModelAuthorizationRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct PreviewModelCatalogPricingRequest(pub(crate) Request);
+impl PreviewModelCatalogPricingRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ModelPricing>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn model_name(mut self, value: impl Into<String>) -> Self {
+        self.0.query("model_name", value.into());
+        self
+    }
+    pub fn model_api(mut self, value: impl Into<String>) -> Self {
+        self.0.query("model_api", value.into());
+        self
+    }
+}
+impl IntoFuture for PreviewModelCatalogPricingRequest {
+    type Output = Result<models::ModelPricing, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct DiscoverModelProviderModelsRequest(pub(crate) Request);
 impl DiscoverModelProviderModelsRequest {
     pub async fn send_raw(self) -> Result<RawResponse<Vec<models::ProviderModel>>, Error> {
@@ -5477,6 +5825,10 @@ impl ListModelsRequest {
     }
     pub fn cursor(mut self, value: impl Into<String>) -> Self {
         self.0.query("cursor", value.into());
+        self
+    }
+    pub fn include_pricing_status(mut self, value: bool) -> Self {
+        self.0.query("include_pricing_status", value);
         self
     }
     pub fn all(self) -> impl Stream<Item = Result<models::Model, Error>> + Send + 'static {
@@ -5569,6 +5921,24 @@ impl IntoFuture for DuplicateModelRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct GetModelPricingRequest(pub(crate) Request);
+impl GetModelPricingRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ModelPricing>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for GetModelPricingRequest {
+    type Output = Result<models::ModelPricing, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct ListOrganizationsRequest(pub(crate) Request);
 impl ListOrganizationsRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::OrganizationPage>, Error> {
@@ -5651,6 +6021,28 @@ impl ListAppPluginsRequest {
     }
 }
 impl IntoFuture for ListAppPluginsRequest {
+    type Output = Result<models::AppPlugins, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct UpdateAppPluginDefaultsRequest(pub(crate) Request);
+impl UpdateAppPluginDefaultsRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::AppPlugins>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for UpdateAppPluginDefaultsRequest {
     type Output = Result<models::AppPlugins, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
@@ -5955,6 +6347,77 @@ impl IntoFuture for RevokeOrganizationInvitationRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct ListOrganizationInviteLinksRequest(pub(crate) Request);
+impl ListOrganizationInviteLinksRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::InviteLinkPage>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn limit(mut self, value: i32) -> Self {
+        self.0.query("limit", value);
+        self
+    }
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        self.0.query("cursor", value.into());
+        self
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::InviteLink, Error>> + Send + 'static {
+        paginate(self.0, |page: models::InviteLinkPage| {
+            (page.items, page.next_cursor)
+        })
+    }
+}
+impl IntoFuture for ListOrganizationInviteLinksRequest {
+    type Output = Result<models::InviteLinkPage, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct CreateOrganizationInviteLinkRequest(pub(crate) Request);
+impl CreateOrganizationInviteLinkRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::InviteLinkReceipt>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for CreateOrganizationInviteLinkRequest {
+    type Output = Result<models::InviteLinkReceipt, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct RevokeOrganizationInviteLinkRequest(pub(crate) Request);
+impl RevokeOrganizationInviteLinkRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::InviteLink>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for RevokeOrganizationInviteLinkRequest {
+    type Output = Result<models::InviteLink, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct ListMembersRequest(pub(crate) Request);
 impl ListMembersRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::MemberPage>, Error> {
@@ -6210,6 +6673,18 @@ impl ListRunsRequest {
         self.0.query("created_before", value);
         self
     }
+    pub fn sealed_after(mut self, value: chrono::DateTime<chrono::FixedOffset>) -> Self {
+        self.0.query("sealed_after", value);
+        self
+    }
+    pub fn sealed_before(mut self, value: chrono::DateTime<chrono::FixedOffset>) -> Self {
+        self.0.query("sealed_before", value);
+        self
+    }
+    pub fn agent_revision_id(mut self, value: impl Into<String>) -> Self {
+        self.0.query("agent_revision_id", value.into());
+        self
+    }
     pub fn limit(mut self, value: i32) -> Self {
         self.0.query("limit", value);
         self
@@ -6226,6 +6701,44 @@ impl ListRunsRequest {
 }
 impl IntoFuture for ListRunsRequest {
     type Output = Result<models::RunPage, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct SummarizeRunsRequest(pub(crate) Request);
+impl SummarizeRunsRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::RunSummary>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn sealed_after(mut self, value: chrono::DateTime<chrono::FixedOffset>) -> Self {
+        self.0.query("sealed_after", value);
+        self
+    }
+    pub fn sealed_before(mut self, value: chrono::DateTime<chrono::FixedOffset>) -> Self {
+        self.0.query("sealed_before", value);
+        self
+    }
+    pub fn agent_id(mut self, value: impl Into<String>) -> Self {
+        self.0.query("agent_id", value.into());
+        self
+    }
+    pub fn agent_revision_id(mut self, value: impl Into<String>) -> Self {
+        self.0.query("agent_revision_id", value.into());
+        self
+    }
+    pub fn session_ids(mut self, value: Vec<String>) -> Self {
+        self.0.query("session_ids", value);
+        self
+    }
+}
+impl IntoFuture for SummarizeRunsRequest {
+    type Output = Result<models::RunSummary, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -6878,28 +7391,6 @@ impl IntoFuture for PreviewScheduleRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
-pub struct ArchiveScheduleRequest(pub(crate) Request);
-impl ArchiveScheduleRequest {
-    pub async fn send_raw(self) -> Result<RawResponse<()>, Error> {
-        self.0.send_json().await
-    }
-    pub fn timeout(mut self, timeout: Duration) -> Self {
-        self.0.timeout = Some(timeout);
-        self
-    }
-    pub fn if_match(mut self, value: impl Into<String>) -> Self {
-        self.0.header("If-Match", value.into());
-        self
-    }
-}
-impl IntoFuture for ArchiveScheduleRequest {
-    type Output = Result<(), Error>;
-    type IntoFuture = BoxFuture<'static, Self::Output>;
-    fn into_future(self) -> Self::IntoFuture {
-        Box::pin(async move { Ok(self.send_raw().await?.value) })
-    }
-}
-#[must_use = "a request must be awaited or sent"]
 pub struct GetScheduleRequest(pub(crate) Request);
 impl GetScheduleRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::Schedule>, Error> {
@@ -6933,6 +7424,28 @@ impl UpdateScheduleRequest {
     }
 }
 impl IntoFuture for UpdateScheduleRequest {
+    type Output = Result<models::Schedule, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct ArchiveScheduleRequest(pub(crate) Request);
+impl ArchiveScheduleRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Schedule>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for ArchiveScheduleRequest {
     type Output = Result<models::Schedule, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
@@ -7846,6 +8359,24 @@ impl IntoFuture for ListDeliveriesRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct GetDeliveryRequest(pub(crate) Request);
+impl GetDeliveryRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::WebhookDelivery>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for GetDeliveryRequest {
+    type Output = Result<models::WebhookDelivery, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct RedeliverRequest(pub(crate) Request);
 impl RedeliverRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::WebhookDelivery>, Error> {
@@ -8042,9 +8573,9 @@ impl IntoFuture for ArchiveThreadRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
-pub struct GetBindingRequest(pub(crate) Request);
-impl GetBindingRequest {
-    pub async fn send_raw(self) -> Result<RawResponse<Option<models::BrowserBinding>>, Error> {
+pub struct GetBrowserBindingsRequest(pub(crate) Request);
+impl GetBrowserBindingsRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::BrowserBindingsView>, Error> {
         self.0.send_json().await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
@@ -8052,17 +8583,17 @@ impl GetBindingRequest {
         self
     }
 }
-impl IntoFuture for GetBindingRequest {
-    type Output = Result<Option<models::BrowserBinding>, Error>;
+impl IntoFuture for GetBrowserBindingsRequest {
+    type Output = Result<models::BrowserBindingsView, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
     }
 }
 #[must_use = "a request must be awaited or sent"]
-pub struct BindBrowserRequest(pub(crate) Request);
-impl BindBrowserRequest {
-    pub async fn send_raw(self) -> Result<RawResponse<Option<models::BrowserBinding>>, Error> {
+pub struct ReplaceBrowserBindingsRequest(pub(crate) Request);
+impl ReplaceBrowserBindingsRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::BrowserBindingsView>, Error> {
         self.0.send_json().await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
@@ -8074,8 +8605,8 @@ impl BindBrowserRequest {
         self
     }
 }
-impl IntoFuture for BindBrowserRequest {
-    type Output = Result<Option<models::BrowserBinding>, Error>;
+impl IntoFuture for ReplaceBrowserBindingsRequest {
+    type Output = Result<models::BrowserBindingsView, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -8160,6 +8691,24 @@ impl UpdateEnvironmentMountRequest {
 }
 impl IntoFuture for UpdateEnvironmentMountRequest {
     type Output = Result<models::MountView, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct AccessMountedFilesRequest(pub(crate) Request);
+impl AccessMountedFilesRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ResponseAccessMountedFiles>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for AccessMountedFilesRequest {
+    type Output = Result<models::ResponseAccessMountedFiles, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -9148,7 +9697,7 @@ impl IntoFuture for GetTraceSpanRequest {
 #[must_use = "a request must be awaited or sent"]
 pub struct ReadSpanContentRequest(pub(crate) Request);
 impl ReadSpanContentRequest {
-    pub async fn send_raw(self) -> Result<RawResponse<models::SpanContentPage>, Error> {
+    pub async fn send_raw(self) -> Result<RawResponse<models::TextRead>, Error> {
         self.0.send_json().await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
@@ -9177,7 +9726,7 @@ impl ReadSpanContentRequest {
     }
 }
 impl IntoFuture for ReadSpanContentRequest {
-    type Output = Result<models::SpanContentPage, Error>;
+    type Output = Result<models::TextRead, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -10357,6 +10906,77 @@ impl IntoFuture for RevokeWorkspaceInvitationRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct ListWorkspaceInviteLinksRequest(pub(crate) Request);
+impl ListWorkspaceInviteLinksRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::InviteLinkPage>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn limit(mut self, value: i32) -> Self {
+        self.0.query("limit", value);
+        self
+    }
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        self.0.query("cursor", value.into());
+        self
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::InviteLink, Error>> + Send + 'static {
+        paginate(self.0, |page: models::InviteLinkPage| {
+            (page.items, page.next_cursor)
+        })
+    }
+}
+impl IntoFuture for ListWorkspaceInviteLinksRequest {
+    type Output = Result<models::InviteLinkPage, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct CreateWorkspaceInviteLinkRequest(pub(crate) Request);
+impl CreateWorkspaceInviteLinkRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::InviteLinkReceipt>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for CreateWorkspaceInviteLinkRequest {
+    type Output = Result<models::InviteLinkReceipt, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct RevokeWorkspaceInviteLinkRequest(pub(crate) Request);
+impl RevokeWorkspaceInviteLinkRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::InviteLink>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for RevokeWorkspaceInviteLinkRequest {
+    type Output = Result<models::InviteLink, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct ListWorkspaceKeysRequest(pub(crate) Request);
 impl ListWorkspaceKeysRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::ApiKeyPage>, Error> {
@@ -10519,6 +11139,61 @@ impl UpdateServiceAccountRequest {
 }
 impl IntoFuture for UpdateServiceAccountRequest {
     type Output = Result<models::ServiceAccount, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct ListServiceAccountConnectionsRequest(pub(crate) Request);
+impl ListServiceAccountConnectionsRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ConnectionAccessPage>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn limit(mut self, value: i32) -> Self {
+        self.0.query("limit", value);
+        self
+    }
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        self.0.query("cursor", value.into());
+        self
+    }
+    pub fn ready_only(mut self, value: bool) -> Self {
+        self.0.query("ready_only", value);
+        self
+    }
+    pub fn all(
+        self,
+    ) -> impl Stream<Item = Result<models::ConnectionAccess, Error>> + Send + 'static {
+        paginate(self.0, |page: models::ConnectionAccessPage| {
+            (page.items, page.next_cursor)
+        })
+    }
+}
+impl IntoFuture for ListServiceAccountConnectionsRequest {
+    type Output = Result<models::ConnectionAccessPage, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct SetServiceAccountConnectionAccessRequest(pub(crate) Request);
+impl SetServiceAccountConnectionAccessRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::ConnectionAccess>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for SetServiceAccountConnectionAccessRequest {
+    type Output = Result<models::ConnectionAccess, Error>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
@@ -10840,6 +11515,9 @@ impl Findings {
     pub fn analyses(&self) -> FindingsAnalyses {
         FindingsAnalyses(self.0.clone())
     }
+    pub fn automation(&self) -> FindingsAutomation {
+        FindingsAutomation(self.0.clone())
+    }
     /// List Findings.
     pub fn list(&self) -> ListFindingsRequest {
         ListFindingsRequest(Request::new(
@@ -10873,7 +11551,7 @@ impl Findings {
                     method: reqwest::Method::POST,
                     path: "/api/v1/findings",
                     statuses: &[201],
-                    retry: Retry::None,
+                    retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
                     retry_after: false,
@@ -11091,7 +11769,7 @@ impl AgentsHandleRevisions {
                     name: "create_agent_revision",
                     method: reqwest::Method::POST,
                     path: "/api/v1/agents/{agent_id}/revisions",
-                    statuses: &[201],
+                    statuses: &[200, 201],
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
@@ -11232,24 +11910,6 @@ impl Assets {
 #[derive(Clone)]
 pub struct AssetsHandle(pub(crate) Binding);
 impl AssetsHandle {
-    /// Retire Asset. Set `.if_match(etag)` before sending.
-    pub fn delete(&self) -> RetireAssetRequest {
-        RetireAssetRequest(Request::new(
-            self.0.client.clone(),
-            self.0.ids.clone(),
-            Operation {
-                name: "retire_asset",
-                method: reqwest::Method::DELETE,
-                path: "/api/v1/assets/{asset_id}",
-                statuses: &[200],
-                retry: Retry::None,
-                if_match: Match::Required,
-                workspace: true,
-                retry_after: false,
-                required: &[],
-            },
-        ))
-    }
     /// Get Asset.
     pub fn get(&self) -> GetAssetRequest {
         GetAssetRequest(Request::new(
@@ -11262,6 +11922,24 @@ impl AssetsHandle {
                 statuses: &[200],
                 retry: Retry::SafeRead,
                 if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Retire Asset. Set `.if_match(etag)` before sending.
+    pub fn retire(&self) -> RetireAssetRequest {
+        RetireAssetRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "retire_asset",
+                method: reqwest::Method::POST,
+                path: "/api/v1/assets/{asset_id}/retire",
+                statuses: &[200],
+                retry: Retry::None,
+                if_match: Match::Required,
                 workspace: true,
                 retry_after: false,
                 required: &[],
@@ -11371,6 +12049,9 @@ impl Auth {
     }
     pub fn invitations(&self) -> AuthInvitations {
         AuthInvitations(self.0.clone())
+    }
+    pub fn invite_links(&self) -> AuthInviteLinks {
+        AuthInviteLinks(self.0.clone())
     }
 }
 #[derive(Clone)]
@@ -11737,6 +12418,27 @@ impl BrowsersHandle {
             },
         ))
     }
+    /// Change Browser Geometry.
+    pub fn change_geometry(&self, body: models::GeometryChange) -> ChangeBrowserGeometryRequest {
+        ChangeBrowserGeometryRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "change_browser_geometry",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/browsers/{browser_id}/geometry",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
     /// Handback Browser. Set `.if_match(etag)` before sending.
     pub fn handback(&self) -> HandbackBrowserRequest {
         HandbackBrowserRequest(Request::new(
@@ -11831,10 +12533,7 @@ impl BrowsersHandle {
         ))
     }
     /// Takeover Browser. Set `.if_match(etag)` before sending.
-    pub fn takeover(
-        &self,
-        body: models::A13nServiceRunsBrowsersSchemasTakeover,
-    ) -> TakeoverBrowserRequest {
+    pub fn takeover(&self, body: Option<models::BrowserTakeover>) -> TakeoverBrowserRequest {
         TakeoverBrowserRequest(
             Request::new(
                 self.0.client.clone(),
@@ -12144,7 +12843,7 @@ impl EnvironmentsClientsPairings {
                 name: "create_client_pairing",
                 method: reqwest::Method::POST,
                 path: "/api/v1/client-environments/pairings",
-                statuses: &[200],
+                statuses: &[201],
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
@@ -12367,6 +13066,12 @@ impl ProvidersCloudflareDeployments {
             },
         ))
     }
+    /// Lazily read all cursor pages, including empty pages with a continuation.
+    pub fn list_all(
+        &self,
+    ) -> impl Stream<Item = Result<models::Deployment, Error>> + Send + 'static {
+        self.list().all()
+    }
     /// Create Cloudflare Deployment.
     pub fn create(&self, body: models::DeploymentCreate) -> CreateCloudflareDeploymentRequest {
         CreateCloudflareDeploymentRequest(
@@ -12566,7 +13271,7 @@ impl ConnectionsCallback {
                 method: reqwest::Method::GET,
                 path: "/api/v1/connections/callback",
                 statuses: &[200],
-                retry: Retry::SafeRead,
+                retry: Retry::None,
                 if_match: Match::None,
                 workspace: false,
                 retry_after: true,
@@ -12727,6 +13432,9 @@ impl ConnectionsHandleTools {
     pub fn index(&self) -> ConnectionsHandleToolsIndex {
         ConnectionsHandleToolsIndex(self.0.clone())
     }
+    pub fn handle(&self, id: impl Into<String>) -> ConnectionsHandleToolsHandle {
+        ConnectionsHandleToolsHandle(self.0.select(id.into()))
+    }
 }
 #[derive(Clone)]
 pub struct ConnectionsHandleToolsDefinitions(pub(crate) Binding);
@@ -12776,6 +13484,31 @@ impl ConnectionsHandleToolsIndex {
         &self,
     ) -> impl Stream<Item = Result<models::CatalogIndexItem, Error>> + Send + 'static {
         self.list().all()
+    }
+}
+#[derive(Clone)]
+pub struct ConnectionsHandleToolsHandle(pub(crate) Binding);
+impl ConnectionsHandleToolsHandle {
+    /// Execute Connection Tool.
+    pub fn execute(&self, body: models::DirectArguments) -> ExecuteConnectionToolRequest {
+        ExecuteConnectionToolRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "execute_connection_tool",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/connections/{connection_id}/tools/{tool_name}/execute",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
     }
 }
 #[derive(Clone)]
@@ -13184,6 +13917,24 @@ impl ProvidersConnectorsHandleAppsHandleEventTypesHandle {
 #[derive(Clone)]
 pub struct ProvidersConnectorsHandleEventWebhook(pub(crate) Binding);
 impl ProvidersConnectorsHandleEventWebhook {
+    /// Delete Connector Event Webhook. Set `.if_match(etag)` before sending.
+    pub fn delete(&self) -> DeleteConnectorEventWebhookRequest {
+        DeleteConnectorEventWebhookRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "delete_connector_event_webhook",
+                method: reqwest::Method::DELETE,
+                path: "/api/v1/connector-providers/{provider_id}/event-webhook",
+                statuses: &[204],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
     /// Get Connector Event Webhook.
     pub fn get(&self) -> GetConnectorEventWebhookRequest {
         GetConnectorEventWebhookRequest(Request::new(
@@ -13315,22 +14066,69 @@ impl ConnectorsTriggersHandle {
             .json(&body),
         )
     }
-    pub fn handle(&self, id: impl Into<String>) -> ConnectorsTriggersHandleHandle {
-        ConnectorsTriggersHandleHandle(self.0.select(id.into()))
-    }
-}
-#[derive(Clone)]
-pub struct ConnectorsTriggersHandleHandle(pub(crate) Binding);
-impl ConnectorsTriggersHandleHandle {
-    /// Transition Connector Trigger. Set `.if_match(etag)` before sending.
-    pub fn create(&self) -> TransitionConnectorTriggerRequest {
-        TransitionConnectorTriggerRequest(Request::new(
+    /// Enable Connector Trigger. Set `.if_match(etag)` before sending.
+    pub fn enable(&self) -> EnableConnectorTriggerRequest {
+        EnableConnectorTriggerRequest(Request::new(
             self.0.client.clone(),
             self.0.ids.clone(),
             Operation {
-                name: "transition_connector_trigger",
+                name: "enable_connector_trigger",
                 method: reqwest::Method::POST,
-                path: "/api/v1/connector-triggers/{trigger_id}/{command}",
+                path: "/api/v1/connector-triggers/{trigger_id}/enable",
+                statuses: &[200],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Pause Connector Trigger. Set `.if_match(etag)` before sending.
+    pub fn pause(&self) -> PauseConnectorTriggerRequest {
+        PauseConnectorTriggerRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "pause_connector_trigger",
+                method: reqwest::Method::POST,
+                path: "/api/v1/connector-triggers/{trigger_id}/pause",
+                statuses: &[200],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Reconcile Connector Trigger. Set `.if_match(etag)` before sending.
+    pub fn reconcile(&self) -> ReconcileConnectorTriggerRequest {
+        ReconcileConnectorTriggerRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "reconcile_connector_trigger",
+                method: reqwest::Method::POST,
+                path: "/api/v1/connector-triggers/{trigger_id}/reconcile",
+                statuses: &[200],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Retire Connector Trigger. Set `.if_match(etag)` before sending.
+    pub fn retire(&self) -> RetireConnectorTriggerRequest {
+        RetireConnectorTriggerRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "retire_connector_trigger",
+                method: reqwest::Method::POST,
+                path: "/api/v1/connector-triggers/{trigger_id}/retire",
                 statuses: &[200],
                 retry: Retry::None,
                 if_match: Match::Required,
@@ -13632,7 +14430,7 @@ impl EnvironmentsEgressCredentialsHandle {
                 name: "sync_egress_credential",
                 method: reqwest::Method::POST,
                 path: "/api/v1/egress-credentials/{credential_id}/sync",
-                statuses: &[202],
+                statuses: &[200],
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
@@ -14149,6 +14947,9 @@ impl EnvironmentsHandle {
     pub fn desktop_preview(&self) -> EnvironmentsHandleDesktopPreview {
         EnvironmentsHandleDesktopPreview(self.0.clone())
     }
+    pub fn files(&self) -> EnvironmentsHandleFiles {
+        EnvironmentsHandleFiles(self.0.clone())
+    }
     pub fn kubernetes(&self) -> EnvironmentsHandleKubernetes {
         EnvironmentsHandleKubernetes(self.0.clone())
     }
@@ -14317,10 +15118,7 @@ impl EnvironmentsHandleDesktopControl {
         )
     }
     /// Take Over Desktop. Set `.if_match(etag)` before sending.
-    pub fn takeover(
-        &self,
-        body: models::A13nServiceRunsEnvironmentsDesktopSchemasTakeover,
-    ) -> TakeOverDesktopRequest {
+    pub fn takeover(&self, body: models::DesktopTakeover) -> TakeOverDesktopRequest {
         TakeOverDesktopRequest(
             Request::new(
                 self.0.client.clone(),
@@ -14361,6 +15159,31 @@ impl EnvironmentsHandleDesktopPreview {
                 required: &[],
             },
         ))
+    }
+}
+#[derive(Clone)]
+pub struct EnvironmentsHandleFiles(pub(crate) Binding);
+impl EnvironmentsHandleFiles {
+    /// Access Instance Files.
+    pub fn access(&self, body: models::Body1) -> AccessInstanceFilesRequest {
+        AccessInstanceFilesRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "access_instance_files",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/environments/{environment_id}/files",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
     }
 }
 #[derive(Clone)]
@@ -14538,6 +15361,117 @@ impl FindingsAnalyses {
             .json(&body),
         )
     }
+    pub fn handle(&self, id: impl Into<String>) -> FindingsAnalysesHandle {
+        FindingsAnalysesHandle(self.0.select(id.into()))
+    }
+}
+#[derive(Clone)]
+pub struct FindingsAnalysesHandle(pub(crate) Binding);
+impl FindingsAnalysesHandle {
+    /// Get Finding Analysis.
+    pub fn get(&self) -> GetFindingAnalysisRequest {
+        GetFindingAnalysisRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "get_finding_analysis",
+                method: reqwest::Method::GET,
+                path: "/api/v1/finding-analyses/{analysis_id}",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+}
+#[derive(Clone)]
+pub struct FindingsAutomation(pub(crate) Binding);
+impl FindingsAutomation {
+    /// Get Finding Automation.
+    pub fn get(&self) -> GetFindingAutomationRequest {
+        GetFindingAutomationRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "get_finding_automation",
+                method: reqwest::Method::GET,
+                path: "/api/v1/finding-automation",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Configure Finding Automation. Set `.if_match(etag)` before sending.
+    pub fn update(&self, body: models::AutomationPolicy) -> ConfigureFindingAutomationRequest {
+        ConfigureFindingAutomationRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "configure_finding_automation",
+                    method: reqwest::Method::PUT,
+                    path: "/api/v1/finding-automation",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::Required,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    /// Run Finding Automation.
+    pub fn run_now(&self) -> RunFindingAutomationRequest {
+        RunFindingAutomationRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "run_finding_automation",
+                method: reqwest::Method::POST,
+                path: "/api/v1/finding-automation/run",
+                statuses: &[200],
+                retry: Retry::IdempotentKeyedPost,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    pub fn status(&self) -> FindingsAutomationStatus {
+        FindingsAutomationStatus(self.0.clone())
+    }
+}
+#[derive(Clone)]
+pub struct FindingsAutomationStatus(pub(crate) Binding);
+impl FindingsAutomationStatus {
+    /// Get Finding Automation Status.
+    pub fn get(&self) -> GetFindingAutomationStatusRequest {
+        GetFindingAutomationStatusRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "get_finding_automation_status",
+                method: reqwest::Method::GET,
+                path: "/api/v1/finding-automation/status",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
 }
 #[derive(Clone)]
 pub struct FindingsHandle(pub(crate) Binding);
@@ -14581,6 +15515,37 @@ impl FindingsHandle {
             .json(&body),
         )
     }
+    pub fn recurrences(&self) -> FindingsHandleRecurrences {
+        FindingsHandleRecurrences(self.0.clone())
+    }
+}
+#[derive(Clone)]
+pub struct FindingsHandleRecurrences(pub(crate) Binding);
+impl FindingsHandleRecurrences {
+    /// List Finding Recurrences.
+    pub fn list(&self) -> ListFindingRecurrencesRequest {
+        ListFindingRecurrencesRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "list_finding_recurrences",
+                method: reqwest::Method::GET,
+                path: "/api/v1/findings/{finding_id}/recurrences",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Lazily read all cursor pages, including empty pages with a continuation.
+    pub fn list_all(
+        &self,
+    ) -> impl Stream<Item = Result<models::FindingRecurrence, Error>> + Send + 'static {
+        self.list().all()
+    }
 }
 #[derive(Clone)]
 pub struct AuthInvitations(pub(crate) Binding);
@@ -14602,6 +15567,59 @@ impl AuthInvitationsHandle {
                     name: "accept",
                     method: reqwest::Method::POST,
                     path: "/api/v1/invitations/{invitation_id}/accept",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: false,
+                    retry_after: true,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+}
+#[derive(Clone)]
+pub struct AuthInviteLinks(pub(crate) Binding);
+impl AuthInviteLinks {
+    pub fn handle(&self, id: impl Into<String>) -> AuthInviteLinksHandle {
+        AuthInviteLinksHandle(self.0.select(id.into()))
+    }
+}
+#[derive(Clone)]
+pub struct AuthInviteLinksHandle(pub(crate) Binding);
+impl AuthInviteLinksHandle {
+    /// Redeem Invite Link.
+    pub fn redeem(&self, body: models::InviteLinkRedeem) -> RedeemInviteLinkRequest {
+        RedeemInviteLinkRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "redeem_invite_link",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/invite-links/{link_id}/redeem",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: false,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    /// Register With Invite Link.
+    pub fn register(&self, body: models::InviteLinkRegister) -> RegisterWithInviteLinkRequest {
+        RegisterWithInviteLinkRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "register_with_invite_link",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/invite-links/{link_id}/register",
                     statuses: &[200],
                     retry: Retry::None,
                     if_match: Match::None,
@@ -16141,7 +17159,7 @@ impl MetricsDataSourcesHandle {
         )
     }
     /// Query Metrics Data Source.
-    pub fn query(&self, body: models::Body1) -> QueryMetricsDataSourceRequest {
+    pub fn query(&self, body: models::Body2) -> QueryMetricsDataSourceRequest {
         QueryMetricsDataSourceRequest(
             Request::new(
                 self.0.client.clone(),
@@ -16342,6 +17360,24 @@ impl ProvidersModelsHandle {
     pub fn authorization(&self) -> ProvidersModelsHandleAuthorization {
         ProvidersModelsHandleAuthorization(self.0.clone())
     }
+    /// Preview Model Catalog Pricing.
+    pub fn catalog_pricing(&self) -> PreviewModelCatalogPricingRequest {
+        PreviewModelCatalogPricingRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "preview_model_catalog_pricing",
+                method: reqwest::Method::GET,
+                path: "/api/v1/model-providers/{provider_id}/catalog-pricing",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &["model_name"],
+            },
+        ))
+    }
     pub fn models(&self) -> ProvidersModelsHandleModels {
         ProvidersModelsHandleModels(self.0.clone())
     }
@@ -16499,6 +17535,24 @@ impl ModelsHandle {
             .json(&body),
         )
     }
+    /// Get Model Pricing.
+    pub fn pricing(&self) -> GetModelPricingRequest {
+        GetModelPricingRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "get_model_pricing",
+                method: reqwest::Method::GET,
+                path: "/api/v1/models/{key}/pricing",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
 }
 #[derive(Clone)]
 pub struct Organizations(pub(crate) Binding);
@@ -16588,6 +17642,9 @@ impl OrganizationsHandle {
     pub fn invitations(&self) -> OrganizationsHandleInvitations {
         OrganizationsHandleInvitations(self.0.clone())
     }
+    pub fn invite_links(&self) -> OrganizationsHandleInviteLinks {
+        OrganizationsHandleInviteLinks(self.0.clone())
+    }
     pub fn members(&self) -> OrganizationsHandleMembers {
         OrganizationsHandleMembers(self.0.clone())
     }
@@ -16618,6 +17675,27 @@ impl OrganizationsHandleAppPlugins {
                 required: &[],
             },
         ))
+    }
+    /// Update App Plugin Defaults. Set `.if_match(etag)` before sending.
+    pub fn update(&self, body: models::AppThemeUpdate) -> UpdateAppPluginDefaultsRequest {
+        UpdateAppPluginDefaultsRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "update_app_plugin_defaults",
+                    method: reqwest::Method::PATCH,
+                    path: "/api/v1/organizations/{organization_id}/app-plugins",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::Required,
+                    workspace: false,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
     }
     pub fn handle(&self, id: impl Into<String>) -> OrganizationsHandleAppPluginsHandle {
         OrganizationsHandleAppPluginsHandle(self.0.select(id.into()))
@@ -16925,6 +18003,80 @@ impl OrganizationsHandleInvitationsHandle {
     }
 }
 #[derive(Clone)]
+pub struct OrganizationsHandleInviteLinks(pub(crate) Binding);
+impl OrganizationsHandleInviteLinks {
+    /// List Organization Invite Links.
+    pub fn list(&self) -> ListOrganizationInviteLinksRequest {
+        ListOrganizationInviteLinksRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "list_organization_invite_links",
+                method: reqwest::Method::GET,
+                path: "/api/v1/organizations/{organization_id}/invite-links",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: false,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Lazily read all cursor pages, including empty pages with a continuation.
+    pub fn list_all(
+        &self,
+    ) -> impl Stream<Item = Result<models::InviteLink, Error>> + Send + 'static {
+        self.list().all()
+    }
+    /// Create Organization Invite Link.
+    pub fn create(&self, body: models::InviteLinkCreate) -> CreateOrganizationInviteLinkRequest {
+        CreateOrganizationInviteLinkRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "create_organization_invite_link",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/organizations/{organization_id}/invite-links",
+                    statuses: &[201],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: false,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    pub fn handle(&self, id: impl Into<String>) -> OrganizationsHandleInviteLinksHandle {
+        OrganizationsHandleInviteLinksHandle(self.0.select(id.into()))
+    }
+}
+#[derive(Clone)]
+pub struct OrganizationsHandleInviteLinksHandle(pub(crate) Binding);
+impl OrganizationsHandleInviteLinksHandle {
+    /// Revoke Organization Invite Link. Set `.if_match(etag)` before sending.
+    pub fn revoke(&self) -> RevokeOrganizationInviteLinkRequest {
+        RevokeOrganizationInviteLinkRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "revoke_organization_invite_link",
+                method: reqwest::Method::POST,
+                path: "/api/v1/organizations/{organization_id}/invite-links/{link_id}/revoke",
+                statuses: &[200],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: false,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+}
+#[derive(Clone)]
 pub struct OrganizationsHandleMembers(pub(crate) Binding);
 impl OrganizationsHandleMembers {
     /// List Members.
@@ -17178,6 +18330,24 @@ impl Runs {
         &self,
     ) -> impl Stream<Item = Result<models::RunListItem, Error>> + Send + 'static {
         self.list().all()
+    }
+    /// Summarize Runs.
+    pub fn summarize(&self) -> SummarizeRunsRequest {
+        SummarizeRunsRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "summarize_runs",
+                method: reqwest::Method::GET,
+                path: "/api/v1/runs/summary",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &["sealed_after"],
+            },
+        ))
     }
     pub fn handle(&self, id: impl Into<String>) -> RunsHandle {
         RunsHandle(self.0.select(id.into()))
@@ -17783,24 +18953,6 @@ impl SchedulesPreview {
 #[derive(Clone)]
 pub struct SchedulesHandle(pub(crate) Binding);
 impl SchedulesHandle {
-    /// Archive Schedule. Set `.if_match(etag)` before sending.
-    pub fn delete(&self) -> ArchiveScheduleRequest {
-        ArchiveScheduleRequest(Request::new(
-            self.0.client.clone(),
-            self.0.ids.clone(),
-            Operation {
-                name: "archive_schedule",
-                method: reqwest::Method::DELETE,
-                path: "/api/v1/schedules/{schedule_id}",
-                statuses: &[204],
-                retry: Retry::None,
-                if_match: Match::Required,
-                workspace: true,
-                retry_after: false,
-                required: &[],
-            },
-        ))
-    }
     /// Get Schedule.
     pub fn get(&self) -> GetScheduleRequest {
         GetScheduleRequest(Request::new(
@@ -17839,6 +18991,24 @@ impl SchedulesHandle {
             )
             .json(&body),
         )
+    }
+    /// Archive Schedule. Set `.if_match(etag)` before sending.
+    pub fn archive(&self) -> ArchiveScheduleRequest {
+        ArchiveScheduleRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "archive_schedule",
+                method: reqwest::Method::POST,
+                path: "/api/v1/schedules/{schedule_id}/archive",
+                statuses: &[200],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
     }
     /// Dispatch Schedule. Set `.if_match(etag)` before sending.
     pub fn dispatch(&self, body: serde_json::Value) -> DispatchScheduleRequest {
@@ -18313,7 +19483,7 @@ impl SkillsHandleRevisions {
                     name: "create_skill_revision",
                     method: reqwest::Method::POST,
                     path: "/api/v1/skills/{skill_id}/revisions",
-                    statuses: &[201],
+                    statuses: &[200, 201],
                     retry: Retry::None,
                     if_match: Match::Required,
                     workspace: true,
@@ -18597,6 +19767,24 @@ impl SubscriptionsHandleDeliveries {
 #[derive(Clone)]
 pub struct SubscriptionsHandleDeliveriesHandle(pub(crate) Binding);
 impl SubscriptionsHandleDeliveriesHandle {
+    /// Get Delivery.
+    pub fn get(&self) -> GetDeliveryRequest {
+        GetDeliveryRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "get_delivery",
+                method: reqwest::Method::GET,
+                path: "/api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
     /// Redeliver.
     pub fn redeliver(&self) -> RedeliverRequest {
         RedeliverRequest(Request::new(
@@ -18606,7 +19794,7 @@ impl SubscriptionsHandleDeliveriesHandle {
                 name: "redeliver",
                 method: reqwest::Method::POST,
                 path: "/api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}/redeliver",
-                statuses: &[200],
+                statuses: &[202],
                 retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
@@ -18726,8 +19914,8 @@ impl ThreadsHandle {
             },
         ))
     }
-    pub fn browser(&self) -> ThreadsHandleBrowser {
-        ThreadsHandleBrowser(self.0.clone())
+    pub fn browsers(&self) -> ThreadsHandleBrowsers {
+        ThreadsHandleBrowsers(self.0.clone())
     }
     pub fn environments(&self) -> ThreadsHandleEnvironments {
         ThreadsHandleEnvironments(self.0.clone())
@@ -18767,17 +19955,17 @@ impl ThreadsHandle {
     }
 }
 #[derive(Clone)]
-pub struct ThreadsHandleBrowser(pub(crate) Binding);
-impl ThreadsHandleBrowser {
-    /// Get Binding.
-    pub fn get(&self) -> GetBindingRequest {
-        GetBindingRequest(Request::new(
+pub struct ThreadsHandleBrowsers(pub(crate) Binding);
+impl ThreadsHandleBrowsers {
+    /// Get Browser Bindings.
+    pub fn get(&self) -> GetBrowserBindingsRequest {
+        GetBrowserBindingsRequest(Request::new(
             self.0.client.clone(),
             self.0.ids.clone(),
             Operation {
-                name: "get_binding",
+                name: "get_browser_bindings",
                 method: reqwest::Method::GET,
-                path: "/api/v1/threads/{thread_id}/browser",
+                path: "/api/v1/threads/{thread_id}/browsers",
                 statuses: &[200],
                 retry: Retry::SafeRead,
                 if_match: Match::None,
@@ -18787,16 +19975,16 @@ impl ThreadsHandleBrowser {
             },
         ))
     }
-    /// Bind Browser. Set `.if_match(etag)` before sending.
-    pub fn replace(&self, body: Option<models::BrowserBinding>) -> BindBrowserRequest {
-        BindBrowserRequest(
+    /// Replace Browser Bindings. Set `.if_match(etag)` before sending.
+    pub fn replace(&self, body: models::BrowserBindingsUpdate) -> ReplaceBrowserBindingsRequest {
+        ReplaceBrowserBindingsRequest(
             Request::new(
                 self.0.client.clone(),
                 self.0.ids.clone(),
                 Operation {
-                    name: "bind_browser",
+                    name: "replace_browser_bindings",
                     method: reqwest::Method::PUT,
-                    path: "/api/v1/threads/{thread_id}/browser",
+                    path: "/api/v1/threads/{thread_id}/browsers",
                     statuses: &[200],
                     retry: Retry::None,
                     if_match: Match::Required,
@@ -18866,7 +20054,7 @@ impl ThreadsHandleEnvironmentsHandle {
             Operation {
                 name: "remove_environment_mount",
                 method: reqwest::Method::DELETE,
-                path: "/api/v1/threads/{thread_id}/environments/{name}",
+                path: "/api/v1/threads/{thread_id}/environments/{mount_name}",
                 statuses: &[204],
                 retry: Retry::None,
                 if_match: Match::Required,
@@ -18885,10 +20073,38 @@ impl ThreadsHandleEnvironmentsHandle {
                 Operation {
                     name: "update_environment_mount",
                     method: reqwest::Method::PATCH,
-                    path: "/api/v1/threads/{thread_id}/environments/{name}",
+                    path: "/api/v1/threads/{thread_id}/environments/{mount_name}",
                     statuses: &[200],
                     retry: Retry::None,
                     if_match: Match::Required,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    pub fn files(&self) -> ThreadsHandleEnvironmentsHandleFiles {
+        ThreadsHandleEnvironmentsHandleFiles(self.0.clone())
+    }
+}
+#[derive(Clone)]
+pub struct ThreadsHandleEnvironmentsHandleFiles(pub(crate) Binding);
+impl ThreadsHandleEnvironmentsHandleFiles {
+    /// Access Mounted Files.
+    pub fn access(&self, body: models::Body1) -> AccessMountedFilesRequest {
+        AccessMountedFilesRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "access_mounted_files",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/threads/{thread_id}/environments/{mount_name}/files",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::None,
                     workspace: true,
                     retry_after: false,
                     required: &[],
@@ -19269,7 +20485,7 @@ impl ThreadsHandleToolExecutionsHandle {
                 method: reqwest::Method::POST,
                 path: "/api/v1/threads/{thread_id}/tool-executions/{execution_id}/cancel",
                 statuses: &[202],
-                retry: Retry::None,
+                retry: Retry::SafeRepeatPost,
                 if_match: Match::None,
                 workspace: true,
                 retry_after: false,
@@ -19288,7 +20504,7 @@ impl ThreadsHandleToolExecutionsHandle {
                     method: reqwest::Method::POST,
                     path: "/api/v1/threads/{thread_id}/tool-executions/{execution_id}/respond",
                     statuses: &[200],
-                    retry: Retry::None,
+                    retry: Retry::SafeRepeatPost,
                     if_match: Match::None,
                     workspace: true,
                     retry_after: false,
@@ -19614,7 +20830,7 @@ impl AssetsUploads {
                     name: "create_upload",
                     method: reqwest::Method::POST,
                     path: "/api/v1/uploads",
-                    statuses: &[200],
+                    statuses: &[200, 201],
                     retry: Retry::IdempotentKeyedPost,
                     if_match: Match::None,
                     workspace: true,
@@ -20454,6 +21670,9 @@ impl WorkspacesHandle {
     pub fn invitations(&self) -> WorkspacesHandleInvitations {
         WorkspacesHandleInvitations(self.0.clone())
     }
+    pub fn invite_links(&self) -> WorkspacesHandleInviteLinks {
+        WorkspacesHandleInviteLinks(self.0.clone())
+    }
     pub fn keys(&self) -> WorkspacesHandleKeys {
         WorkspacesHandleKeys(self.0.clone())
     }
@@ -20738,6 +21957,80 @@ impl WorkspacesHandleInvitationsHandle {
     }
 }
 #[derive(Clone)]
+pub struct WorkspacesHandleInviteLinks(pub(crate) Binding);
+impl WorkspacesHandleInviteLinks {
+    /// List Workspace Invite Links.
+    pub fn list(&self) -> ListWorkspaceInviteLinksRequest {
+        ListWorkspaceInviteLinksRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "list_workspace_invite_links",
+                method: reqwest::Method::GET,
+                path: "/api/v1/workspaces/{workspace_id}/invite-links",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: false,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Lazily read all cursor pages, including empty pages with a continuation.
+    pub fn list_all(
+        &self,
+    ) -> impl Stream<Item = Result<models::InviteLink, Error>> + Send + 'static {
+        self.list().all()
+    }
+    /// Create Workspace Invite Link.
+    pub fn create(&self, body: models::InviteLinkCreate) -> CreateWorkspaceInviteLinkRequest {
+        CreateWorkspaceInviteLinkRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "create_workspace_invite_link",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/workspaces/{workspace_id}/invite-links",
+                    statuses: &[201],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: false,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    pub fn handle(&self, id: impl Into<String>) -> WorkspacesHandleInviteLinksHandle {
+        WorkspacesHandleInviteLinksHandle(self.0.select(id.into()))
+    }
+}
+#[derive(Clone)]
+pub struct WorkspacesHandleInviteLinksHandle(pub(crate) Binding);
+impl WorkspacesHandleInviteLinksHandle {
+    /// Revoke Workspace Invite Link. Set `.if_match(etag)` before sending.
+    pub fn revoke(&self) -> RevokeWorkspaceInviteLinkRequest {
+        RevokeWorkspaceInviteLinkRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "revoke_workspace_invite_link",
+                method: reqwest::Method::POST,
+                path: "/api/v1/workspaces/{workspace_id}/invite-links/{link_id}/revoke",
+                statuses: &[200],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: false,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+}
+#[derive(Clone)]
 pub struct WorkspacesHandleKeys(pub(crate) Binding);
 impl WorkspacesHandleKeys {
     /// List Workspace Keys.
@@ -20900,8 +22193,56 @@ impl WorkspacesHandleServiceAccountsHandle {
             .json(&body),
         )
     }
+    pub fn connections(&self) -> WorkspacesHandleServiceAccountsHandleConnections {
+        WorkspacesHandleServiceAccountsHandleConnections(self.0.clone())
+    }
     pub fn keys(&self) -> WorkspacesHandleServiceAccountsHandleKeys {
         WorkspacesHandleServiceAccountsHandleKeys(self.0.clone())
+    }
+}
+#[derive(Clone)]
+pub struct WorkspacesHandleServiceAccountsHandleConnections(pub(crate) Binding);
+impl WorkspacesHandleServiceAccountsHandleConnections {
+    /// List Service Account Connections.
+    pub fn list(&self) -> ListServiceAccountConnectionsRequest {
+        ListServiceAccountConnectionsRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "list_service_account_connections",
+                method: reqwest::Method::GET,
+                path: "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: false,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Lazily read all cursor pages, including empty pages with a continuation.
+    pub fn list_all(
+        &self,
+    ) -> impl Stream<Item = Result<models::ConnectionAccess, Error>> + Send + 'static {
+        self.list().all()
+    }
+    pub fn handle(
+        &self,
+        id: impl Into<String>,
+    ) -> WorkspacesHandleServiceAccountsHandleConnectionsHandle {
+        WorkspacesHandleServiceAccountsHandleConnectionsHandle(self.0.select(id.into()))
+    }
+}
+#[derive(Clone)]
+pub struct WorkspacesHandleServiceAccountsHandleConnectionsHandle(pub(crate) Binding);
+impl WorkspacesHandleServiceAccountsHandleConnectionsHandle {
+    /// Set Service Account Connection Access.
+    pub fn set_access(
+        &self,
+        body: models::ConnectionAccessUpdate,
+    ) -> SetServiceAccountConnectionAccessRequest {
+        SetServiceAccountConnectionAccessRequest(Request::new(self.0.client.clone(), self.0.ids.clone(), Operation { name:"set_service_account_connection_access", method: reqwest::Method::PUT, path:"/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections/{connection_id}", statuses:&[200], retry:Retry::None, if_match:Match::None, workspace:false, retry_after:false, required:&[] }).json(&body))
     }
 }
 #[derive(Clone)]

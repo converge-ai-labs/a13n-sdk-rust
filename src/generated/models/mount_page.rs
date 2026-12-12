@@ -15,21 +15,10 @@ use serde::{Deserialize, Serialize};
 pub struct MountPage {
     #[serde(rename = "items")]
     pub items: Vec<models::MountView>,
-
-    #[serde(
-        rename = "next_cursor",
-        default,
-        with = "::serde_with::rust::double_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub next_cursor: Option<Option<String>>,
 }
 
 impl MountPage {
     pub fn new(items: Vec<models::MountView>) -> MountPage {
-        MountPage {
-            items,
-            next_cursor: None,
-        }
+        MountPage { items }
     }
 }

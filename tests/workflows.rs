@@ -117,7 +117,7 @@ async fn nullable_patches_and_parent_etags() {
     let sdk = client(&fixture);
     let update = models::AgentUpdate {
         description: Patch::Null,
-        name: Patch::from("new".to_owned()),
+        name: Some("new".into()),
         ..Default::default()
     };
     let model = sdk
@@ -137,7 +137,7 @@ async fn nullable_patches_and_parent_etags() {
     let file: models::MemoryFile = serde_json::from_value(file).unwrap();
     assert_eq!(file.etag(), "\"file_id:7\"");
     let absent: models::AgentUpdate = serde_json::from_value(json!({"description":null})).unwrap();
-    assert_eq!(absent.name, Patch::Omit);
+    assert_eq!(absent.name, None);
     assert_eq!(absent.description, Patch::Null);
     assert!(matches!(
         sdk.agents()

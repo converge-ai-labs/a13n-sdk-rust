@@ -20,35 +20,26 @@ pub struct ServiceAccountUpdate {
     )]
     pub description: crate::Patch<String>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 
-    #[serde(
-        rename = "role",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub role: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_role")]
+    #[serde(rename = "role", skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
 
-    #[serde(
-        rename = "status",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub status: crate::Patch<Status>,
+    #[serde(default, deserialize_with = "deserialize_non_null_status")]
+    #[serde(rename = "status", skip_serializing_if = "Option::is_none")]
+    pub status: Option<Status>,
 }
 
 impl ServiceAccountUpdate {
     pub fn new() -> ServiceAccountUpdate {
         ServiceAccountUpdate {
             description: crate::Patch::Omit,
-            name: crate::Patch::Omit,
-            role: crate::Patch::Omit,
-            status: crate::Patch::Omit,
+            name: None,
+            role: None,
+            status: None,
         }
     }
 }
@@ -86,4 +77,19 @@ impl Default for Status {
     fn default() -> Status {
         Self::Active
     }
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_role<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_status<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

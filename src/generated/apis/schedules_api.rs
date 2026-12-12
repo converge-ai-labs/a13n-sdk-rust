@@ -132,25 +132,26 @@ pub enum UpdateScheduleError {
     UnknownValue(serde_json::Value),
 }
 
+/// Archive the schedule and return its retained configuration.
 pub async fn archive_schedule(
     configuration: &configuration::Configuration,
     schedule_id: &str,
     if_match: Option<&str>,
     x_workspace_id: Option<&str>,
-) -> Result<Response<()>, Error<ArchiveScheduleError>> {
+) -> Result<Response<models::Schedule>, Error<ArchiveScheduleError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_schedule_id = schedule_id;
     let p_header_if_match = if_match;
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!(
-        "{}/api/v1/schedules/{schedule_id}",
+        "{}/api/v1/schedules/{schedule_id}/archive",
         configuration.base_path,
         schedule_id = crate::generated::apis::urlencode(p_path_schedule_id)
     );
     let mut req_builder = configuration
         .client
-        .request(reqwest::Method::DELETE, &uri_str);
+        .request(reqwest::Method::POST, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
@@ -178,13 +179,34 @@ pub async fn archive_schedule(
 
     let status = resp.status();
     let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
-        Ok(Response {
-            data: (),
-            status,
-            headers,
-        })
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::Schedule`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::Schedule`"
+                ))));
+            }
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<ArchiveScheduleError> = serde_json::from_str(&content).ok();

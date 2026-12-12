@@ -60,7 +60,7 @@ pub struct EntrySummary {
     pub input: Box<models::Preview>,
 
     #[serde(rename = "kind")]
-    pub kind: Kind,
+    pub kind: models::EntryKind,
 
     #[serde(rename = "omitted_sections", skip_serializing_if = "Option::is_none")]
     pub omitted_sections: Option<Vec<String>>,
@@ -96,7 +96,7 @@ impl EntrySummary {
         finished_at: Option<chrono::DateTime<chrono::FixedOffset>>,
         id: String,
         input: models::Preview,
-        kind: Kind,
+        kind: models::EntryKind,
         origin_run_id: Option<String>,
         position: i32,
         principal_id: String,
@@ -164,45 +164,6 @@ impl<'de> Deserialize<'de> for Delivery {
 impl Default for Delivery {
     fn default() -> Delivery {
         Self::Steer
-    }
-}
-///
-#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[non_exhaustive]
-pub enum Kind {
-    Message,
-
-    ChildResult,
-
-    ChildMessage,
-
-    Unknown(String),
-}
-impl Serialize for Kind {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(match self {
-            Self::Message => "message",
-            Self::ChildResult => "child_result",
-            Self::ChildMessage => "child_message",
-            Self::Unknown(value) => value,
-        })
-    }
-}
-impl<'de> Deserialize<'de> for Kind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = String::deserialize(deserializer)?;
-        Ok(match value.as_str() {
-            "message" => Self::Message,
-            "child_result" => Self::ChildResult,
-            "child_message" => Self::ChildMessage,
-            _ => Self::Unknown(value),
-        })
-    }
-}
-
-impl Default for Kind {
-    fn default() -> Kind {
-        Self::Message
     }
 }
 ///

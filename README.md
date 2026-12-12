@@ -1,10 +1,10 @@
 # a13n Rust SDK
 
-`a13n` is the async Rust client for a13n Service. This release targets Service 0.9.0. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
+`a13n` is the async Rust client for a13n Service. This release targets Service 0.19.0. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
 
 ```toml
 [dependencies]
-a13n = "0.9"
+a13n = "=0.19.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 

@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// CatalogModel : A catalog model, with the characteristics and pricing a model created from it starts with.
+/// CatalogModel : A directory model with starting characteristics and an optional reference rate.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CatalogModel {
     #[serde(rename = "characteristics")]
@@ -48,7 +48,7 @@ pub struct CatalogModel {
 }
 
 impl CatalogModel {
-    /// A catalog model, with the characteristics and pricing a model created from it starts with.
+    /// A directory model with starting characteristics and an optional reference rate.
     pub fn new(
         characteristics: models::HarnessModelCharacteristics,
         identity: String,

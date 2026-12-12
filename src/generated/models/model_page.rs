@@ -18,10 +18,23 @@ pub struct ModelPage {
 
     #[serde(rename = "next_cursor", deserialize_with = "Option::deserialize")]
     pub next_cursor: Option<String>,
+
+    #[serde(
+        rename = "pricing_status_by_key",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub pricing_status_by_key:
+        Option<Option<std::collections::HashMap<String, models::PricingStatus>>>,
 }
 
 impl ModelPage {
     pub fn new(items: Vec<models::Model>, next_cursor: Option<String>) -> ModelPage {
-        ModelPage { items, next_cursor }
+        ModelPage {
+            items,
+            next_cursor,
+            pricing_status_by_key: None,
+        }
     }
 }

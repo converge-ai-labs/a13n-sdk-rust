@@ -30,7 +30,10 @@ pub struct NewThread {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub browser_binding: Option<Option<Box<models::BrowserBinding>>>,
+    pub browser_binding: Option<Option<Box<models::BrowserBindingInput>>>,
+
+    #[serde(rename = "browser_bindings", skip_serializing_if = "Option::is_none")]
+    pub browser_bindings: Option<Vec<models::BrowserBindingInput>>,
 
     #[serde(rename = "delivery", skip_serializing_if = "Option::is_none")]
     pub delivery: Option<models::Delivery>,
@@ -88,6 +91,7 @@ impl NewThread {
             agent_id,
             agent_revision_id: None,
             browser_binding: None,
+            browser_bindings: None,
             delivery: None,
             environments: None,
             execution: None,

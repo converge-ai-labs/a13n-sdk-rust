@@ -11,34 +11,64 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Body1 {
-    #[serde(rename = "instant")]
-    Instant(Box<models::InstantQuery>),
-    #[serde(rename = "range")]
-    Range(Box<models::RangeQuery>),
+    AnyOf0(models::Browse),
+    AnyOf1(models::Locate),
+    AnyOf2(models::Read),
+    AnyOf3(models::Write),
 }
-
 impl Default for Body1 {
     fn default() -> Self {
-        Self::Instant(Default::default())
+        Self::AnyOf0(Default::default())
+    }
+}
+///
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
+pub enum Action {
+    #[serde(rename = "write")]
+    Write,
+}
+
+impl Default for Action {
+    fn default() -> Action {
+        Self::Write
+    }
+}
+///
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
+pub enum Encoding {
+    Utf8,
+
+    Base64,
+
+    Unknown(String),
+}
+impl Serialize for Encoding {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Utf8 => "utf-8",
+            Self::Base64 => "base64",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Encoding {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "utf-8" => Self::Utf8,
+            "base64" => Self::Base64,
+            _ => Self::Unknown(value),
+        })
     }
 }
 
-// Keep the discriminator in the branch payload. Serde's internally tagged
-// newtype representation otherwise removes it before the required field parses.
-impl<'de> Deserialize<'de> for Body1 {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = serde_json::Value::deserialize(deserializer)?;
-        match value.get("kind").and_then(serde_json::Value::as_str) {
-            Some("instant") => serde_json::from_value(value)
-                .map(Self::Instant)
-                .map_err(serde::de::Error::custom),
-            Some("range") => serde_json::from_value(value)
-                .map(Self::Range)
-                .map_err(serde::de::Error::custom),
-            _ => Err(serde::de::Error::custom("Missing or unknown discriminator")),
-        }
+impl Default for Encoding {
+    fn default() -> Encoding {
+        Self::Utf8
     }
 }

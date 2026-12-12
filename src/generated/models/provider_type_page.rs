@@ -15,13 +15,10 @@ use serde::{Deserialize, Serialize};
 pub struct ProviderTypePage {
     #[serde(rename = "items")]
     pub items: Vec<models::ProviderType>,
-
-    #[serde(rename = "next_cursor", deserialize_with = "Option::deserialize")]
-    pub next_cursor: Option<String>,
 }
 
 impl ProviderTypePage {
-    pub fn new(items: Vec<models::ProviderType>, next_cursor: Option<String>) -> ProviderTypePage {
-        ProviderTypePage { items, next_cursor }
+    pub fn new(items: Vec<models::ProviderType>) -> ProviderTypePage {
+        ProviderTypePage { items }
     }
 }

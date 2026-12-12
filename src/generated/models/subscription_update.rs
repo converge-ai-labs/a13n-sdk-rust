@@ -14,55 +14,41 @@ use serde::{Deserialize, Serialize};
 /// SubscriptionUpdate : Secret replacement applies only to newly queued deliveries.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SubscriptionUpdate {
-    #[serde(
-        rename = "enabled",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub enabled: crate::Patch<bool>,
+    #[serde(default, deserialize_with = "deserialize_non_null_enabled")]
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
 
-    #[serde(
-        rename = "filter",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub filter: crate::Patch<Box<models::SubscriptionFilter>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_filter")]
+    #[serde(rename = "filter", skip_serializing_if = "Option::is_none")]
+    pub filter: Option<Box<models::SubscriptionFilter>>,
 
-    #[serde(
-        rename = "kinds",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub kinds: crate::Patch<Vec<models::LifecycleKind>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_kinds")]
+    #[serde(rename = "kinds", skip_serializing_if = "Option::is_none")]
+    pub kinds: Option<Vec<models::LifecycleKind>>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 
-    #[serde(
-        rename = "signing_secret",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub signing_secret: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_signing_secret")]
+    #[serde(rename = "signing_secret", skip_serializing_if = "Option::is_none")]
+    pub signing_secret: Option<String>,
 
-    #[serde(rename = "url", default, skip_serializing_if = "crate::Patch::is_omit")]
-    pub url: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_url")]
+    #[serde(rename = "url", skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 impl SubscriptionUpdate {
     /// Secret replacement applies only to newly queued deliveries.
     pub fn new() -> SubscriptionUpdate {
         SubscriptionUpdate {
-            enabled: crate::Patch::Omit,
-            filter: crate::Patch::Omit,
-            kinds: crate::Patch::Omit,
-            name: crate::Patch::Omit,
-            signing_secret: crate::Patch::Omit,
-            url: crate::Patch::Omit,
+            enabled: None,
+            filter: None,
+            kinds: None,
+            name: None,
+            signing_secret: None,
+            url: None,
         }
     }
 }
@@ -70,4 +56,34 @@ impl std::fmt::Debug for SubscriptionUpdate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("SubscriptionUpdate { .. }")
     }
+}
+fn deserialize_non_null_enabled<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_filter<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_kinds<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_signing_secret<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_url<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

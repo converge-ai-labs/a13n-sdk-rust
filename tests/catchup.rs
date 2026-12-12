@@ -41,7 +41,8 @@ fn all_new_native_schema_shapes_roundtrip() {
         Preset,
         ProviderModel,
         RunContent,
-        SelectedTrace,
+        RunCompact,
+        RunSummary,
         Severity,
         SharedSkillSync
     );

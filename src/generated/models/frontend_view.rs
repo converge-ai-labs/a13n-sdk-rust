@@ -16,19 +16,28 @@ pub struct FrontendView {
     #[serde(rename = "bridge")]
     pub bridge: i32,
 
-    #[serde(rename = "entry")]
-    pub entry: String,
+    #[serde(
+        rename = "entry",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub entry: Option<Option<String>>,
 
     #[serde(rename = "styles")]
     pub styles: Vec<String>,
+
+    #[serde(rename = "themes", skip_serializing_if = "Option::is_none")]
+    pub themes: Option<Vec<models::ThemeView>>,
 }
 
 impl FrontendView {
-    pub fn new(bridge: i32, entry: String, styles: Vec<String>) -> FrontendView {
+    pub fn new(bridge: i32, styles: Vec<String>) -> FrontendView {
         FrontendView {
             bridge,
-            entry,
+            entry: None,
             styles,
+            themes: None,
         }
     }
 }

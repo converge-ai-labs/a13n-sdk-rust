@@ -20,12 +20,9 @@ pub struct ModelUpdate {
     )]
     pub catalog_ref: crate::Patch<Box<models::CatalogRef>>,
 
-    #[serde(
-        rename = "config",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub config: crate::Patch<Box<models::ModelConfig>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_config")]
+    #[serde(rename = "config", skip_serializing_if = "Option::is_none")]
+    pub config: Option<Box<models::ModelConfig>>,
 
     #[serde(
         rename = "description",
@@ -34,19 +31,13 @@ pub struct ModelUpdate {
     )]
     pub description: crate::Patch<String>,
 
-    #[serde(
-        rename = "enabled",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub enabled: crate::Patch<bool>,
+    #[serde(default, deserialize_with = "deserialize_non_null_enabled")]
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 
     #[serde(
         rename = "pricing",
@@ -54,17 +45,52 @@ pub struct ModelUpdate {
         skip_serializing_if = "crate::Patch::is_omit"
     )]
     pub pricing: crate::Patch<Box<models::ModelPricingEntry>>,
+
+    #[serde(default, deserialize_with = "deserialize_non_null_pricing_mode")]
+    #[serde(rename = "pricing_mode", skip_serializing_if = "Option::is_none")]
+    pub pricing_mode: Option<models::PricingMode>,
+
+    #[serde(default, deserialize_with = "deserialize_non_null_provider_id")]
+    #[serde(rename = "provider_id", skip_serializing_if = "Option::is_none")]
+    pub provider_id: Option<String>,
 }
 
 impl ModelUpdate {
     pub fn new() -> ModelUpdate {
         ModelUpdate {
             catalog_ref: crate::Patch::Omit,
-            config: crate::Patch::Omit,
+            config: None,
             description: crate::Patch::Omit,
-            enabled: crate::Patch::Omit,
-            name: crate::Patch::Omit,
+            enabled: None,
+            name: None,
             pricing: crate::Patch::Omit,
+            pricing_mode: None,
+            provider_id: None,
         }
     }
+}
+fn deserialize_non_null_config<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_enabled<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_pricing_mode<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_provider_id<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

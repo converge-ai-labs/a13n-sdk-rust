@@ -78,6 +78,10 @@ pub struct Deployment {
         deserialize_with = "Option::deserialize"
     )]
     pub target_envd_version: Option<String>,
+    /// Opaque fingerprint of the current upgrade target.
+
+    #[serde(rename = "target_fingerprint")]
+    pub target_fingerprint: String,
 
     #[serde(rename = "target_gateway_revision")]
     pub target_gateway_revision: i32,
@@ -121,6 +125,7 @@ impl Deployment {
         stage: String,
         status: Status,
         target_envd_version: Option<String>,
+        target_fingerprint: String,
         target_gateway_revision: i32,
         updated_at: chrono::DateTime<chrono::FixedOffset>,
         upgrade_target: Option<UpgradeTarget>,
@@ -150,6 +155,7 @@ impl Deployment {
             stage,
             status,
             target_envd_version,
+            target_fingerprint,
             target_gateway_revision,
             updated_at,
             upgrade_target,

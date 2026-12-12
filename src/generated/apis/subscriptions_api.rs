@@ -31,6 +31,15 @@ pub enum DeleteSubscriptionError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`get_delivery`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GetDeliveryError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`get_subscription`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -211,6 +220,81 @@ pub async fn delete_subscription(
     } else {
         let content = resp.text().await?;
         let entity: Option<DeleteSubscriptionError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
+/// Read one delivery belonging to this subscription.
+pub async fn get_delivery(
+    configuration: &configuration::Configuration,
+    subscription_id: &str,
+    delivery_id: &str,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::WebhookDelivery>, Error<GetDeliveryError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_subscription_id = subscription_id;
+    let p_path_delivery_id = delivery_id;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}",
+        configuration.base_path,
+        subscription_id = crate::generated::apis::urlencode(p_path_subscription_id),
+        delivery_id = crate::generated::apis::urlencode(p_path_delivery_id)
+    );
+    let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::WebhookDelivery`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::WebhookDelivery`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<GetDeliveryError> = serde_json::from_str(&content).ok();
         Err(Error::ResponseError(Box::new(ResponseContent {
             status,
             headers,
@@ -447,6 +531,7 @@ pub async fn list_subscriptions(
     }
 }
 
+/// Queue one dead delivery for retry with the same delivery ID.
 pub async fn redeliver(
     configuration: &configuration::Configuration,
     subscription_id: &str,

@@ -1,7 +1,10 @@
 //! Independent executable consuming only the extracted a13n .crate archive.
 use a13n::{
-    Answer, Client, Delivery, Error, PreviewInterruptedKind,
-    models::{ItemState, ResponseListRunItems, ResponseListThreads, RunStatus},
+    Answer, Client, Delivery, Error, Patch, PreviewInterruptedKind,
+    models::{
+        AgentUpdate, ConnectionUpdate, ItemState, ResponseListRunItems, ResponseListThreads,
+        RunStatus, RunView, ScheduleState,
+    },
     streaming::ThreadFrame,
 };
 use futures_util::{StreamExt, pin_mut};
@@ -35,6 +38,21 @@ async fn offline() -> Result<()> {
                 "/api/v1/threads",
                 "200 OK",
                 r#"{"items":[],"next_cursor":null}"#,
+            ),
+            (
+                "/api/v1/cloudflare-deployments?limit=1&cursor=first",
+                "200 OK",
+                r#"{"available":false,"items":[],"next_cursor":"next"}"#,
+            ),
+            (
+                "/api/v1/cloudflare-deployments?limit=1&cursor=next",
+                "200 OK",
+                r#"{"available":false,"items":[],"next_cursor":null}"#,
+            ),
+            (
+                "/api/v1/models?limit=0",
+                "400 Bad Request",
+                r#"{"error":{"code":"invalid_argument","message":"Request validation failed","details":{"fields":[{"field":"query.limit","reason":"greater_than_equal"}]},"request_id":null}}"#,
             ),
         ] {
             let (mut socket, _) = listener.accept().await.unwrap();
@@ -70,7 +88,159 @@ async fn offline() -> Result<()> {
     assert_eq!(raw.status.as_u16(), 200);
     assert_eq!(raw.request_id.as_deref(), Some("offline-request"));
     assert!(matches!(raw.value, ResponseListThreads::AnyOf0(page) if page.items.is_empty()));
+    let deployments = client
+        .providers()
+        .cloudflare_deployments()
+        .list()
+        .limit(1)
+        .cursor("first")
+        .all();
+    pin_mut!(deployments);
+    assert!(deployments.next().await.is_none());
+    check_validation_error(
+        client.models().list().limit(0).await.unwrap_err(),
+        "query.limit",
+    );
+    assert_eq!(serde_json::to_value(AgentUpdate::default())?, json!({}));
+    assert_eq!(
+        serde_json::to_value(AgentUpdate {
+            description: Patch::Null,
+            ..Default::default()
+        })?,
+        json!({"description": null})
+    );
     server.await?;
+    Ok(())
+}
+
+fn check_validation_error(error: Error, expected_field: &str) {
+    let Error::Api(error) = error else {
+        panic!("expected Service validation error")
+    };
+    assert_eq!(error.status, 400);
+    assert_eq!(error.code, "invalid_argument");
+    assert!(
+        error
+            .field_issues()
+            .any(|(field, reason)| field == expected_field && !reason.is_empty())
+    );
+}
+
+async fn service_1_contract(client: &Client, agent_id: String, run: &RunView) -> Result<()> {
+    let agent = client.agents().handle(agent_id);
+    let current = agent.get().send_raw().await?;
+    let set = agent
+        .update(AgentUpdate {
+            description: Patch::from("SDK acceptance".to_owned()),
+            ..Default::default()
+        })
+        .if_match(current.headers["etag"].to_str()?)
+        .send_raw()
+        .await?;
+    let preserved = agent
+        .update(AgentUpdate {
+            name: Some(set.value.name.clone()),
+            ..Default::default()
+        })
+        .if_match(set.headers["etag"].to_str()?)
+        .send_raw()
+        .await?;
+    assert_eq!(preserved.value.description, "SDK acceptance");
+    let cleared = agent
+        .update(AgentUpdate {
+            description: Patch::Null,
+            ..Default::default()
+        })
+        .if_match(preserved.headers["etag"].to_str()?)
+        .await?;
+    assert!(cleared.description.is_empty());
+    let invalid = agent
+        .update(AgentUpdate {
+            name: Some(String::new()),
+            ..Default::default()
+        })
+        .if_match(cleared.etag())
+        .await
+        .unwrap_err();
+    check_validation_error(invalid, "body.name");
+
+    let schedule = client
+        .schedules()
+        .create(serde_json::from_value(json!({
+            "name": "SDK archive acceptance", "state": "paused",
+            "schedule": {"type":"cron", "expression":"0 0 * * *", "timezone":"UTC"},
+            "invocation": {"agent_id":cleared.id, "agent_revision_id":null,
+                           "payload":{"content":[{"type":"text", "text":"scheduled acceptance"}]}}
+        }))?)
+        .send_raw()
+        .await?;
+    let archived = client
+        .schedules()
+        .handle(&schedule.value.id)
+        .archive()
+        .if_match(schedule.headers["etag"].to_str()?)
+        .await?;
+    assert_eq!(archived.state, ScheduleState::Archived);
+
+    let asset = client
+        .assets()
+        .upload(b"SDK retire acceptance".to_vec())
+        .filename("acceptance.txt")
+        .content_type("text/plain")
+        .send_raw()
+        .await?;
+    let retired = client
+        .assets()
+        .handle(&asset.value.id)
+        .retire()
+        .if_match(asset.headers["etag"].to_str()?)
+        .await?;
+    assert!(retired.retired_at.is_some());
+
+    let summary = client
+        .runs()
+        .summarize()
+        .sealed_after(run.created_at)
+        .await?;
+    assert!(summary.total.is_some_and(|total| total > 0));
+    let models = client.models().list().await?;
+    let key = &models.items.first().expect("scripted model fixture").key;
+    client.models().handle(key).pricing().await?;
+    assert!(
+        client
+            .threads()
+            .handle(&run.thread_id)
+            .browsers()
+            .get()
+            .await?
+            .items
+            .is_empty()
+    );
+    let connections = client.connections();
+    let connection = connections
+        .create(serde_json::from_value(json!({
+            "type": "mcp", "name": "SDK archive acceptance",
+            "config": {"url": "http://model:8080/mcp"}
+        }))?)
+        .send_raw()
+        .await?;
+    let archived_connection = connections
+        .handle(&connection.value.id)
+        .update(ConnectionUpdate {
+            archived: Some(true),
+            ..Default::default()
+        })
+        .if_match(connection.headers["etag"].to_str()?)
+        .await?;
+    assert!(archived_connection.archived);
+    let archived_connections = connections.list().archive_view("archived").await?;
+    assert!(archived_connections.items.iter().all(|item| item.archived));
+    assert!(
+        archived_connections
+            .items
+            .iter()
+            .any(|item| item.id == archived_connection.id)
+    );
     Ok(())
 }
 
@@ -83,6 +253,7 @@ async fn live() -> Result<()> {
 
     let hello = agent.run("say hello").await?;
     assert_eq!(hello.text(), Some("Hello from a13n scripted model."));
+    service_1_contract(&client, env::var("A13N_AGENT")?, &hello).await?;
     let structured = agent.run("[json]").await?;
     assert_eq!(
         structured.output_as::<Value>()?,

@@ -1,4 +1,4 @@
-# Migrate to the Service 0.9.0 SDK
+# Migrate to the Service 0.19.0 SDK
 
 Bind resources directly on the client with `client.agents().handle(id)` and `client.runs().handle(id)`. For Agent conversations, use `run` for a terminal Run, `stream` for local preview, or `submit` to keep a durable inbox identity. Resume blocking calls through the Run handle; use the successor handle to observe the next Run.
 
@@ -7,3 +7,7 @@ Replace per-request workspace headers with `with_workspace` on a login-session c
 Use `RunHandle::cancel()` for cancellation and `InboxEntryHandle::wait()` to wait for an accepted Entry. Message and Entry JSON use `input`, whose value remains a `MessagePayload`. The CLI uses `agents start/send --input` for structured input and `runs cancel` for cancellation.
 
 Session and Thread deltas carry a nullable `ItemPatch`; apply it to a snapshot with `apply_item_patch`. Session `items` frames replace the suffix from `first` and contain no continuation.
+
+For conditional edits, pass the resource ETag as `If-Match`. Omit a field to keep its value; clear a field that accepts `null` with `Patch::Null`. A cleared Agent description is returned as an empty string. Non-nullable optional PATCH fields use `Option<T>`; `None` omits them. Schedules and Assets now use `.archive()` and `.retire()` respectively, each returning the updated record.
+
+`runs().list()` returns `RunPage` with `RunListItem` records. `RunCompact` represents the compact detail view of one Run. Use `runs().summarize()` for aggregate `RunSummary` counts. Read a Thread's desired browser bindings with `threads().handle(id).browsers().get()`. Filter Connections with `connections().list().archive_view("archived")`; read a model's current pricing policy with `models().handle(key).pricing()`.

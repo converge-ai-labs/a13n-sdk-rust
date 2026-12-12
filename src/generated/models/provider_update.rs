@@ -13,12 +13,9 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ProviderUpdate {
-    #[serde(
-        rename = "config",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub config: crate::Patch<std::collections::HashMap<String, serde_json::Value>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_config")]
+    #[serde(rename = "config", skip_serializing_if = "Option::is_none")]
+    pub config: Option<std::collections::HashMap<String, serde_json::Value>>,
 
     #[serde(
         rename = "credential",
@@ -27,32 +24,27 @@ pub struct ProviderUpdate {
     )]
     pub credential: crate::Patch<std::collections::HashMap<String, serde_json::Value>>,
 
-    #[serde(
-        rename = "enabled",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub enabled: crate::Patch<bool>,
+    #[serde(default, deserialize_with = "deserialize_non_null_enabled")]
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
 
+    #[serde(default, deserialize_with = "deserialize_non_null_extra_headers")]
     #[serde(rename = "extra_headers", skip_serializing_if = "Option::is_none")]
-    pub extra_headers: Option<serde_json::Value>,
+    pub extra_headers: Option<std::collections::HashMap<String, Option<String>>>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 impl ProviderUpdate {
     pub fn new() -> ProviderUpdate {
         ProviderUpdate {
-            config: crate::Patch::Omit,
+            config: None,
             credential: crate::Patch::Omit,
-            enabled: crate::Patch::Omit,
+            enabled: None,
             extra_headers: None,
-            name: crate::Patch::Omit,
+            name: None,
         }
     }
 }
@@ -60,4 +52,24 @@ impl std::fmt::Debug for ProviderUpdate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("ProviderUpdate { .. }")
     }
+}
+fn deserialize_non_null_config<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_enabled<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_extra_headers<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

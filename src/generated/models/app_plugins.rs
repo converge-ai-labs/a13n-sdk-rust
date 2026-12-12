@@ -13,6 +13,14 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AppPlugins {
+    #[serde(
+        rename = "default_theme",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub default_theme: Option<Option<String>>,
+
     #[serde(rename = "id")]
     pub id: String,
 
@@ -34,6 +42,7 @@ impl AppPlugins {
         version: i32,
     ) -> AppPlugins {
         AppPlugins {
+            default_theme: None,
             id,
             items,
             permissions,

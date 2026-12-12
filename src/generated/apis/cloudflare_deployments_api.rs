@@ -312,16 +312,27 @@ pub async fn get_cloudflare_deployment(
     }
 }
 
+/// List non-retired deployments and report whether managed provisioning is available.
 pub async fn list_cloudflare_deployments(
     configuration: &configuration::Configuration,
+    limit: Option<i32>,
+    cursor: Option<&str>,
     x_workspace_id: Option<&str>,
 ) -> Result<Response<models::DeploymentList>, Error<ListCloudflareDeploymentsError>> {
     // add a prefix to parameters to efficiently prevent name collisions
+    let p_query_limit = limit;
+    let p_query_cursor = cursor;
     let p_header_x_workspace_id = x_workspace_id;
 
     let uri_str = format!("{}/api/v1/cloudflare-deployments", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
+    if let Some(ref param_value) = p_query_limit {
+        req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = p_query_cursor {
+        req_builder = req_builder.query(&[("cursor", &param_value.to_string())]);
+    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -552,6 +563,7 @@ pub async fn retry_cloudflare_deployment(
     }
 }
 
+/// Queue an upgrade for the selected components and check the observed target fingerprint when supplied.
 pub async fn upgrade_cloudflare_deployment(
     configuration: &configuration::Configuration,
     deployment_id: &str,

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 #[serde(untagged)]
 pub enum ResponseGetRun {
     AnyOf0(models::RunView),
-    AnyOf1(models::RunSummary),
+    AnyOf1(models::RunCompact),
     AnyOf2(models::TextRead),
 }
 impl Default for ResponseGetRun {

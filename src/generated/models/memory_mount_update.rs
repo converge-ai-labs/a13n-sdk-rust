@@ -14,27 +14,31 @@ use serde::{Deserialize, Serialize};
 /// MemoryMountUpdate : Fields left out stay unchanged.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MemoryMountUpdate {
-    #[serde(
-        rename = "access",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub access: crate::Patch<models::MemoryAccess>,
+    #[serde(default, deserialize_with = "deserialize_non_null_access")]
+    #[serde(rename = "access", skip_serializing_if = "Option::is_none")]
+    pub access: Option<models::MemoryAccess>,
 
-    #[serde(
-        rename = "recall",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub recall: crate::Patch<bool>,
+    #[serde(default, deserialize_with = "deserialize_non_null_recall")]
+    #[serde(rename = "recall", skip_serializing_if = "Option::is_none")]
+    pub recall: Option<bool>,
 }
 
 impl MemoryMountUpdate {
     /// Fields left out stay unchanged.
     pub fn new() -> MemoryMountUpdate {
         MemoryMountUpdate {
-            access: crate::Patch::Omit,
-            recall: crate::Patch::Omit,
+            access: None,
+            recall: None,
         }
     }
+}
+fn deserialize_non_null_access<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_recall<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

@@ -19,15 +19,15 @@ fn roundtrip<T: DeserializeOwned + Serialize>(value: Value) {
 fn models_preserve_nullable_presence_unions_unknown_status_and_credentials() {
     for value in [
         json!({}),
-        json!({"name":null}),
+        json!({"description":null}),
         json!({"name":"Name","labels":{"team":"dev"}}),
     ] {
         roundtrip::<AgentUpdate>(value);
     }
     let omitted: AgentUpdate = serde_json::from_value(json!({})).unwrap();
-    let null: AgentUpdate = serde_json::from_value(json!({"name":null})).unwrap();
-    assert_eq!(omitted.name, Patch::Omit);
-    assert_eq!(null.name, Patch::Null);
+    let null: AgentUpdate = serde_json::from_value(json!({"description":null})).unwrap();
+    assert_eq!(omitted.description, Patch::Omit);
+    assert_eq!(null.description, Patch::Null);
     for value in [json!("completed"), json!("future_status")] {
         roundtrip::<RunStatus>(value);
     }
@@ -296,4 +296,39 @@ async fn native_model_media_policy_forwarding_never_applies_client_side_defaults
         .unwrap_err();
     let request = fixture.requests.recv().await.unwrap();
     assert_eq!(request.json(), serde_json::to_value(body).unwrap());
+}
+
+#[test]
+fn patch_models_distinguish_omission_null_and_value_and_reject_null_for_non_nullable_fields() {
+    let omitted = AgentUpdate::default();
+    let cleared = AgentUpdate {
+        description: Patch::Null,
+        ..Default::default()
+    };
+    let value = AgentUpdate {
+        description: Patch::from("description".to_owned()),
+        name: Some("new".into()),
+        ..Default::default()
+    };
+    assert_eq!(serde_json::to_value(omitted).unwrap(), json!({}));
+    assert_eq!(
+        serde_json::to_value(cleared).unwrap(),
+        json!({"description":null})
+    );
+    assert_eq!(
+        serde_json::to_value(value).unwrap(),
+        json!({"description":"description","name":"new"})
+    );
+    assert!(serde_json::from_value::<AgentUpdate>(json!({"name":null})).is_err());
+    assert!(serde_json::from_value::<CredentialUpdate>(json!({"name":null})).is_err());
+    assert!(serde_json::from_value::<ModelUpdate>(json!({"enabled":null})).is_err());
+    assert!(serde_json::from_value::<ConnectionUpdate>(json!({"archived":null})).is_err());
+    assert!(serde_json::from_value::<ProviderUpdate>(json!({"extra_headers":null})).is_err());
+    assert!(serde_json::from_value::<ThreadUpdate>(json!({"mcp_headers":null})).is_err());
+    roundtrip::<ProviderUpdate>(json!({"extra_headers":{"Remove-Me":null,"Replace-Me":"value"}}));
+    roundtrip::<ModelUpdate>(json!({"catalog_ref":null,"pricing":null,"enabled":false}));
+    roundtrip::<ConnectionUpdate>(json!({"client_secret":null,"credential":null,"archived":true}));
+    roundtrip::<EntryUpdate>(json!({"agent_revision_id":null}));
+    roundtrip::<FindingUpdate>(json!({"assessment_note":"note"}));
+    roundtrip::<FindingUpdate>(json!({"assessment_note":null}));
 }

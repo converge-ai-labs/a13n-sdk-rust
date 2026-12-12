@@ -14,6 +14,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SkillSelection {
     #[serde(
+        rename = "expose_in_instructions",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub expose_in_instructions: Option<Option<bool>>,
+
+    #[serde(
         rename = "revision_id",
         default,
         with = "::serde_with::rust::double_option",
@@ -23,13 +31,23 @@ pub struct SkillSelection {
 
     #[serde(rename = "skill_id")]
     pub skill_id: String,
+
+    #[serde(
+        rename = "trigger_override",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub trigger_override: Option<Option<Box<models::SkillTriggerOverride>>>,
 }
 
 impl SkillSelection {
     pub fn new(skill_id: String) -> SkillSelection {
         SkillSelection {
+            expose_in_instructions: None,
             revision_id: None,
             skill_id,
+            trigger_override: None,
         }
     }
 }

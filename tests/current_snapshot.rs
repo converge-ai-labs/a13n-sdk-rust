@@ -1,5 +1,5 @@
 #![cfg(feature = "raw")]
-//! Semantic regressions for Service 74affc9f beyond generated operation coverage.
+//! Semantic regressions for the pinned Service beyond generated operation coverage.
 mod common;
 use a13n::{Patch, raw::models as m, raw::resources::*};
 use common::{Reply, client, sample, server};
@@ -95,11 +95,13 @@ fn authored_builtin_skills_and_session_memory_keep_omitted_null_empty_and_false(
     );
     for wire in [
         json!({}),
-        json!({"labels":null,"memory":null}),
+        json!({"title":null,"origin":null}),
         json!({"labels":{},"memory":{"enabled":false,"spaces":[]}}),
     ] {
         roundtrip::<m::SessionUpdate>(wire);
     }
+    assert!(serde_json::from_value::<m::SessionUpdate>(json!({"memory":null})).is_err());
+    assert!(serde_json::from_value::<m::SessionUpdate>(json!({"labels":null})).is_err());
     roundtrip::<m::SessionMemorySettings>(
         json!({"enabled":true,"spaces":[{"name":"shared","space_id":"space","access":"read"}]}),
     );

@@ -87,9 +87,12 @@ def operation_doc(op: dict, public: str) -> str:
     else:
         lines.append("Preserves the actual HTTP status and headers, including ETag and request ID.")
     if "application/json" in op.get("requestBody", {}).get("content", {}):
-        lines.append(
-            "Accepts the full generated request model. Optional nullable fields distinguish omission (`None`), null (`Some(None)`) and value (`Some(Some(value))`)."
-        )
+        if op["verb"] == "patch":
+            lines.append(
+                "Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged."
+            )
+        else:
+            lines.append("Accepts the generated request model, preserving omission and explicit null where supported.")
     if op["path"].endswith("/runs/{run_id}/resume"):
         lines.append(
             "Returns the successor Run. Bind its returned ID before waiting; waiting on the original Run does not follow successors."
@@ -133,7 +136,7 @@ def resource_name(path: str) -> str:
     if (
         len(parts) > 1
         and parts[0] == "workspace"
-        and parts[1] not in {"connection", "connections", "invitation", "invitations"}
+        and parts[1] not in {"connection", "connections", "invitation", "invitations", "invite-link", "invite-links"}
     ):
         parts = parts[1:]
     return "".join(pascal(part) for part in parts) + "Resource"

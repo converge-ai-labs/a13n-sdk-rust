@@ -22,19 +22,19 @@ pub enum AttachBrowserError {
     UnknownValue(serde_json::Value),
 }
 
-/// struct for typed errors of method [`bind_browser`]
+/// struct for typed errors of method [`browser_viewer`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
-pub enum BindBrowserError {
+pub enum BrowserViewerError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
 
-/// struct for typed errors of method [`browser_viewer`]
+/// struct for typed errors of method [`change_browser_geometry`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
-pub enum BrowserViewerError {
+pub enum ChangeBrowserGeometryError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
@@ -49,19 +49,19 @@ pub enum CreateBrowserError {
     UnknownValue(serde_json::Value),
 }
 
-/// struct for typed errors of method [`get_binding`]
+/// struct for typed errors of method [`get_browser`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
-pub enum GetBindingError {
+pub enum GetBrowserError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
 }
 
-/// struct for typed errors of method [`get_browser`]
+/// struct for typed errors of method [`get_browser_bindings`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
-pub enum GetBrowserError {
+pub enum GetBrowserBindingsError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
@@ -107,6 +107,15 @@ pub enum ReleaseBrowserError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum RenewBrowserControlError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`replace_browser_bindings`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ReplaceBrowserBindingsError {
     Status400(models::ErrorEnvelope),
     DefaultResponse(models::ErrorEnvelope),
     UnknownValue(serde_json::Value),
@@ -208,98 +217,11 @@ pub async fn attach_browser(
     }
 }
 
-pub async fn bind_browser(
-    configuration: &configuration::Configuration,
-    thread_id: &str,
-    if_match: Option<&str>,
-    x_workspace_id: Option<&str>,
-    browser_binding: Option<models::BrowserBinding>,
-) -> Result<Response<Option<models::BrowserBinding>>, Error<BindBrowserError>> {
-    // add a prefix to parameters to efficiently prevent name collisions
-    let p_path_thread_id = thread_id;
-    let p_header_if_match = if_match;
-    let p_header_x_workspace_id = x_workspace_id;
-    let p_body_browser_binding = browser_binding;
-
-    let uri_str = format!(
-        "{}/api/v1/threads/{thread_id}/browser",
-        configuration.base_path,
-        thread_id = crate::generated::apis::urlencode(p_path_thread_id)
-    );
-    let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
-
-    if let Some(ref user_agent) = configuration.user_agent {
-        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
-    }
-    if let Some(param_value) = p_header_if_match {
-        req_builder = req_builder.header("If-Match", param_value.to_string());
-    }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
-    }
-    if let Some(ref token) = configuration.bearer_access_token {
-        req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
-    };
-    req_builder = req_builder.json(&p_body_browser_binding);
-
-    let req = req_builder.build()?;
-    let resp = configuration.client.execute(req).await?;
-
-    let status = resp.status();
-    let headers = resp.headers().clone();
-    let content_type = resp
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("application/octet-stream");
-    let content_type = super::ContentType::from(content_type);
-
-    if !status.is_client_error() && !status.is_server_error() {
-        let content = resp.text().await?;
-        match content_type {
-            ContentType::Json => serde_json::from_str(&content)
-                .map(|data| Response {
-                    data,
-                    status,
-                    headers,
-                })
-                .map_err(Error::from),
-            ContentType::Text => {
-                return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::BrowserBinding`",
-                )));
-            }
-            ContentType::Unsupported(unknown_type) => {
-                return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::BrowserBinding`"
-                ))));
-            }
-        }
-    } else {
-        let content = resp.text().await?;
-        let entity: Option<BindBrowserError> = serde_json::from_str(&content).ok();
-        Err(Error::ResponseError(Box::new(ResponseContent {
-            status,
-            headers,
-            content,
-            entity,
-        })))
-    }
-}
-
 pub async fn browser_viewer(
     configuration: &configuration::Configuration,
     browser_id: &str,
     x_workspace_id: Option<&str>,
-) -> Result<Response<models::A13nServiceRunsBrowsersSchemasViewer>, Error<BrowserViewerError>> {
+) -> Result<Response<models::BrowserViewer>, Error<BrowserViewerError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_browser_id = browser_id;
     let p_header_x_workspace_id = x_workspace_id;
@@ -355,18 +277,103 @@ pub async fn browser_viewer(
                 .map_err(Error::from),
             ContentType::Text => {
                 return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::A13nServiceRunsBrowsersSchemasViewer`",
+                    "Received `text/plain` content type response that cannot be converted to `models::BrowserViewer`",
                 )));
             }
             ContentType::Unsupported(unknown_type) => {
                 return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::A13nServiceRunsBrowsersSchemasViewer`"
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::BrowserViewer`"
                 ))));
             }
         }
     } else {
         let content = resp.text().await?;
         let entity: Option<BrowserViewerError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
+/// Resize the managed browser during the current human control episode.
+pub async fn change_browser_geometry(
+    configuration: &configuration::Configuration,
+    browser_id: &str,
+    geometry_change: models::GeometryChange,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::GeometryResult>, Error<ChangeBrowserGeometryError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_browser_id = browser_id;
+    let p_body_geometry_change = geometry_change;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/browsers/{browser_id}/geometry",
+        configuration.base_path,
+        browser_id = crate::generated::apis::urlencode(p_path_browser_id)
+    );
+    let mut req_builder = configuration
+        .client
+        .request(reqwest::Method::POST, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-CSRF-Token", value);
+    };
+    req_builder = req_builder.json(&p_body_geometry_change);
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::GeometryResult`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::GeometryResult`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<ChangeBrowserGeometryError> = serde_json::from_str(&content).ok();
         Err(Error::ResponseError(Box::new(ResponseContent {
             status,
             headers,
@@ -454,77 +461,6 @@ pub async fn create_browser(
     }
 }
 
-pub async fn get_binding(
-    configuration: &configuration::Configuration,
-    thread_id: &str,
-    x_workspace_id: Option<&str>,
-) -> Result<Response<Option<models::BrowserBinding>>, Error<GetBindingError>> {
-    // add a prefix to parameters to efficiently prevent name collisions
-    let p_path_thread_id = thread_id;
-    let p_header_x_workspace_id = x_workspace_id;
-
-    let uri_str = format!(
-        "{}/api/v1/threads/{thread_id}/browser",
-        configuration.base_path,
-        thread_id = crate::generated::apis::urlencode(p_path_thread_id)
-    );
-    let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
-
-    if let Some(ref user_agent) = configuration.user_agent {
-        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
-    }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
-    }
-    if let Some(ref token) = configuration.bearer_access_token {
-        req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-
-    let req = req_builder.build()?;
-    let resp = configuration.client.execute(req).await?;
-
-    let status = resp.status();
-    let headers = resp.headers().clone();
-    let content_type = resp
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("application/octet-stream");
-    let content_type = super::ContentType::from(content_type);
-
-    if !status.is_client_error() && !status.is_server_error() {
-        let content = resp.text().await?;
-        match content_type {
-            ContentType::Json => serde_json::from_str(&content)
-                .map(|data| Response {
-                    data,
-                    status,
-                    headers,
-                })
-                .map_err(Error::from),
-            ContentType::Text => {
-                return Err(Error::from(serde_json::Error::custom(
-                    "Received `text/plain` content type response that cannot be converted to `models::BrowserBinding`",
-                )));
-            }
-            ContentType::Unsupported(unknown_type) => {
-                return Err(Error::from(serde_json::Error::custom(format!(
-                    "Received `{unknown_type}` content type response that cannot be converted to `models::BrowserBinding`"
-                ))));
-            }
-        }
-    } else {
-        let content = resp.text().await?;
-        let entity: Option<GetBindingError> = serde_json::from_str(&content).ok();
-        Err(Error::ResponseError(Box::new(ResponseContent {
-            status,
-            headers,
-            content,
-            entity,
-        })))
-    }
-}
-
 pub async fn get_browser(
     configuration: &configuration::Configuration,
     browser_id: &str,
@@ -587,6 +523,78 @@ pub async fn get_browser(
     } else {
         let content = resp.text().await?;
         let entity: Option<GetBrowserError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
+/// List desired browser bindings in default-first order.
+pub async fn get_browser_bindings(
+    configuration: &configuration::Configuration,
+    thread_id: &str,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::BrowserBindingsView>, Error<GetBrowserBindingsError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_thread_id = thread_id;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/threads/{thread_id}/browsers",
+        configuration.base_path,
+        thread_id = crate::generated::apis::urlencode(p_path_thread_id)
+    );
+    let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::BrowserBindingsView`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::BrowserBindingsView`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<GetBrowserBindingsError> = serde_json::from_str(&content).ok();
         Err(Error::ResponseError(Box::new(ResponseContent {
             status,
             headers,
@@ -1013,6 +1021,94 @@ pub async fn renew_browser_control(
     }
 }
 
+/// Replace all desired browser bindings, with the default first.
+pub async fn replace_browser_bindings(
+    configuration: &configuration::Configuration,
+    thread_id: &str,
+    browser_bindings_update: models::BrowserBindingsUpdate,
+    if_match: Option<&str>,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::BrowserBindingsView>, Error<ReplaceBrowserBindingsError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_thread_id = thread_id;
+    let p_body_browser_bindings_update = browser_bindings_update;
+    let p_header_if_match = if_match;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/threads/{thread_id}/browsers",
+        configuration.base_path,
+        thread_id = crate::generated::apis::urlencode(p_path_thread_id)
+    );
+    let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(param_value) = p_header_if_match {
+        req_builder = req_builder.header("If-Match", param_value.to_string());
+    }
+    if let Some(param_value) = p_header_x_workspace_id {
+        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+    if let Some(ref apikey) = configuration.api_key {
+        let key = apikey.key.clone();
+        let value = match apikey.prefix {
+            Some(ref prefix) => format!("{} {}", prefix, key),
+            None => key,
+        };
+        req_builder = req_builder.header("X-CSRF-Token", value);
+    };
+    req_builder = req_builder.json(&p_body_browser_bindings_update);
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::BrowserBindingsView`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::BrowserBindingsView`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<ReplaceBrowserBindingsError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
 pub async fn stop_browser(
     configuration: &configuration::Configuration,
     browser_id: &str,
@@ -1102,16 +1198,15 @@ pub async fn stop_browser(
 pub async fn takeover_browser(
     configuration: &configuration::Configuration,
     browser_id: &str,
-    a13n_service_runs_browsers_schemas_takeover: models::A13nServiceRunsBrowsersSchemasTakeover,
     if_match: Option<&str>,
     x_workspace_id: Option<&str>,
+    browser_takeover: Option<models::BrowserTakeover>,
 ) -> Result<Response<models::Browser>, Error<TakeoverBrowserError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_browser_id = browser_id;
-    let p_body_a13n_service_runs_browsers_schemas_takeover =
-        a13n_service_runs_browsers_schemas_takeover;
     let p_header_if_match = if_match;
     let p_header_x_workspace_id = x_workspace_id;
+    let p_body_browser_takeover = browser_takeover;
 
     let uri_str = format!(
         "{}/api/v1/browsers/{browser_id}/takeover",
@@ -1142,7 +1237,7 @@ pub async fn takeover_browser(
         };
         req_builder = req_builder.header("X-CSRF-Token", value);
     };
-    req_builder = req_builder.json(&p_body_a13n_service_runs_browsers_schemas_takeover);
+    req_builder = req_builder.json(&p_body_browser_takeover);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;

@@ -138,9 +138,13 @@ def offline(source: Path) -> None:
         ]
         png = bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 255, 128])
 
+        request_count = 63
+
         def serve() -> None:
+            agent = sample(schemas["Agent"])
+            agent.update({"id": "patch-target", "description": "preserve me"})
             try:
-                for _ in range(51):
+                for _ in range(request_count):
                     connection, _ = listener.accept()
                     with connection:
                         connection.settimeout(5)
@@ -174,6 +178,83 @@ def offline(source: Path) -> None:
                                 "request_id": None,
                             }
                         }
+                        if method == "PATCH" and path == "/api/v1/agents/patch-target":
+                            update = captured[-1][2]
+                            assert b'if-match: "patch-target:1"' in headers.lower()
+                            if update.get("name") == "":
+                                status, response = (
+                                    400,
+                                    {
+                                        "error": {
+                                            "code": "invalid_argument",
+                                            "message": "Request validation failed",
+                                            "details": {
+                                                "fields": [{"field": "body.name", "reason": "string_too_short"}]
+                                            },
+                                            "request_id": None,
+                                        }
+                                    },
+                                )
+                            else:
+                                agent.update(update)
+                                if "description" in update and update["description"] is None:
+                                    agent["description"] = ""
+                                status, response = 200, agent
+                        if method == "POST" and path == "/api/v1/schedules/s/archive":
+                            assert b'if-match: "s:1"' in headers.lower()
+                            response = sample(schemas["Schedule"])
+                            response.update(
+                                {
+                                    "id": "s",
+                                    "state": "archived",
+                                    "schedule": {"type": "cron", "expression": "0 0 * * *", "timezone": "UTC"},
+                                }
+                            )
+                            response["invocation"].update(
+                                {"agent_revision_id": None, "payload": {"content": [{"type": "text", "text": "Run"}]}}
+                            )
+                            status = 200
+                        if method == "POST" and path == "/api/v1/assets/a/retire":
+                            assert b'if-match: "a:1"' in headers.lower()
+                            response = sample(schemas["Asset"])
+                            response.update({"id": "a", "retired_at": "2026-10-06T00:00:00Z"})
+                            status = 200
+                        if path.startswith("/api/v1/runs/summary?sealed_after="):
+                            status, response = 200, {"total": 1, "groups": [], "omitted_groups": 0}
+                        if path == "/api/v1/threads/t/browsers":
+                            status, response = 200, {"items": []}
+                        if path == "/api/v1/connections?archive_view=archived":
+                            archived = sample(schemas["Connection"])
+                            archived.update(
+                                {"id": "c", "type": "mcp", "config": {"url": "http://model:8080/mcp"}, "archived": True}
+                            )
+                            status, response = 200, {"items": [archived], "next_cursor": None}
+                        if path == "/api/v1/models/native/pricing":
+                            status, response = 200, {"status": "missing", "effective_pricing": None, "source": None}
+                        if path.startswith("/api/v1/cloudflare-deployments?"):
+                            from urllib.parse import parse_qs, urlsplit
+
+                            assert parse_qs(urlsplit(path).query)["limit"] == ["1"]
+                            status, response = (
+                                200,
+                                {
+                                    "available": True,
+                                    "items": [],
+                                    "next_cursor": "next" if "cursor=first" in path else None,
+                                },
+                            )
+                        if method == "POST" and path == "/api/v1/agents/patch-target/revisions":
+                            status, response = (
+                                422,
+                                {
+                                    "error": {
+                                        "code": "invalid_skill_policy",
+                                        "message": "Invalid skill policy",
+                                        "details": {},
+                                        "request_id": None,
+                                    }
+                                },
+                            )
                         if path == "/api/v1/usage/context?record_id=record":
                             status, response = 200, None
                         if path == "/api/v1/environments/e/desktop-control":
@@ -370,7 +451,12 @@ def offline(source: Path) -> None:
                 capture_output=True,
                 timeout=8,
             )
-            assert result.returncode == code, "Copied CLI offline outcome mismatch"
+            assert result.returncode == code, (
+                f"Copied CLI offline outcome mismatch for {arguments[:3]}: expected {code}, got {result.returncode}; "
+                f"stderr={result.stderr.decode(errors='replace')}; fixture errors={failures}"
+            )
+            if code and "--error-format=json" in arguments:
+                return json.loads(result.stderr)["error"]
             if jsonl:
                 return [json.loads(line) for line in result.stdout.splitlines()]
             return json.loads(result.stdout) if result.stdout else None
@@ -625,12 +711,54 @@ def offline(source: Path) -> None:
         assert captured[-1][2] == {"permission_ceiling": {"operations": []}}
         assert execute("usage", "context", "get", "--record-id", "record") is None
         assert execute("environments", "desktop-control", "get", "--environment", "e")["control"] == "automation"
+        patch = ("agents", "update", "patch-target", "--if-match", '"patch-target:1"', "--body")
+        assert execute(*patch, '{"name":"updated"}')["description"] == "preserve me"
+        assert captured[-1][2] == {"name": "updated"}
+        assert execute(*patch, '{"description":null}')["description"] == ""
+        assert captured[-1][2] == {"description": None}
+        before = len(captured)
+        local_error = execute("--error-format=json", *patch, '{"name":null}', code=2)
+        assert local_error["kind"] == "input" and len(captured) == before
+        invalid = execute("--error-format=json", *patch, '{"name":""}', code=2)
+        assert invalid["code"] == "invalid_argument" and invalid["status"] == 400
+        assert invalid["details"]["fields"] == [{"field": "body.name", "reason": "string_too_short"}]
+        invalid_policy = execute(
+            "--error-format=json",
+            "agents",
+            "revisions",
+            "create",
+            "--agent",
+            "patch-target",
+            "--if-match",
+            '"patch-target:1"',
+            "--body",
+            '{"config":{"model":"native"}}',
+            code=2,
+        )
+        assert invalid_policy["status"] == 422 and invalid_policy["code"] == "invalid_skill_policy"
+        assert execute("schedules", "archive", "s", "--if-match", '"s:1"')["state"] == "archived"
+        assert execute("assets", "retire", "a", "--if-match", '"a:1"')["retired_at"] is not None
+        assert execute("runs", "summary", "get", "--sealed-after", "2026-10-05T00:00:00Z")["total"] == 1
+        assert execute("threads", "browsers", "list", "--thread", "t")["items"] == []
+        archived_connections = execute("connections", "list", "--archive-view", "archived")["items"]
+        assert [(item["id"], item["archived"]) for item in archived_connections] == [("c", True)]
+        assert execute("models", "pricing", "get", "--key", "native")["status"] == "missing"
+        deployments = execute("cloudflare-deployments", "list", "--all", "--limit", "1", "--cursor", "first")
+        assert deployments["pages"] == [
+            {"available": True, "items": [], "next_cursor": "next"},
+            {"available": True, "items": [], "next_cursor": None},
+        ]
+        assert "cursor=first" in captured[-2][1] and "cursor=next" in captured[-1][1]
         server.join(timeout=12)
-        assert not server.is_alive() and not failures and len(captured) == 51, (
+        assert not server.is_alive() and not failures and len(captured) == request_count, (
             "Copied CLI offline server did not complete"
         )
     print(
         "Copied CLI local TCP: configuration omission/null/empty/native JSON, typed input file/stdin, media policy, five OAuth/discovery commands, native child ItemPatch/memory provenance, ordered imported history, explicit Run content/Session authors, skill/lazy overrides, ordinal windows, whole tail > limit, native Session frames/raw bytes and bounded historical windows passed",
+        flush=True,
+    )
+    print(
+        "Copied CLI Service 0.19.0: PATCH presence, structured validation failures, archive and retire, Run summary, browser bindings, Connection archive view, Model pricing, and Cloudflare pagination passed",
         flush=True,
     )
 
@@ -680,8 +808,12 @@ def main() -> None:
         if ca := os.environ.get("A13N_CA_BUNDLE"):
             environment["A13N_CA_BUNDLE"] = str(Path(ca).resolve())
 
-        def call(*arguments: str, body: Any = None, include_meta: bool = False) -> dict[str, Any]:
+        def call(
+            *arguments: str, body: Any = None, include_meta: bool = False, expected_error: int | None = None
+        ) -> dict[str, Any]:
             command = [str(binary), "--timeout", "80"]
+            if expected_error is not None:
+                command.append("--error-format=json")
             if include_meta:
                 command.append("--include-meta")
             command.extend(arguments)
@@ -696,6 +828,11 @@ def main() -> None:
                 timeout=90,
             )
             assert token.encode() not in result.stdout + result.stderr, "CLI exposed its fixture credential"
+            if expected_error is not None:
+                assert result.returncode == 2
+                error = json.loads(result.stderr)["error"]
+                assert error["status"] == expected_error
+                return error
             if result.returncode:
                 raise AssertionError(f"CLI failed on {' '.join(arguments[:2])}: exit {result.returncode}")
             return json.loads(result.stdout)
@@ -707,6 +844,92 @@ def main() -> None:
 
         hello = start(agent, "say hello")
         assert hello["status"] == "completed" and hello["output"] == "Hello from a13n scripted model."
+        record = call("agents", "get", agent, include_meta=True)
+        set_description = call(
+            "agents",
+            "update",
+            agent,
+            "--if-match",
+            record["etag"],
+            body={"description": "CLI acceptance"},
+            include_meta=True,
+        )
+        preserved = call(
+            "agents",
+            "update",
+            agent,
+            "--if-match",
+            set_description["etag"],
+            body={"name": record["data"]["name"]},
+            include_meta=True,
+        )
+        assert preserved["data"]["description"] == "CLI acceptance"
+        cleared = call(
+            "agents",
+            "update",
+            agent,
+            "--if-match",
+            preserved["etag"],
+            body={"description": None},
+            include_meta=True,
+        )
+        assert cleared["data"]["description"] == ""
+        invalid = call("agents", "update", agent, "--if-match", cleared["etag"], body={"name": ""}, expected_error=400)
+        assert invalid["code"] == "invalid_argument"
+        assert any(issue["field"] == "body.name" and issue["reason"] for issue in invalid["details"]["fields"])
+
+        schedule = call(
+            "schedules",
+            "create",
+            "--idempotency-key",
+            str(uuid.uuid4()),
+            include_meta=True,
+            body={
+                "name": "CLI archive acceptance",
+                "state": "paused",
+                "schedule": {"type": "cron", "expression": "0 0 * * *", "timezone": "UTC"},
+                "invocation": {
+                    "agent_id": agent,
+                    "agent_revision_id": None,
+                    "payload": {"content": [{"type": "text", "text": "scheduled acceptance"}]},
+                },
+            },
+        )
+        archived = call("schedules", "archive", schedule["data"]["id"], "--if-match", schedule["etag"])
+        assert archived["state"] == "archived"
+        file = directory / "acceptance.txt"
+        file.write_text("CLI retire acceptance")
+        upload = call(
+            "uploads",
+            "create",
+            "--file",
+            str(file),
+            "--content-type",
+            "text/plain",
+            "--idempotency-key",
+            str(uuid.uuid4()),
+        )
+        asset = call("assets", "create", body={"name": file.name, "upload_id": upload["upload_id"]}, include_meta=True)
+        retired = call("assets", "retire", asset["data"]["id"], "--if-match", asset["etag"])
+        assert retired["retired_at"] is not None
+        assert call("runs", "summary", "get", "--sealed-after", hello["created_at"])["total"] > 0
+        assert call("threads", "browsers", "list", "--thread", hello["thread_id"])["items"] == []
+        connection = call(
+            "connections",
+            "create",
+            body={"type": "mcp", "name": "CLI archive acceptance", "config": {"url": "http://model:8080/mcp"}},
+            include_meta=True,
+        )
+        connection_id = connection["data"]["id"]
+        archived_connection = call(
+            "connections", "update", connection_id, "--if-match", connection["etag"], body={"archived": True}
+        )
+        assert archived_connection["archived"] is True
+        archived_connections = call("connections", "list", "--archive-view", "archived")["items"]
+        assert all(item["archived"] for item in archived_connections)
+        assert any(item["id"] == connection_id for item in archived_connections)
+        model = call("models", "list")["items"][0]
+        assert call("models", "pricing", "get", "--key", model["key"])["status"] in {"priced", "missing", "off"}
         assert start(agent, "[json]")["output"] == {"ok": True, "answer": 42}
         assert start(agent, "[fail]")["status"] == "failed"
 

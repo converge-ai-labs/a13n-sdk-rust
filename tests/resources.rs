@@ -17,8 +17,8 @@ async fn explicit_bindings_cas_headers_and_nullable_bodies() {
     let resource = a13n::raw::resources(&client).agents().at("agent /+中");
     assert!(server.requests.try_recv().is_err());
     let body = models::AgentUpdate {
-        name: a13n::Patch::Null,
-        labels: a13n::Patch::Value([("team".into(), "dev".into())].into()),
+        description: a13n::Patch::Null,
+        labels: Some([("team".into(), "dev".into())].into()),
         ..Default::default()
     };
     assert!(matches!(
@@ -45,7 +45,10 @@ async fn explicit_bindings_cas_headers_and_nullable_bodies() {
         "/prefix/api/v1/agents/agent%20%2F+%E4%B8%AD"
     );
     assert!(request.headers.contains("if-match: \"v1\""));
-    assert_eq!(request.json(), json!({"name":null,"labels":{"team":"dev"}}));
+    assert_eq!(
+        request.json(),
+        json!({"description":null,"labels":{"team":"dev"}})
+    );
     for bad in ["", ".", ".."] {
         assert!(matches!(
             a13n::raw::resources(&client)

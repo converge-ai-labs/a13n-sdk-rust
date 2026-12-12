@@ -2152,7 +2152,7 @@ pub async fn update_agent(
     }
 }
 
-/// No content when creating a revision of the configuration would accept it, else the same `invalid_argument` error with the field's path relative to `config`; nothing is stored.
+/// Check whether a revision would accept this configuration without storing it.  Field errors report paths relative to `config`. A selection above the deployment limit returns `invalid_skill_policy`.
 pub async fn validate_agent(
     configuration: &configuration::Configuration,
     agent_validate: models::AgentValidate,

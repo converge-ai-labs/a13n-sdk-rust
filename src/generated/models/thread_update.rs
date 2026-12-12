@@ -20,27 +20,22 @@ pub struct ThreadUpdate {
     )]
     pub execution: crate::Patch<Box<models::ExecutionOverride>>,
 
-    #[serde(
-        rename = "labels",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_labels")]
+    #[serde(rename = "labels", skip_serializing_if = "Option::is_none")]
+    pub labels: Option<std::collections::HashMap<String, String>>,
 
-    #[serde(
-        rename = "mcp_headers",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub mcp_headers: crate::Patch<serde_json::Value>,
+    #[serde(default, deserialize_with = "deserialize_non_null_mcp_headers")]
+    #[serde(rename = "mcp_headers", skip_serializing_if = "Option::is_none")]
+    pub mcp_headers:
+        Option<std::collections::HashMap<String, std::collections::HashMap<String, String>>>,
 }
 
 impl ThreadUpdate {
     pub fn new() -> ThreadUpdate {
         ThreadUpdate {
             execution: crate::Patch::Omit,
-            labels: crate::Patch::Omit,
-            mcp_headers: crate::Patch::Omit,
+            labels: None,
+            mcp_headers: None,
         }
     }
 }
@@ -48,4 +43,14 @@ impl std::fmt::Debug for ThreadUpdate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("ThreadUpdate { .. }")
     }
+}
+fn deserialize_non_null_labels<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_mcp_headers<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

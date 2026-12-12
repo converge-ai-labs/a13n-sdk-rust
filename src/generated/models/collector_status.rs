@@ -19,7 +19,7 @@ pub struct CollectorStatus {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub checked_at: Option<Option<f64>>,
+    pub checked_at: Option<Option<chrono::DateTime<chrono::FixedOffset>>>,
 
     #[serde(
         rename = "collector",

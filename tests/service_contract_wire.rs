@@ -84,6 +84,7 @@ fn cloudflare_deployment_cleanup_is_a_typed_map_on_the_wire() {
         "in_flight": false,
         "max_attempts": 3,
         "target_envd_version": null,
+        "target_fingerprint": "fingerprint",
         "target_gateway_revision": 1,
         "updated_at": "2026-09-26T00:00:00Z",
         "upgrade_target": null,
@@ -200,4 +201,39 @@ async fn scoped_password_reset_and_trace_decimal_filters_preserve_wire_values() 
     ] {
         assert_eq!(query.get(key).map(String::as_str), Some(expected));
     }
+}
+
+#[tokio::test]
+async fn validation_details_and_skill_policy_error_remain_structured_and_redacted() {
+    let fixture = server(|request| {
+        let (status, code, details) = if request.target.ends_with("/policy") {
+            (422, "invalid_skill_policy", json!({"reason":"unknown_skill"}))
+        } else {
+            (400, "invalid_argument", json!({"fields":[{"field":"body.name","reason":"string_too_short"}],"other":"private"}))
+        };
+        Reply::json(status, json!({"error":{"code":code,"message":"Request rejected","details":details,"request_id":"req_1"}}))
+    }).await;
+    let sdk = client(&fixture);
+    let mut errors = Vec::new();
+    for id in ["validation", "policy"] {
+        let error = sdk.agents().handle(id).get().await.unwrap_err();
+        assert!(!error.to_string().contains("private"));
+        assert!(!format!("{error:?}").contains("private"));
+        let a13n::Error::Api(error) = error else {
+            panic!("expected Service error")
+        };
+        assert_eq!(error.request_id.as_deref(), Some("req_1"));
+        errors.push(error);
+    }
+    assert_eq!(errors[0].status, 400);
+    assert_eq!(errors[0].code, "invalid_argument");
+    assert_eq!(errors[0].details["other"], "private");
+    assert_eq!(
+        errors[0].field_issues().collect::<Vec<_>>(),
+        [("body.name", "string_too_short")]
+    );
+    assert_eq!(errors[1].status, 422);
+    assert_eq!(errors[1].reason.as_deref(), Some("unknown_skill"));
+    let code = serde_json::from_value::<models::ErrorCode>(json!(errors[1].code)).unwrap();
+    assert_eq!(code, models::ErrorCode::InvalidSkillPolicy);
 }

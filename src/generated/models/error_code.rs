@@ -17,6 +17,8 @@ use serde::{Deserialize, Serialize};
 pub enum ErrorCode {
     InvalidArgument,
 
+    InvalidSkillPolicy,
+
     InvalidCursor,
 
     Unauthenticated,
@@ -52,6 +54,7 @@ impl std::fmt::Display for ErrorCode {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
             Self::InvalidArgument => write!(f, "invalid_argument"),
+            Self::InvalidSkillPolicy => write!(f, "invalid_skill_policy"),
             Self::InvalidCursor => write!(f, "invalid_cursor"),
             Self::Unauthenticated => write!(f, "unauthenticated"),
             Self::Forbidden => write!(f, "forbidden"),
@@ -81,6 +84,7 @@ impl<'de> Deserialize<'de> for ErrorCode {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
             "invalid_argument" => Self::InvalidArgument,
+            "invalid_skill_policy" => Self::InvalidSkillPolicy,
             "invalid_cursor" => Self::InvalidCursor,
             "unauthenticated" => Self::Unauthenticated,
             "forbidden" => Self::Forbidden,

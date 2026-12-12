@@ -70,8 +70,8 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
     ),
     ("assets list", "GET", "/api/v1/assets"),
     ("assets create", "POST", "/api/v1/assets"),
-    ("assets delete", "DELETE", "/api/v1/assets/{asset_id}"),
     ("assets get", "GET", "/api/v1/assets/{asset_id}"),
+    ("assets retire", "POST", "/api/v1/assets/{asset_id}/retire"),
     (
         "assets content get",
         "GET",
@@ -131,6 +131,11 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
     ("browsers create", "POST", "/api/v1/browsers"),
     ("browsers attach", "POST", "/api/v1/browsers/attach"),
     ("browsers get", "GET", "/api/v1/browsers/{browser_id}"),
+    (
+        "browsers geometry",
+        "POST",
+        "/api/v1/browsers/{browser_id}/geometry",
+    ),
     (
         "browsers handback",
         "POST",
@@ -320,6 +325,11 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "GET",
         "/api/v1/connections/{connection_id}/tools/index",
     ),
+    (
+        "connections tools execute",
+        "POST",
+        "/api/v1/connections/{connection_id}/tools/{tool_name}/execute",
+    ),
     ("connector-events list", "GET", "/api/v1/connector-events"),
     (
         "connector-events get",
@@ -397,6 +407,11 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/connector-providers/{provider_id}/apps/{app}/event-types/{event_type}",
     ),
     (
+        "connector-providers event-webhook delete",
+        "DELETE",
+        "/api/v1/connector-providers/{provider_id}/event-webhook",
+    ),
+    (
         "connector-providers event-webhook get",
         "GET",
         "/api/v1/connector-providers/{provider_id}/event-webhook",
@@ -427,9 +442,24 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/connector-triggers/{trigger_id}",
     ),
     (
-        "connector-triggers command",
+        "connector-triggers enable",
         "POST",
-        "/api/v1/connector-triggers/{trigger_id}/{command}",
+        "/api/v1/connector-triggers/{trigger_id}/enable",
+    ),
+    (
+        "connector-triggers pause",
+        "POST",
+        "/api/v1/connector-triggers/{trigger_id}/pause",
+    ),
+    (
+        "connector-triggers reconcile",
+        "POST",
+        "/api/v1/connector-triggers/{trigger_id}/reconcile",
+    ),
+    (
+        "connector-triggers retire",
+        "POST",
+        "/api/v1/connector-triggers/{trigger_id}/retire",
     ),
     ("devices list", "GET", "/api/v1/devices"),
     ("devices create", "POST", "/api/v1/devices"),
@@ -634,6 +664,11 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/environments/{environment_id}/desktop-preview",
     ),
     (
+        "environments files create",
+        "POST",
+        "/api/v1/environments/{environment_id}/files",
+    ),
+    (
         "environments kubernetes diagnostics get",
         "GET",
         "/api/v1/environments/{environment_id}/kubernetes/diagnostics",
@@ -664,14 +699,54 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "POST",
         "/api/v1/finding-analyses",
     ),
+    (
+        "finding-analyses get",
+        "GET",
+        "/api/v1/finding-analyses/{analysis_id}",
+    ),
+    (
+        "finding-automation get",
+        "GET",
+        "/api/v1/finding-automation",
+    ),
+    (
+        "finding-automation replace",
+        "PUT",
+        "/api/v1/finding-automation",
+    ),
+    (
+        "finding-automation run",
+        "POST",
+        "/api/v1/finding-automation/run",
+    ),
+    (
+        "finding-automation status get",
+        "GET",
+        "/api/v1/finding-automation/status",
+    ),
     ("findings list", "GET", "/api/v1/findings"),
     ("findings create", "POST", "/api/v1/findings"),
     ("findings get", "GET", "/api/v1/findings/{finding_id}"),
     ("findings update", "PATCH", "/api/v1/findings/{finding_id}"),
     (
+        "findings recurrences list",
+        "GET",
+        "/api/v1/findings/{finding_id}/recurrences",
+    ),
+    (
         "invitations accept",
         "POST",
         "/api/v1/invitations/{invitation_id}/accept",
+    ),
+    (
+        "invite-links redeem",
+        "POST",
+        "/api/v1/invite-links/{link_id}/redeem",
+    ),
+    (
+        "invite-links register",
+        "POST",
+        "/api/v1/invite-links/{link_id}/register",
     ),
     ("mcp-servers list", "GET", "/api/v1/mcp-servers"),
     (
@@ -1001,6 +1076,11 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/model-providers/{provider_id}/authorization/callback",
     ),
     (
+        "model-providers catalog-pricing get",
+        "GET",
+        "/api/v1/model-providers/{provider_id}/catalog-pricing",
+    ),
+    (
         "model-providers models get",
         "GET",
         "/api/v1/model-providers/{provider_id}/models",
@@ -1010,6 +1090,7 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
     ("models get", "GET", "/api/v1/models/{key}"),
     ("models update", "PATCH", "/api/v1/models/{key}"),
     ("models duplicate", "POST", "/api/v1/models/{key}/duplicate"),
+    ("models pricing get", "GET", "/api/v1/models/{key}/pricing"),
     ("organizations list", "GET", "/api/v1/organizations"),
     (
         "organizations get",
@@ -1024,6 +1105,11 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
     (
         "organizations app-plugins list",
         "GET",
+        "/api/v1/organizations/{organization_id}/app-plugins",
+    ),
+    (
+        "organizations app-plugins update",
+        "PATCH",
         "/api/v1/organizations/{organization_id}/app-plugins",
     ),
     (
@@ -1092,6 +1178,21 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
     ),
     (
+        "organizations invite-links list",
+        "GET",
+        "/api/v1/organizations/{organization_id}/invite-links",
+    ),
+    (
+        "organizations invite-links create",
+        "POST",
+        "/api/v1/organizations/{organization_id}/invite-links",
+    ),
+    (
+        "organizations invite-links revoke",
+        "POST",
+        "/api/v1/organizations/{organization_id}/invite-links/{link_id}/revoke",
+    ),
+    (
         "organizations members list",
         "GET",
         "/api/v1/organizations/{organization_id}/members",
@@ -1129,6 +1230,7 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/realtime/sessions",
     ),
     ("runs list", "GET", "/api/v1/runs"),
+    ("runs summary get", "GET", "/api/v1/runs/summary"),
     ("runs get", "GET", "/api/v1/runs/{run_id}"),
     ("runs update", "PATCH", "/api/v1/runs/{run_id}"),
     ("runs cancel", "POST", "/api/v1/runs/{run_id}/cancel"),
@@ -1195,16 +1297,16 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
     ("schedules list", "GET", "/api/v1/schedules"),
     ("schedules create", "POST", "/api/v1/schedules"),
     ("schedules preview", "POST", "/api/v1/schedules/preview"),
-    (
-        "schedules delete",
-        "DELETE",
-        "/api/v1/schedules/{schedule_id}",
-    ),
     ("schedules get", "GET", "/api/v1/schedules/{schedule_id}"),
     (
         "schedules update",
         "PATCH",
         "/api/v1/schedules/{schedule_id}",
+    ),
+    (
+        "schedules archive",
+        "POST",
+        "/api/v1/schedules/{schedule_id}/archive",
     ),
     (
         "schedules dispatch",
@@ -1334,6 +1436,11 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/subscriptions/{subscription_id}/deliveries",
     ),
     (
+        "subscriptions deliveries get",
+        "GET",
+        "/api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}",
+    ),
+    (
         "subscriptions deliveries redeliver",
         "POST",
         "/api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}/redeliver",
@@ -1348,14 +1455,14 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/threads/{thread_id}/archive",
     ),
     (
-        "threads browser get",
+        "threads browsers list",
         "GET",
-        "/api/v1/threads/{thread_id}/browser",
+        "/api/v1/threads/{thread_id}/browsers",
     ),
     (
-        "threads browser replace",
+        "threads browsers replace",
         "PUT",
-        "/api/v1/threads/{thread_id}/browser",
+        "/api/v1/threads/{thread_id}/browsers",
     ),
     (
         "threads environments list",
@@ -1370,12 +1477,17 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
     (
         "threads environments delete",
         "DELETE",
-        "/api/v1/threads/{thread_id}/environments/{name}",
+        "/api/v1/threads/{thread_id}/environments/{mount_name}",
     ),
     (
         "threads environments update",
         "PATCH",
-        "/api/v1/threads/{thread_id}/environments/{name}",
+        "/api/v1/threads/{thread_id}/environments/{mount_name}",
+    ),
+    (
+        "threads environments files create",
+        "POST",
+        "/api/v1/threads/{thread_id}/environments/{mount_name}/files",
     ),
     (
         "threads inbox list",
@@ -1499,7 +1611,7 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/traces/{trace_id}/spans/{span_id}",
     ),
     (
-        "traces spans content list",
+        "traces spans content get",
         "GET",
         "/api/v1/traces/{trace_id}/spans/{span_id}/content",
     ),
@@ -1640,6 +1752,21 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "POST",
         "/api/v1/workspaces/{workspace_id}/invitations/{invitation_id}/revoke",
     ),
+    (
+        "invite-links list",
+        "GET",
+        "/api/v1/workspaces/{workspace_id}/invite-links",
+    ),
+    (
+        "invite-links create",
+        "POST",
+        "/api/v1/workspaces/{workspace_id}/invite-links",
+    ),
+    (
+        "invite-links revoke",
+        "POST",
+        "/api/v1/workspaces/{workspace_id}/invite-links/{link_id}/revoke",
+    ),
     ("keys list", "GET", "/api/v1/workspaces/{workspace_id}/keys"),
     (
         "keys delete",
@@ -1672,6 +1799,16 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
         "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}",
     ),
     (
+        "service-accounts connections list",
+        "GET",
+        "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections",
+    ),
+    (
+        "service-accounts connections replace",
+        "PUT",
+        "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections/{connection_id}",
+    ),
+    (
         "service-accounts keys list",
         "GET",
         "/api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/keys",
@@ -1684,7 +1821,7 @@ pub const OPERATIONS: &[(&str, &str, &str)] = &[
     ("healthz get", "GET", "/healthz"),
     ("readyz get", "GET", "/readyz"),
 ];
-pub const BINARY_OPERATIONS: &[usize] = &[11, 22, 50, 150, 255, 284, 308, 322, 323, 356, 395, 412];
+pub const BINARY_OPERATIONS: &[usize] = &[11, 22, 51, 156, 273, 306, 330, 344, 345, 380, 419, 436];
 pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli agent_composer",
     "a13n-service-cli finding_agent",
@@ -1706,8 +1843,8 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli agents revisions compare get --agent AGENT_ID --revision REVISION_ID --base-revision-id BASE_REVISION_ID",
     "a13n-service-cli assets list",
     "a13n-service-cli assets create --body @request.json",
-    "a13n-service-cli assets delete ASSET_ID --if-match IF_MATCH",
     "a13n-service-cli assets get ASSET_ID",
+    "a13n-service-cli assets retire ASSET_ID --if-match IF_MATCH",
     "a13n-service-cli assets content get --asset ASSET_ID --output FILE",
     "a13n-service-cli auth bootstrap --body @request.json",
     "a13n-service-cli auth login --body @request.json",
@@ -1727,6 +1864,7 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli browsers create --body @request.json",
     "a13n-service-cli browsers attach --body @request.json",
     "a13n-service-cli browsers get BROWSER_ID",
+    "a13n-service-cli browsers geometry BROWSER_ID --body @request.json",
     "a13n-service-cli browsers handback BROWSER_ID --if-match IF_MATCH",
     "a13n-service-cli browsers prepare BROWSER_ID",
     "a13n-service-cli browsers release BROWSER_ID --if-match IF_MATCH",
@@ -1768,6 +1906,7 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli connections tools list --connection CONNECTION_ID",
     "a13n-service-cli connections tools definitions list --connection CONNECTION_ID --name NAME",
     "a13n-service-cli connections tools index list --connection CONNECTION_ID",
+    "a13n-service-cli connections tools execute TOOL_NAME --connection CONNECTION_ID --body @request.json",
     "a13n-service-cli connector-events list",
     "a13n-service-cli connector-events get EVENT_ID",
     "a13n-service-cli connector-events retry EVENT_ID --if-match IF_MATCH",
@@ -1784,13 +1923,17 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli connector-providers apps actions index list --provider PROVIDER_ID --app APP",
     "a13n-service-cli connector-providers apps event-types list --provider PROVIDER_ID --app APP",
     "a13n-service-cli connector-providers apps event-types get EVENT_TYPE --provider PROVIDER_ID --app APP",
+    "a13n-service-cli connector-providers event-webhook delete --provider PROVIDER_ID --if-match IF_MATCH",
     "a13n-service-cli connector-providers event-webhook get --provider PROVIDER_ID",
     "a13n-service-cli connector-providers event-webhook create --provider PROVIDER_ID --if-match IF_MATCH",
     "a13n-service-cli connector-triggers list",
     "a13n-service-cli connector-triggers create --idempotency-key IDEMPOTENCY_KEY --body @request.json",
     "a13n-service-cli connector-triggers get TRIGGER_ID",
     "a13n-service-cli connector-triggers update TRIGGER_ID --if-match IF_MATCH --body @request.json",
-    "a13n-service-cli connector-triggers command COMMAND --trigger TRIGGER_ID --if-match IF_MATCH",
+    "a13n-service-cli connector-triggers enable TRIGGER_ID --if-match IF_MATCH",
+    "a13n-service-cli connector-triggers pause TRIGGER_ID --if-match IF_MATCH",
+    "a13n-service-cli connector-triggers reconcile TRIGGER_ID --if-match IF_MATCH",
+    "a13n-service-cli connector-triggers retire TRIGGER_ID --if-match IF_MATCH",
     "a13n-service-cli devices list",
     "a13n-service-cli devices create --body @request.json",
     "a13n-service-cli devices delete DEVICE_ID --if-match IF_MATCH",
@@ -1837,6 +1980,7 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli environments desktop-control renew ENVIRONMENT_ID --body @request.json",
     "a13n-service-cli environments desktop-control takeover ENVIRONMENT_ID --if-match IF_MATCH --body @request.json",
     "a13n-service-cli environments desktop-preview get --environment ENVIRONMENT_ID --output FILE",
+    "a13n-service-cli environments files create --environment ENVIRONMENT_ID --body @request.json",
     "a13n-service-cli environments kubernetes diagnostics get --environment ENVIRONMENT_ID",
     "a13n-service-cli environments kubernetes logs get --environment ENVIRONMENT_ID",
     "a13n-service-cli environments metrics-binding replace --environment ENVIRONMENT_ID --if-match IF_MATCH --body @request.json",
@@ -1844,11 +1988,19 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli environments metrics collector get --environment ENVIRONMENT_ID",
     "a13n-service-cli finding-analyses list",
     "a13n-service-cli finding-analyses create --idempotency-key IDEMPOTENCY_KEY --body @request.json",
+    "a13n-service-cli finding-analyses get ANALYSIS_ID",
+    "a13n-service-cli finding-automation get",
+    "a13n-service-cli finding-automation replace --if-match IF_MATCH --body @request.json",
+    "a13n-service-cli finding-automation run --idempotency-key IDEMPOTENCY_KEY",
+    "a13n-service-cli finding-automation status get",
     "a13n-service-cli findings list",
     "a13n-service-cli findings create --body @request.json",
     "a13n-service-cli findings get FINDING_ID",
     "a13n-service-cli findings update FINDING_ID --if-match IF_MATCH --body @request.json",
+    "a13n-service-cli findings recurrences list --finding FINDING_ID",
     "a13n-service-cli invitations accept INVITATION_ID --body @request.json",
+    "a13n-service-cli invite-links redeem LINK_ID --body @request.json",
+    "a13n-service-cli invite-links register LINK_ID --body @request.json",
     "a13n-service-cli mcp-servers list",
     "a13n-service-cli media-understanding-defaults get",
     "a13n-service-cli media-understanding-defaults replace --if-match IF_MATCH --body @request.json",
@@ -1924,16 +2076,19 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli model-providers authorization delete --provider PROVIDER_ID",
     "a13n-service-cli model-providers authorization get --provider PROVIDER_ID",
     "a13n-service-cli model-providers authorization callback PROVIDER_ID --body @request.json",
+    "a13n-service-cli model-providers catalog-pricing get --provider PROVIDER_ID --model-name MODEL_NAME",
     "a13n-service-cli model-providers models get --provider PROVIDER_ID",
     "a13n-service-cli models list",
     "a13n-service-cli models create --body @request.json",
     "a13n-service-cli models get KEY",
     "a13n-service-cli models update KEY --if-match IF_MATCH --body @request.json",
     "a13n-service-cli models duplicate KEY --body @request.json",
+    "a13n-service-cli models pricing get --key KEY",
     "a13n-service-cli organizations list",
     "a13n-service-cli organizations get ORGANIZATION_ID",
     "a13n-service-cli organizations update ORGANIZATION_ID --if-match IF_MATCH --body @request.json",
     "a13n-service-cli --organization ORGANIZATION_ID organizations app-plugins list",
+    "a13n-service-cli --organization ORGANIZATION_ID organizations app-plugins update --if-match IF_MATCH --body @request.json",
     "a13n-service-cli --organization ORGANIZATION_ID organizations app-plugins replace APP_ID --if-match IF_MATCH --body @request.json",
     "a13n-service-cli --organization ORGANIZATION_ID organizations audit-events list",
     "a13n-service-cli --organization ORGANIZATION_ID organizations grants list",
@@ -1947,6 +2102,9 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli --organization ORGANIZATION_ID organizations invitations create --body @request.json",
     "a13n-service-cli --organization ORGANIZATION_ID organizations invitations resend INVITATION_ID --if-match IF_MATCH",
     "a13n-service-cli --organization ORGANIZATION_ID organizations invitations revoke INVITATION_ID --if-match IF_MATCH",
+    "a13n-service-cli --organization ORGANIZATION_ID organizations invite-links list",
+    "a13n-service-cli --organization ORGANIZATION_ID organizations invite-links create --body @request.json",
+    "a13n-service-cli --organization ORGANIZATION_ID organizations invite-links revoke LINK_ID --if-match IF_MATCH",
     "a13n-service-cli --organization ORGANIZATION_ID organizations members list",
     "a13n-service-cli --organization ORGANIZATION_ID organizations members password_reset USER_ID",
     "a13n-service-cli --organization ORGANIZATION_ID organizations update-notices get",
@@ -1957,6 +2115,7 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli realtime get --agent-id AGENT_ID",
     "a13n-service-cli realtime sessions create --body @request.json",
     "a13n-service-cli runs list",
+    "a13n-service-cli runs summary get --sealed-after SEALED_AFTER",
     "a13n-service-cli runs get RUN_ID",
     "a13n-service-cli runs update RUN_ID --if-match IF_MATCH --body @request.json",
     "a13n-service-cli runs cancel RUN_ID",
@@ -1979,9 +2138,9 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli schedules list",
     "a13n-service-cli schedules create --idempotency-key IDEMPOTENCY_KEY --body @request.json",
     "a13n-service-cli schedules preview --body @request.json",
-    "a13n-service-cli schedules delete SCHEDULE_ID --if-match IF_MATCH",
     "a13n-service-cli schedules get SCHEDULE_ID",
     "a13n-service-cli schedules update SCHEDULE_ID --if-match IF_MATCH --body @request.json",
+    "a13n-service-cli schedules archive SCHEDULE_ID --if-match IF_MATCH",
     "a13n-service-cli schedules dispatch SCHEDULE_ID --idempotency-key IDEMPOTENCY_KEY --if-match IF_MATCH --body @request.json",
     "a13n-service-cli schedules duplicate SCHEDULE_ID --body @request.json",
     "a13n-service-cli schedules enable SCHEDULE_ID --if-match IF_MATCH --body @request.json",
@@ -2017,18 +2176,20 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli subscriptions get SUBSCRIPTION_ID",
     "a13n-service-cli subscriptions update SUBSCRIPTION_ID --if-match IF_MATCH --body @request.json",
     "a13n-service-cli subscriptions deliveries list --subscription SUBSCRIPTION_ID",
+    "a13n-service-cli subscriptions deliveries get DELIVERY_ID --subscription SUBSCRIPTION_ID",
     "a13n-service-cli subscriptions deliveries redeliver DELIVERY_ID --subscription SUBSCRIPTION_ID",
     "a13n-service-cli threads list",
     "a13n-service-cli threads create --idempotency-key IDEMPOTENCY_KEY --body @request.json",
     "a13n-service-cli threads get THREAD_ID",
     "a13n-service-cli threads update THREAD_ID --if-match IF_MATCH --body @request.json",
     "a13n-service-cli threads archive THREAD_ID --if-match IF_MATCH",
-    "a13n-service-cli threads browser get --thread THREAD_ID",
-    "a13n-service-cli threads browser replace --thread THREAD_ID --if-match IF_MATCH --body @request.json",
+    "a13n-service-cli threads browsers list --thread THREAD_ID",
+    "a13n-service-cli threads browsers replace --thread THREAD_ID --if-match IF_MATCH --body @request.json",
     "a13n-service-cli threads environments list --thread THREAD_ID",
     "a13n-service-cli threads environments create --thread THREAD_ID --if-match IF_MATCH --body @request.json",
-    "a13n-service-cli threads environments delete NAME --thread THREAD_ID --if-match IF_MATCH",
-    "a13n-service-cli threads environments update NAME --thread THREAD_ID --if-match IF_MATCH --body @request.json",
+    "a13n-service-cli threads environments delete MOUNT_NAME --thread THREAD_ID --if-match IF_MATCH",
+    "a13n-service-cli threads environments update MOUNT_NAME --thread THREAD_ID --if-match IF_MATCH --body @request.json",
+    "a13n-service-cli threads environments files create --thread THREAD_ID --mount-name MOUNT_NAME --body @request.json",
     "a13n-service-cli threads inbox list --thread THREAD_ID",
     "a13n-service-cli threads inbox create --thread THREAD_ID --idempotency-key IDEMPOTENCY_KEY --body @request.json",
     "a13n-service-cli threads inbox order replace --thread THREAD_ID --if-match IF_MATCH --body @request.json",
@@ -2058,7 +2219,7 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli traces get TRACE_ID",
     "a13n-service-cli traces spans list --trace TRACE_ID",
     "a13n-service-cli traces spans get SPAN_ID --trace TRACE_ID",
-    "a13n-service-cli traces spans content list --trace TRACE_ID --span SPAN_ID",
+    "a13n-service-cli traces spans content get --trace TRACE_ID --span SPAN_ID",
     "a13n-service-cli uploads create --idempotency-key IDEMPOTENCY_KEY --file FILE --content-type MIME",
     "a13n-service-cli usage get",
     "a13n-service-cli usage agents list --start START --end END",
@@ -2104,6 +2265,9 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli --workspace WORKSPACE_ID workspaces invitations create --body @request.json",
     "a13n-service-cli --workspace WORKSPACE_ID workspaces invitations resend INVITATION_ID --if-match IF_MATCH",
     "a13n-service-cli --workspace WORKSPACE_ID workspaces invitations revoke INVITATION_ID --if-match IF_MATCH",
+    "a13n-service-cli --workspace WORKSPACE_ID invite-links list",
+    "a13n-service-cli --workspace WORKSPACE_ID invite-links create --body @request.json",
+    "a13n-service-cli --workspace WORKSPACE_ID invite-links revoke LINK_ID --if-match IF_MATCH",
     "a13n-service-cli --workspace WORKSPACE_ID keys list",
     "a13n-service-cli --workspace WORKSPACE_ID keys delete KEY_ID --if-match IF_MATCH",
     "a13n-service-cli --workspace WORKSPACE_ID service-accounts list",
@@ -2111,6 +2275,8 @@ pub const EXAMPLES: &[&str] = &[
     "a13n-service-cli --workspace WORKSPACE_ID service-accounts delete ACCOUNT_ID --if-match IF_MATCH",
     "a13n-service-cli --workspace WORKSPACE_ID service-accounts get ACCOUNT_ID",
     "a13n-service-cli --workspace WORKSPACE_ID service-accounts update ACCOUNT_ID --if-match IF_MATCH --body @request.json",
+    "a13n-service-cli --workspace WORKSPACE_ID service-accounts connections list --account ACCOUNT_ID",
+    "a13n-service-cli --workspace WORKSPACE_ID service-accounts connections replace CONNECTION_ID --account ACCOUNT_ID --body @request.json",
     "a13n-service-cli --workspace WORKSPACE_ID service-accounts keys list --account ACCOUNT_ID",
     "a13n-service-cli --workspace WORKSPACE_ID service-accounts keys create --account ACCOUNT_ID --body @request.json",
     "a13n-service-cli healthz get",
@@ -2127,60 +2293,62 @@ fn group_0() -> Command {
     node = node.subcommand(group_30());
     node = node.subcommand(group_43());
     node = node.subcommand(group_50());
-    node = node.subcommand(group_62());
-    node = node.subcommand(group_67());
-    node = node.subcommand(group_82());
-    node = node.subcommand(group_90());
-    node = node.subcommand(group_108());
-    node = node.subcommand(group_112());
-    node = node.subcommand(group_134());
-    node = node.subcommand(group_140());
-    node = node.subcommand(group_149());
-    node = node.subcommand(group_160());
-    node = node.subcommand(group_162());
-    node = node.subcommand(group_171());
+    node = node.subcommand(group_63());
+    node = node.subcommand(group_68());
+    node = node.subcommand(group_83());
+    node = node.subcommand(group_91());
+    node = node.subcommand(group_110());
+    node = node.subcommand(group_114());
+    node = node.subcommand(group_137());
+    node = node.subcommand(group_146());
+    node = node.subcommand(group_155());
+    node = node.subcommand(group_166());
+    node = node.subcommand(group_168());
     node = node.subcommand(group_177());
-    node = node.subcommand(group_213());
-    node = node.subcommand(group_216());
+    node = node.subcommand(group_183());
     node = node.subcommand(group_221());
-    node = node.subcommand(group_223());
     node = node.subcommand(group_225());
-    node = node.subcommand(group_228());
-    node = node.subcommand(group_257());
-    node = node.subcommand(group_271());
-    node = node.subcommand(group_278());
-    node = node.subcommand(group_291());
-    node = node.subcommand(group_299());
-    node = node.subcommand(group_310());
-    node = node.subcommand(group_312());
-    node = node.subcommand(group_326());
-    node = node.subcommand(group_332());
-    node = node.subcommand(group_363());
-    node = node.subcommand(group_365());
-    node = node.subcommand(group_367());
-    node = node.subcommand(group_371());
-    node = node.subcommand(group_404());
-    node = node.subcommand(group_420());
-    node = node.subcommand(group_431());
-    node = node.subcommand(group_449());
-    node = node.subcommand(group_451());
-    node = node.subcommand(group_460());
-    node = node.subcommand(group_503());
-    node = node.subcommand(group_509());
-    node = node.subcommand(group_511());
-    node = node.subcommand(group_521());
-    node = node.subcommand(group_523());
-    node = node.subcommand(group_542());
-    node = node.subcommand(group_562());
-    node = node.subcommand(group_569());
-    node = node.subcommand(operation_405());
+    node = node.subcommand(group_231());
+    node = node.subcommand(group_238());
+    node = node.subcommand(group_240());
+    node = node.subcommand(group_246());
+    node = node.subcommand(group_248());
+    node = node.subcommand(group_251());
+    node = node.subcommand(group_280());
+    node = node.subcommand(group_294());
+    node = node.subcommand(group_301());
+    node = node.subcommand(group_314());
+    node = node.subcommand(group_322());
+    node = node.subcommand(group_333());
+    node = node.subcommand(group_335());
+    node = node.subcommand(group_351());
+    node = node.subcommand(group_359());
+    node = node.subcommand(group_395());
+    node = node.subcommand(group_397());
+    node = node.subcommand(group_399());
+    node = node.subcommand(group_403());
+    node = node.subcommand(group_438());
+    node = node.subcommand(group_454());
+    node = node.subcommand(group_465());
+    node = node.subcommand(group_483());
+    node = node.subcommand(group_485());
+    node = node.subcommand(group_495());
+    node = node.subcommand(group_540());
+    node = node.subcommand(group_546());
+    node = node.subcommand(group_548());
+    node = node.subcommand(group_558());
+    node = node.subcommand(group_560());
     node = node.subcommand(group_579());
-    node = node.subcommand(group_581());
-    node = node.subcommand(group_586());
-    node = node.subcommand(group_590());
-    node = node.subcommand(group_593());
-    node = node.subcommand(group_602());
-    node = node.subcommand(group_604());
+    node = node.subcommand(group_599());
+    node = node.subcommand(group_606());
+    node = node.subcommand(operation_429());
+    node = node.subcommand(group_616());
+    node = node.subcommand(group_618());
+    node = node.subcommand(group_623());
+    node = node.subcommand(group_627());
+    node = node.subcommand(group_630());
+    node = node.subcommand(group_642());
+    node = node.subcommand(group_644());
     node
 }
 fn operation_0() -> Command {
@@ -2212,7 +2380,7 @@ fn operation_3() -> Command {
     Command::new("create").about("Create Agent").long_about("Create Agent (POST /api/v1/agents). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli agents create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_4() -> Command {
-    Command::new("validate").about("Validate Agent").long_about("No content when creating a revision of the configuration would accept it, else the same `invalid_argument`\nerror with the field's path relative to `config`; nothing is stored. (POST /api/v1/agents/validate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli agents validate --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("validate").about("Validate Agent").long_about("Check whether a revision would accept this configuration without storing it.\n\nField errors report paths relative to `config`. A selection above the deployment limit returns `invalid_skill_policy`. (POST /api/v1/agents/validate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli agents validate --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_5() -> Command {
     Command::new("get").about("Get Agent").long_about("Get Agent (GET /api/v1/agents/{agent_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli agents get AGENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("agent_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
@@ -2278,7 +2446,7 @@ fn group_21() -> Command {
     node
 }
 fn operation_17() -> Command {
-    Command::new("get").about("Compare Agent Revisions").long_about("Versioned unified diff of two revisions of this agent, optionally limited to one configuration section. (GET /api/v1/agents/{agent_id}/revisions/{revision_id}/compare). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli agents revisions compare get --agent AGENT_ID --revision REVISION_ID --base-revision-id BASE_REVISION_ID").arg(Arg::new("agent_id").long("agent").required_unless_present_any(["schema", "example"])).arg(Arg::new("revision_id").long("revision").required_unless_present_any(["schema", "example"])).arg(Arg::new("base_revision_id").long("base-revision-id").required_unless_present_any(["schema", "example"])).arg(Arg::new("section").long("section").value_parser(["all", "model", "model_settings", "model_characteristics", "summarize", "instructions", "toolsets", "skills", "skill_sync", "connection_tools", "tool_search", "builtin_skills", "client_tools", "user_questions", "async_user_questions", "subagents", "reviewer", "media_understanding", "plugins", "output_spec", "retries", "default_environment_template_id", "default_environment_id", "lazy_environment", "memory_mounts", "memory"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Compare Agent Revisions").long_about("Versioned unified diff of two revisions of this agent, optionally limited to one configuration section. (GET /api/v1/agents/{agent_id}/revisions/{revision_id}/compare). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli agents revisions compare get --agent AGENT_ID --revision REVISION_ID --base-revision-id BASE_REVISION_ID").arg(Arg::new("agent_id").long("agent").required_unless_present_any(["schema", "example"])).arg(Arg::new("revision_id").long("revision").required_unless_present_any(["schema", "example"])).arg(Arg::new("base_revision_id").long("base-revision-id").required_unless_present_any(["schema", "example"])).arg(Arg::new("section").long("section").value_parser(["all", "model", "model_settings", "model_characteristics", "summarize", "instructions", "toolsets", "skills", "skill_sync", "skill_policy", "connection_tools", "tool_search", "builtin_skills", "client_tools", "user_questions", "async_user_questions", "subagents", "reviewer", "media_understanding", "plugins", "output_spec", "retries", "default_environment_template_id", "default_environment_id", "lazy_environment", "memory_mounts", "memory"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn group_23() -> Command {
     let mut node = Command::new("assets")
@@ -2298,10 +2466,10 @@ fn operation_19() -> Command {
     Command::new("create").about("Create Asset").long_about("Create Asset (POST /api/v1/assets). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli assets create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_20() -> Command {
-    Command::new("delete").about("Retire Asset").long_about("Retire Asset (DELETE /api/v1/assets/{asset_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli assets delete ASSET_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("asset_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Asset").long_about("Get Asset (GET /api/v1/assets/{asset_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli assets get ASSET_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("asset_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_21() -> Command {
-    Command::new("get").about("Get Asset").long_about("Get Asset (GET /api/v1/assets/{asset_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli assets get ASSET_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("asset_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("retire").about("Retire Asset").long_about("Retire the asset while keeping its content available for existing references. (POST /api/v1/assets/{asset_id}/retire). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli assets retire ASSET_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("asset_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn group_28() -> Command {
     let mut node = Command::new("content")
@@ -2424,6 +2592,7 @@ fn group_50() -> Command {
     node = node.subcommand(operation_45());
     node = node.subcommand(operation_46());
     node = node.subcommand(operation_47());
+    node = node.subcommand(operation_48());
     node
 }
 fn operation_37() -> Command {
@@ -2439,356 +2608,349 @@ fn operation_40() -> Command {
     Command::new("get").about("Get Browser").long_about("Get Browser (GET /api/v1/browsers/{browser_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers get BROWSER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_41() -> Command {
-    Command::new("handback").about("Handback Browser").long_about("Handback Browser (POST /api/v1/browsers/{browser_id}/handback). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers handback BROWSER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("geometry").about("Change Browser Geometry").long_about("Resize the managed browser during the current human control episode. (POST /api/v1/browsers/{browser_id}/geometry). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers geometry BROWSER_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_42() -> Command {
-    Command::new("prepare").about("Prepare Browser").long_about("Prepare Browser (POST /api/v1/browsers/{browser_id}/prepare). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers prepare BROWSER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("handback").about("Handback Browser").long_about("Handback Browser (POST /api/v1/browsers/{browser_id}/handback). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers handback BROWSER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_43() -> Command {
-    Command::new("release").about("Release Browser").long_about("Release Browser (POST /api/v1/browsers/{browser_id}/release). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers release BROWSER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("prepare").about("Prepare Browser").long_about("Prepare Browser (POST /api/v1/browsers/{browser_id}/prepare). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers prepare BROWSER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_44() -> Command {
-    Command::new("renew").about("Renew Browser Control").long_about("Renew Browser Control (POST /api/v1/browsers/{browser_id}/renew). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers renew BROWSER_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("release").about("Release Browser").long_about("Release Browser (POST /api/v1/browsers/{browser_id}/release). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers release BROWSER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_45() -> Command {
-    Command::new("stop").about("Stop Browser").long_about("Stop Browser (POST /api/v1/browsers/{browser_id}/stop). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers stop BROWSER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("renew").about("Renew Browser Control").long_about("Renew Browser Control (POST /api/v1/browsers/{browser_id}/renew). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers renew BROWSER_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_46() -> Command {
-    Command::new("takeover").about("Takeover Browser").long_about("Takeover Browser (POST /api/v1/browsers/{browser_id}/takeover). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers takeover BROWSER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("stop").about("Stop Browser").long_about("Stop Browser (POST /api/v1/browsers/{browser_id}/stop). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers stop BROWSER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_47() -> Command {
+    Command::new("takeover").about("Takeover Browser").long_about("Takeover Browser (POST /api/v1/browsers/{browser_id}/takeover). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers takeover BROWSER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_48() -> Command {
     Command::new("viewer").about("Browser Viewer").long_about("Browser Viewer (POST /api/v1/browsers/{browser_id}/viewer). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli browsers viewer BROWSER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("browser_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_62() -> Command {
+fn group_63() -> Command {
     let mut node = Command::new("builtin-skills")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_48());
     node = node.subcommand(operation_49());
-    node = node.subcommand(group_65());
+    node = node.subcommand(operation_50());
+    node = node.subcommand(group_66());
     node
 }
-fn operation_48() -> Command {
+fn operation_49() -> Command {
     Command::new("list").about("List Builtin Skills").long_about("The skills bundled with this Service release, separately from workspace skill resources. (GET /api/v1/builtin-skills). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli builtin-skills list").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_49() -> Command {
+fn operation_50() -> Command {
     Command::new("get").about("Get Builtin Skill").long_about("The current deployment's bundled skill and its package file manifest. (GET /api/v1/builtin-skills/{name}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli builtin-skills get NAME").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_65() -> Command {
+fn group_66() -> Command {
     let mut node = Command::new("content")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_50());
-    node
-}
-fn operation_50() -> Command {
-    Command::new("get").about("Read Builtin Skill Archive").long_about("Optionally require the manifest's digest; a changed package returns conflict. (GET /api/v1/builtin-skills/{name}/content). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli builtin-skills content get --name NAME --output FILE").arg(Arg::new("name").long("name").required_unless_present_any(["schema", "example"])).arg(Arg::new("package_digest").long("package-digest")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_67() -> Command {
-    let mut node = Command::new("client-environments")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_51());
-    node = node.subcommand(operation_52());
-    node = node.subcommand(group_70());
-    node = node.subcommand(operation_59());
-    node = node.subcommand(operation_60());
-    node = node.subcommand(operation_61());
-    node = node.subcommand(group_80());
     node
 }
 fn operation_51() -> Command {
-    Command::new("create").about("Register Client Environment").long_about("Register Client Environment (POST /api/v1/client-environments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Read Builtin Skill Archive").long_about("Optionally require the manifest's digest; a changed package returns conflict. (GET /api/v1/builtin-skills/{name}/content). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli builtin-skills content get --name NAME --output FILE").arg(Arg::new("name").long("name").required_unless_present_any(["schema", "example"])).arg(Arg::new("package_digest").long("package-digest")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_68() -> Command {
+    let mut node = Command::new("client-environments")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_52());
+    node = node.subcommand(operation_53());
+    node = node.subcommand(group_71());
+    node = node.subcommand(operation_60());
+    node = node.subcommand(operation_61());
+    node = node.subcommand(operation_62());
+    node = node.subcommand(group_81());
+    node
 }
 fn operation_52() -> Command {
+    Command::new("create").about("Register Client Environment").long_about("Register Client Environment (POST /api/v1/client-environments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_53() -> Command {
     Command::new("connect").about("Connect Client Environment").long_about("Connect Client Environment (POST /api/v1/client-environments/connect). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments connect --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_70() -> Command {
+fn group_71() -> Command {
     let mut node = Command::new("pairings")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_53());
     node = node.subcommand(operation_54());
     node = node.subcommand(operation_55());
     node = node.subcommand(operation_56());
     node = node.subcommand(operation_57());
     node = node.subcommand(operation_58());
+    node = node.subcommand(operation_59());
     node
 }
-fn operation_53() -> Command {
+fn operation_54() -> Command {
     Command::new("create").about("Create Client Pairing").long_about("Create Client Pairing (POST /api/v1/client-environments/pairings). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments pairings create").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_54() -> Command {
+fn operation_55() -> Command {
     Command::new("get").about("Get Client Pairing").long_about("Get Client Pairing (GET /api/v1/client-environments/pairings/{pairing_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments pairings get PAIRING_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("pairing_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_55() -> Command {
+fn operation_56() -> Command {
     Command::new("approve").about("Approve Client Pairing").long_about("Approve Client Pairing (POST /api/v1/client-environments/pairings/{pairing_id}/approve). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments pairings approve PAIRING_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("pairing_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_56() -> Command {
+fn operation_57() -> Command {
     Command::new("cancel").about("Cancel Client Pairing").long_about("Cancel Client Pairing (POST /api/v1/client-environments/pairings/{pairing_id}/cancel). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments pairings cancel PAIRING_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("pairing_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_57() -> Command {
+fn operation_58() -> Command {
     Command::new("claim").about("Claim Client Pairing").long_about("Claim Client Pairing (POST /api/v1/client-environments/pairings/{pairing_id}/claim). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments pairings claim PAIRING_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("pairing_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_58() -> Command {
+fn operation_59() -> Command {
     Command::new("recognize").about("Recognize Client Pairing").long_about("Recognize Client Pairing (POST /api/v1/client-environments/pairings/{pairing_id}/recognize). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments pairings recognize PAIRING_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("pairing_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_59() -> Command {
+fn operation_60() -> Command {
     Command::new("get").about("Get Client Environment").long_about("Get Client Environment (GET /api/v1/client-environments/{environment_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments get ENVIRONMENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_60() -> Command {
+fn operation_61() -> Command {
     Command::new("revoke_credential").about("Revoke Client Environment Credential").long_about("Revoke Client Environment Credential (POST /api/v1/client-environments/{environment_id}/revoke-credential). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments revoke_credential ENVIRONMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_61() -> Command {
+fn operation_62() -> Command {
     Command::new("rotate_credential").about("Rotate Client Environment Credential").long_about("Rotate Client Environment Credential (POST /api/v1/client-environments/{environment_id}/rotate-credential). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments rotate_credential ENVIRONMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_80() -> Command {
+fn group_81() -> Command {
     let mut node = Command::new("status")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_62());
+    node = node.subcommand(operation_63());
     node
 }
-fn operation_62() -> Command {
+fn operation_63() -> Command {
     Command::new("update").about("Change Client Environment Status").long_about("Change Client Environment Status (PATCH /api/v1/client-environments/{environment_id}/status). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli client-environments status update --environment ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_82() -> Command {
+fn group_83() -> Command {
     let mut node = Command::new("cloudflare-deployments")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_63());
     node = node.subcommand(operation_64());
     node = node.subcommand(operation_65());
     node = node.subcommand(operation_66());
     node = node.subcommand(operation_67());
     node = node.subcommand(operation_68());
     node = node.subcommand(operation_69());
+    node = node.subcommand(operation_70());
     node
 }
-fn operation_63() -> Command {
-    Command::new("list").about("List Cloudflare Deployments").long_about("List Cloudflare Deployments (GET /api/v1/cloudflare-deployments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments list").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
 fn operation_64() -> Command {
-    Command::new("create").about("Create Cloudflare Deployment").long_about("Create Cloudflare Deployment (POST /api/v1/cloudflare-deployments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Cloudflare Deployments").long_about("List non-retired deployments and report whether managed provisioning is available. (GET /api/v1/cloudflare-deployments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_65() -> Command {
-    Command::new("get").about("Get Cloudflare Deployment").long_about("Get Cloudflare Deployment (GET /api/v1/cloudflare-deployments/{deployment_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments get DEPLOYMENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Cloudflare Deployment").long_about("Create Cloudflare Deployment (POST /api/v1/cloudflare-deployments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_66() -> Command {
-    Command::new("cancel_upgrade").about("Cancel Cloudflare Deployment Upgrade").long_about("Cancel Cloudflare Deployment Upgrade (POST /api/v1/cloudflare-deployments/{deployment_id}/cancel-upgrade). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments cancel_upgrade DEPLOYMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Cloudflare Deployment").long_about("Get Cloudflare Deployment (GET /api/v1/cloudflare-deployments/{deployment_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments get DEPLOYMENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_67() -> Command {
-    Command::new("retire").about("Retire Cloudflare Deployment").long_about("Retire Cloudflare Deployment (POST /api/v1/cloudflare-deployments/{deployment_id}/retire). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments retire DEPLOYMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("cancel_upgrade").about("Cancel Cloudflare Deployment Upgrade").long_about("Cancel Cloudflare Deployment Upgrade (POST /api/v1/cloudflare-deployments/{deployment_id}/cancel-upgrade). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments cancel_upgrade DEPLOYMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_68() -> Command {
-    Command::new("retry").about("Retry Cloudflare Deployment").long_about("Retry Cloudflare Deployment (POST /api/v1/cloudflare-deployments/{deployment_id}/retry). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments retry DEPLOYMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("retire").about("Retire Cloudflare Deployment").long_about("Retire Cloudflare Deployment (POST /api/v1/cloudflare-deployments/{deployment_id}/retire). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments retire DEPLOYMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_69() -> Command {
-    Command::new("upgrade").about("Upgrade Cloudflare Deployment").long_about("Upgrade Cloudflare Deployment (POST /api/v1/cloudflare-deployments/{deployment_id}/upgrade). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments upgrade DEPLOYMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("retry").about("Retry Cloudflare Deployment").long_about("Retry Cloudflare Deployment (POST /api/v1/cloudflare-deployments/{deployment_id}/retry). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments retry DEPLOYMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_90() -> Command {
+fn operation_70() -> Command {
+    Command::new("upgrade").about("Upgrade Cloudflare Deployment").long_about("Queue an upgrade for the selected components and check the observed target fingerprint when supplied. (POST /api/v1/cloudflare-deployments/{deployment_id}/upgrade). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli cloudflare-deployments upgrade DEPLOYMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("deployment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_91() -> Command {
     let mut node = Command::new("connections")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_70());
     node = node.subcommand(operation_71());
-    node = node.subcommand(group_93());
-    node = node.subcommand(group_95());
-    node = node.subcommand(operation_74());
+    node = node.subcommand(operation_72());
+    node = node.subcommand(group_94());
+    node = node.subcommand(group_96());
     node = node.subcommand(operation_75());
     node = node.subcommand(operation_76());
     node = node.subcommand(operation_77());
     node = node.subcommand(operation_78());
-    node = node.subcommand(group_102());
+    node = node.subcommand(operation_79());
+    node = node.subcommand(group_103());
     node
-}
-fn operation_70() -> Command {
-    Command::new("list").about("List Connections").long_about("List Connections (GET /api/v1/connections). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_71() -> Command {
-    Command::new("create").about("Create Connection").long_about("Create Connection (POST /api/v1/connections). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_93() -> Command {
-    let mut node = Command::new("callback")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_72());
-    node
+    Command::new("list").about("List Connections").long_about("List Connections (GET /api/v1/connections). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("archive_view").long("archive-view").value_parser(["unarchived", "archived", "all"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_72() -> Command {
-    Command::new("get").about("Complete Authorization").long_about("Public: the one-use state authenticates the browser that the authorization server sends back, and the flow\ncookie the browser that started the flow.\n\nAttempts per client address share the login flows' bound. (GET /api/v1/connections/callback). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections callback get --state STATE").arg(Arg::new("state").long("state").required_unless_present_any(["schema", "example"])).arg(Arg::new("code").long("code")).arg(Arg::new("error").long("error")).arg(Arg::new("iss").long("iss")).arg(Arg::new("session_uri").long("session-uri")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Connection").long_about("Create Connection (POST /api/v1/connections). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_95() -> Command {
-    let mut node = Command::new("redirect-uri")
+fn group_94() -> Command {
+    let mut node = Command::new("callback")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_73());
     node
 }
 fn operation_73() -> Command {
-    Command::new("get").about("Get Redirect Uri").long_about("The deployment's callback, for registering an OAuth client in advance; the same for every connection. (GET /api/v1/connections/redirect-uri). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections redirect-uri get").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Complete Authorization").long_about("Public: the one-use state authenticates the browser that the authorization server sends back, and the flow\ncookie the browser that started the flow.\n\nAttempts per client address share the login flows' bound. (GET /api/v1/connections/callback). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections callback get --state STATE").arg(Arg::new("state").long("state").required_unless_present_any(["schema", "example"])).arg(Arg::new("code").long("code")).arg(Arg::new("error").long("error")).arg(Arg::new("iss").long("iss")).arg(Arg::new("session_uri").long("session-uri")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_96() -> Command {
+    let mut node = Command::new("redirect-uri")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_74());
+    node
 }
 fn operation_74() -> Command {
-    Command::new("get").about("Get Connection").long_about("Get Connection (GET /api/v1/connections/{connection_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections get CONNECTION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Redirect Uri").long_about("The deployment's callback, for registering an OAuth client in advance; the same for every connection. (GET /api/v1/connections/redirect-uri). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections redirect-uri get").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_75() -> Command {
-    Command::new("update").about("Update Connection").long_about("Update Connection (PATCH /api/v1/connections/{connection_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections update CONNECTION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Connection").long_about("Get Connection (GET /api/v1/connections/{connection_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections get CONNECTION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_76() -> Command {
-    Command::new("authorize").about("Authorize Connection").long_about("A browser flow needs a login session and is bound to this browser by a cookie the callback checks; an API\nkey authorizes only a client-credentials client, without a browser. (POST /api/v1/connections/{connection_id}/authorize). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections authorize CONNECTION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Connection").long_about("Update Connection (PATCH /api/v1/connections/{connection_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections update CONNECTION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_77() -> Command {
-    Command::new("revoke").about("Revoke Connection").long_about("Revoke Connection (POST /api/v1/connections/{connection_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections revoke CONNECTION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("authorize").about("Authorize Connection").long_about("A browser flow needs a login session and is bound to this browser by a cookie the callback checks; an API\nkey authorizes only a client-credentials client, without a browser. (POST /api/v1/connections/{connection_id}/authorize). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections authorize CONNECTION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_78() -> Command {
+    Command::new("revoke").about("Revoke Connection").long_about("Revoke Connection (POST /api/v1/connections/{connection_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections revoke CONNECTION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_79() -> Command {
     Command::new("test").about("Test Connection").long_about("Test Connection (POST /api/v1/connections/{connection_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections test CONNECTION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_102() -> Command {
+fn group_103() -> Command {
     let mut node = Command::new("tools")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_79());
-    node = node.subcommand(group_104());
-    node = node.subcommand(group_106());
-    node
-}
-fn operation_79() -> Command {
-    Command::new("list").about("List Connection Tools").long_about("List Connection Tools (GET /api/v1/connections/{connection_id}/tools). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections tools list --connection CONNECTION_ID").arg(Arg::new("connection_id").long("connection").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_104() -> Command {
-    let mut node = Command::new("definitions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_80());
+    node = node.subcommand(group_105());
+    node = node.subcommand(group_107());
+    node = node.subcommand(operation_83());
     node
 }
 fn operation_80() -> Command {
-    Command::new("list").about("Define Connection Tools").long_about("Read up to five exact definitions. Oversized values provide a versioned fragment reference. (GET /api/v1/connections/{connection_id}/tools/definitions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections tools definitions list --connection CONNECTION_ID --name NAME").arg(Arg::new("connection_id").long("connection").required_unless_present_any(["schema", "example"])).arg(Arg::new("name").long("name").required_unless_present_any(["schema", "example"]).action(ArgAction::Append)).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Connection Tools").long_about("List Connection Tools (GET /api/v1/connections/{connection_id}/tools). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections tools list --connection CONNECTION_ID").arg(Arg::new("connection_id").long("connection").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_106() -> Command {
-    let mut node = Command::new("index")
+fn group_105() -> Command {
+    let mut node = Command::new("definitions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_81());
     node
 }
 fn operation_81() -> Command {
-    Command::new("list").about("Index Connection Tools").long_about("Search full names and descriptions; definitions are read separately by exact name. (GET /api/v1/connections/{connection_id}/tools/index). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections tools index list --connection CONNECTION_ID").arg(Arg::new("connection_id").long("connection").required_unless_present_any(["schema", "example"])).arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Define Connection Tools").long_about("Read up to five exact definitions. Oversized values provide a versioned fragment reference. (GET /api/v1/connections/{connection_id}/tools/definitions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections tools definitions list --connection CONNECTION_ID --name NAME").arg(Arg::new("connection_id").long("connection").required_unless_present_any(["schema", "example"])).arg(Arg::new("name").long("name").required_unless_present_any(["schema", "example"]).action(ArgAction::Append)).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_108() -> Command {
-    let mut node = Command::new("connector-events")
+fn group_107() -> Command {
+    let mut node = Command::new("index")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_82());
-    node = node.subcommand(operation_83());
-    node = node.subcommand(operation_84());
     node
 }
 fn operation_82() -> Command {
-    Command::new("list").about("List Connector Events").long_about("List Connector Events (GET /api/v1/connector-events). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-events list").arg(Arg::new("trigger_id").long("trigger-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Index Connection Tools").long_about("Search full names and descriptions; definitions are read separately by exact name. (GET /api/v1/connections/{connection_id}/tools/index). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections tools index list --connection CONNECTION_ID").arg(Arg::new("connection_id").long("connection").required_unless_present_any(["schema", "example"])).arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_83() -> Command {
-    Command::new("get").about("Get Connector Event").long_about("Get Connector Event (GET /api/v1/connector-events/{event_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-events get EVENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("event_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("execute").about("Execute Connection Tool").long_about("Execute one explicitly granted connection tool synchronously. (POST /api/v1/connections/{connection_id}/tools/{tool_name}/execute). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connections tools execute TOOL_NAME --connection CONNECTION_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("tool_name")).arg(Arg::new("connection_id").long("connection").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_110() -> Command {
+    let mut node = Command::new("connector-events")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_84());
+    node = node.subcommand(operation_85());
+    node = node.subcommand(operation_86());
+    node
 }
 fn operation_84() -> Command {
+    Command::new("list").about("List Connector Events").long_about("List Connector Events (GET /api/v1/connector-events). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-events list").arg(Arg::new("trigger_id").long("trigger-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_85() -> Command {
+    Command::new("get").about("Get Connector Event").long_about("Get Connector Event (GET /api/v1/connector-events/{event_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-events get EVENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("event_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_86() -> Command {
     Command::new("retry").about("Retry Connector Event").long_about("Retry Connector Event (POST /api/v1/connector-events/{event_id}/retry). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-events retry EVENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("event_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_112() -> Command {
+fn group_114() -> Command {
     let mut node = Command::new("connector-providers")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_85());
-    node = node.subcommand(operation_86());
     node = node.subcommand(operation_87());
     node = node.subcommand(operation_88());
     node = node.subcommand(operation_89());
     node = node.subcommand(operation_90());
-    node = node.subcommand(group_119());
-    node = node.subcommand(group_131());
+    node = node.subcommand(operation_91());
+    node = node.subcommand(operation_92());
+    node = node.subcommand(group_121());
+    node = node.subcommand(group_133());
     node
 }
-fn operation_85() -> Command {
+fn operation_87() -> Command {
     Command::new("list").about("List connector providers").long_about("List connector providers (GET /api/v1/connector-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_86() -> Command {
+fn operation_88() -> Command {
     Command::new("create").about("Create connector provider").long_about("Create connector provider (POST /api/v1/connector-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_87() -> Command {
+fn operation_89() -> Command {
     Command::new("delete").about("Delete Connector Provider").long_about("Delete Connector Provider (DELETE /api/v1/connector-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_88() -> Command {
+fn operation_90() -> Command {
     Command::new("get").about("Get connector provider").long_about("Get connector provider (GET /api/v1/connector-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_89() -> Command {
+fn operation_91() -> Command {
     Command::new("update").about("Update connector provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/connector-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_90() -> Command {
+fn operation_92() -> Command {
     Command::new("test").about("Test connector provider").long_about("Test connector provider (POST /api/v1/connector-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_119() -> Command {
+fn group_121() -> Command {
     let mut node = Command::new("apps")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_91());
-    node = node.subcommand(operation_92());
-    node = node.subcommand(group_122());
-    node = node.subcommand(group_128());
-    node
-}
-fn operation_91() -> Command {
-    Command::new("list").about("List Connector Apps").long_about("List Connector Apps (GET /api/v1/connector-providers/{provider_id}/apps). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps list --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("refresh").long("refresh")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_92() -> Command {
-    Command::new("get").about("Get Connector App").long_about("Get Connector App (GET /api/v1/connector-providers/{provider_id}/apps/{app}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps get APP --provider PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app")).arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_122() -> Command {
-    let mut node = Command::new("actions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_93());
+    node = node.subcommand(operation_94());
     node = node.subcommand(group_124());
-    node = node.subcommand(group_126());
+    node = node.subcommand(group_130());
     node
 }
 fn operation_93() -> Command {
-    Command::new("list").about("List Connector Actions").long_about("List Connector Actions (GET /api/v1/connector-providers/{provider_id}/apps/{app}/actions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps actions list --provider PROVIDER_ID --app APP").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_124() -> Command {
-    let mut node = Command::new("definitions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_94());
-    node
+    Command::new("list").about("List Connector Apps").long_about("List Connector Apps (GET /api/v1/connector-providers/{provider_id}/apps). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps list --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("refresh").long("refresh")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_94() -> Command {
-    Command::new("list").about("Define Connector Actions").long_about("Read up to five exact definitions. Oversized values provide a versioned fragment reference. (GET /api/v1/connector-providers/{provider_id}/apps/{app}/actions/definitions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps actions definitions list --provider PROVIDER_ID --app APP --name NAME").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("name").long("name").required_unless_present_any(["schema", "example"]).action(ArgAction::Append)).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Connector App").long_about("Get Connector App (GET /api/v1/connector-providers/{provider_id}/apps/{app}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps get APP --provider PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app")).arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_126() -> Command {
-    let mut node = Command::new("index")
+fn group_124() -> Command {
+    let mut node = Command::new("actions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_95());
+    node = node.subcommand(group_126());
+    node = node.subcommand(group_128());
     node
 }
 fn operation_95() -> Command {
-    Command::new("list").about("Index Connector Actions").long_about("Search full names and descriptions; definitions are read separately by exact name. (GET /api/v1/connector-providers/{provider_id}/apps/{app}/actions/index). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps actions index list --provider PROVIDER_ID --app APP").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Connector Actions").long_about("List Connector Actions (GET /api/v1/connector-providers/{provider_id}/apps/{app}/actions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps actions list --provider PROVIDER_ID --app APP").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_128() -> Command {
-    let mut node = Command::new("event-types")
+fn group_126() -> Command {
+    let mut node = Command::new("definitions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_96());
-    node = node.subcommand(operation_97());
     node
 }
 fn operation_96() -> Command {
-    Command::new("list").about("List Connector Event Types").long_about("List Connector Event Types (GET /api/v1/connector-providers/{provider_id}/apps/{app}/event-types). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps event-types list --provider PROVIDER_ID --app APP").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("refresh").long("refresh")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Define Connector Actions").long_about("Read up to five exact definitions. Oversized values provide a versioned fragment reference. (GET /api/v1/connector-providers/{provider_id}/apps/{app}/actions/definitions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps actions definitions list --provider PROVIDER_ID --app APP --name NAME").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("name").long("name").required_unless_present_any(["schema", "example"]).action(ArgAction::Append)).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_128() -> Command {
+    let mut node = Command::new("index")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_97());
+    node
 }
 fn operation_97() -> Command {
-    Command::new("get").about("Get Connector Event Type").long_about("Get Connector Event Type (GET /api/v1/connector-providers/{provider_id}/apps/{app}/event-types/{event_type}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps event-types get EVENT_TYPE --provider PROVIDER_ID --app APP").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("event_type")).arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Index Connector Actions").long_about("Search full names and descriptions; definitions are read separately by exact name. (GET /api/v1/connector-providers/{provider_id}/apps/{app}/actions/index). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps actions index list --provider PROVIDER_ID --app APP").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_131() -> Command {
-    let mut node = Command::new("event-webhook")
+fn group_130() -> Command {
+    let mut node = Command::new("event-types")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_98());
@@ -2796,1568 +2958,1601 @@ fn group_131() -> Command {
     node
 }
 fn operation_98() -> Command {
-    Command::new("get").about("Get Connector Event Webhook").long_about("Get Connector Event Webhook (GET /api/v1/connector-providers/{provider_id}/event-webhook). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers event-webhook get --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Connector Event Types").long_about("List Connector Event Types (GET /api/v1/connector-providers/{provider_id}/apps/{app}/event-types). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps event-types list --provider PROVIDER_ID --app APP").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("refresh").long("refresh")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_99() -> Command {
-    Command::new("create").about("Configure Connector Event Webhook").long_about("Configure Connector Event Webhook (POST /api/v1/connector-providers/{provider_id}/event-webhook). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers event-webhook create --provider PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("rotate").long("rotate")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Connector Event Type").long_about("Get Connector Event Type (GET /api/v1/connector-providers/{provider_id}/apps/{app}/event-types/{event_type}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers apps event-types get EVENT_TYPE --provider PROVIDER_ID --app APP").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("event_type")).arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("app").long("app").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_134() -> Command {
-    let mut node = Command::new("connector-triggers")
+fn group_133() -> Command {
+    let mut node = Command::new("event-webhook")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_100());
     node = node.subcommand(operation_101());
     node = node.subcommand(operation_102());
-    node = node.subcommand(operation_103());
-    node = node.subcommand(operation_104());
     node
 }
 fn operation_100() -> Command {
-    Command::new("list").about("List Connector Triggers").long_about("List Connector Triggers (GET /api/v1/connector-triggers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers list").arg(Arg::new("connection_id").long("connection-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete Connector Event Webhook").long_about("Clear the local callback binding and signing secret without modifying the upstream project. (DELETE /api/v1/connector-providers/{provider_id}/event-webhook). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers event-webhook delete --provider PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_101() -> Command {
-    Command::new("create").about("Create Connector Trigger").long_about("Create Connector Trigger (POST /api/v1/connector-triggers). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers create --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Connector Event Webhook").long_about("Get Connector Event Webhook (GET /api/v1/connector-providers/{provider_id}/event-webhook). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers event-webhook get --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_102() -> Command {
-    Command::new("get").about("Get Connector Trigger").long_about("Get Connector Trigger (GET /api/v1/connector-triggers/{trigger_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers get TRIGGER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trigger_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Configure Connector Event Webhook").long_about("Configure Connector Event Webhook (POST /api/v1/connector-providers/{provider_id}/event-webhook). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-providers event-webhook create --provider PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("rotate").long("rotate")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_103() -> Command {
-    Command::new("update").about("Update Connector Trigger").long_about("Update Connector Trigger (PATCH /api/v1/connector-triggers/{trigger_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers update TRIGGER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trigger_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_104() -> Command {
-    Command::new("command").about("Transition Connector Trigger").long_about("Transition Connector Trigger (POST /api/v1/connector-triggers/{trigger_id}/{command}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers command COMMAND --trigger TRIGGER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("command")).arg(Arg::new("trigger_id").long("trigger").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_140() -> Command {
-    let mut node = Command::new("devices")
+fn group_137() -> Command {
+    let mut node = Command::new("connector-triggers")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_103());
+    node = node.subcommand(operation_104());
     node = node.subcommand(operation_105());
     node = node.subcommand(operation_106());
     node = node.subcommand(operation_107());
     node = node.subcommand(operation_108());
     node = node.subcommand(operation_109());
     node = node.subcommand(operation_110());
-    node = node.subcommand(group_147());
     node
 }
+fn operation_103() -> Command {
+    Command::new("list").about("List Connector Triggers").long_about("List Connector Triggers (GET /api/v1/connector-triggers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers list").arg(Arg::new("connection_id").long("connection-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_104() -> Command {
+    Command::new("create").about("Create Connector Trigger").long_about("Create Connector Trigger (POST /api/v1/connector-triggers). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers create --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_105() -> Command {
-    Command::new("list").about("List Devices").long_about("List Devices (GET /api/v1/devices). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Connector Trigger").long_about("Get Connector Trigger (GET /api/v1/connector-triggers/{trigger_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers get TRIGGER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trigger_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_106() -> Command {
-    Command::new("create").about("Create Device").long_about("Create Device (POST /api/v1/devices). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Connector Trigger").long_about("Update Connector Trigger (PATCH /api/v1/connector-triggers/{trigger_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers update TRIGGER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trigger_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_107() -> Command {
-    Command::new("delete").about("Delete Device").long_about("Delete Device (DELETE /api/v1/devices/{device_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices delete DEVICE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("enable").about("Enable Connector Trigger").long_about("Enable the trigger to accept matching provider events. (POST /api/v1/connector-triggers/{trigger_id}/enable). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers enable TRIGGER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trigger_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_108() -> Command {
-    Command::new("get").about("Get Device").long_about("Get Device (GET /api/v1/devices/{device_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices get DEVICE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("pause").about("Pause Connector Trigger").long_about("Pause future event acceptance without withdrawing accepted events. (POST /api/v1/connector-triggers/{trigger_id}/pause). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers pause TRIGGER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trigger_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_109() -> Command {
-    Command::new("update").about("Update Device").long_about("Update Device (PATCH /api/v1/devices/{device_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices update DEVICE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("reconcile").about("Reconcile Connector Trigger").long_about("Retry an eligible trigger reconciliation. (POST /api/v1/connector-triggers/{trigger_id}/reconcile). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers reconcile TRIGGER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trigger_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_110() -> Command {
-    Command::new("rotate_credential").about("Rotate Device Credential").long_about("Rotate Device Credential (POST /api/v1/devices/{device_id}/rotate-credential). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices rotate_credential DEVICE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("retire").about("Retire Connector Trigger").long_about("Retire the trigger and remove its remote subscription. (POST /api/v1/connector-triggers/{trigger_id}/retire). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli connector-triggers retire TRIGGER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trigger_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_147() -> Command {
-    let mut node = Command::new("metrics")
+fn group_146() -> Command {
+    let mut node = Command::new("devices")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_111());
-    node
-}
-fn operation_111() -> Command {
-    Command::new("query").about("Query Device Metrics").long_about("Query Device Metrics (POST /api/v1/devices/{device_id}/metrics/query). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices metrics query DEVICE_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_149() -> Command {
-    let mut node = Command::new("egress-credentials")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_112());
     node = node.subcommand(operation_113());
     node = node.subcommand(operation_114());
     node = node.subcommand(operation_115());
     node = node.subcommand(operation_116());
-    node = node.subcommand(operation_117());
-    node = node.subcommand(group_156());
-    node = node.subcommand(group_158());
+    node = node.subcommand(group_153());
     node
 }
+fn operation_111() -> Command {
+    Command::new("list").about("List Devices").long_about("List Devices (GET /api/v1/devices). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_112() -> Command {
-    Command::new("list").about("List Egress Credentials").long_about("List Egress Credentials (GET /api/v1/egress-credentials). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Device").long_about("Create Device (POST /api/v1/devices). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_113() -> Command {
-    Command::new("create").about("Create Egress Credential").long_about("Create Egress Credential (POST /api/v1/egress-credentials). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete Device").long_about("Delete Device (DELETE /api/v1/devices/{device_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices delete DEVICE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_114() -> Command {
-    Command::new("get").about("Get Egress Credential").long_about("Get Egress Credential (GET /api/v1/egress-credentials/{credential_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials get CREDENTIAL_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("credential_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Device").long_about("Get Device (GET /api/v1/devices/{device_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices get DEVICE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_115() -> Command {
-    Command::new("update").about("Update Egress Credential").long_about("Update Egress Credential (PATCH /api/v1/egress-credentials/{credential_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials update CREDENTIAL_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("credential_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Device").long_about("Update Device (PATCH /api/v1/devices/{device_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices update DEVICE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_116() -> Command {
-    Command::new("revoke").about("Revoke Egress Credential").long_about("Revoke Egress Credential (POST /api/v1/egress-credentials/{credential_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials revoke CREDENTIAL_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("credential_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("rotate_credential").about("Rotate Device Credential").long_about("Rotate Device Credential (POST /api/v1/devices/{device_id}/rotate-credential). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices rotate_credential DEVICE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_153() -> Command {
+    let mut node = Command::new("metrics")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_117());
+    node
 }
 fn operation_117() -> Command {
-    Command::new("sync").about("Sync Egress Credential").long_about("Sync Egress Credential (POST /api/v1/egress-credentials/{credential_id}/sync). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials sync CREDENTIAL_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("credential_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("query").about("Query Device Metrics").long_about("Query Device Metrics (POST /api/v1/devices/{device_id}/metrics/query). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli devices metrics query DEVICE_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("device_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_156() -> Command {
-    let mut node = Command::new("sessions")
+fn group_155() -> Command {
+    let mut node = Command::new("egress-credentials")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_118());
-    node
-}
-fn operation_118() -> Command {
-    Command::new("list").about("List Credential Sessions").long_about("List Credential Sessions (GET /api/v1/egress-credentials/{credential_id}/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials sessions list --credential CREDENTIAL_ID").arg(Arg::new("credential_id").long("credential").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_158() -> Command {
-    let mut node = Command::new("value")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_119());
-    node
-}
-fn operation_119() -> Command {
-    Command::new("replace").about("Rotate Egress Credential").long_about("Rotate Egress Credential (PUT /api/v1/egress-credentials/{credential_id}/value). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials value replace --credential CREDENTIAL_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("credential_id").long("credential").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_160() -> Command {
-    let mut node = Command::new("environment-provider-options")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_120());
-    node
-}
-fn operation_120() -> Command {
-    Command::new("vercel").about("Vercel Provider Options").long_about("List accessible teams, or projects in a selected team, using an unsaved credential. (POST /api/v1/environment-provider-options/vercel). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-provider-options vercel --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_162() -> Command {
-    let mut node = Command::new("environment-providers")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_121());
     node = node.subcommand(operation_122());
     node = node.subcommand(operation_123());
-    node = node.subcommand(operation_124());
-    node = node.subcommand(operation_125());
-    node = node.subcommand(operation_126());
-    node = node.subcommand(group_169());
+    node = node.subcommand(group_162());
+    node = node.subcommand(group_164());
     node
 }
+fn operation_118() -> Command {
+    Command::new("list").about("List Egress Credentials").long_about("List Egress Credentials (GET /api/v1/egress-credentials). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_119() -> Command {
+    Command::new("create").about("Create Egress Credential").long_about("Create Egress Credential (POST /api/v1/egress-credentials). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_120() -> Command {
+    Command::new("get").about("Get Egress Credential").long_about("Get Egress Credential (GET /api/v1/egress-credentials/{credential_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials get CREDENTIAL_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("credential_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_121() -> Command {
-    Command::new("list").about("List environment providers").long_about("List environment providers (GET /api/v1/environment-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Egress Credential").long_about("Update Egress Credential (PATCH /api/v1/egress-credentials/{credential_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials update CREDENTIAL_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("credential_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_122() -> Command {
-    Command::new("create").about("Create environment provider").long_about("Create environment provider (POST /api/v1/environment-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("revoke").about("Revoke Egress Credential").long_about("Revoke Egress Credential (POST /api/v1/egress-credentials/{credential_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials revoke CREDENTIAL_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("credential_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_123() -> Command {
-    Command::new("delete").about("Delete Environment Provider").long_about("Delete Environment Provider (DELETE /api/v1/environment-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("sync").about("Sync Egress Credential").long_about("Sync Egress Credential (POST /api/v1/egress-credentials/{credential_id}/sync). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials sync CREDENTIAL_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("credential_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_162() -> Command {
+    let mut node = Command::new("sessions")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_124());
+    node
 }
 fn operation_124() -> Command {
-    Command::new("get").about("Get environment provider").long_about("Get environment provider (GET /api/v1/environment-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Credential Sessions").long_about("List Credential Sessions (GET /api/v1/egress-credentials/{credential_id}/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials sessions list --credential CREDENTIAL_ID").arg(Arg::new("credential_id").long("credential").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_164() -> Command {
+    let mut node = Command::new("value")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_125());
+    node
 }
 fn operation_125() -> Command {
-    Command::new("update").about("Update environment provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/environment-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Rotate Egress Credential").long_about("Rotate Egress Credential (PUT /api/v1/egress-credentials/{credential_id}/value). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli egress-credentials value replace --credential CREDENTIAL_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("credential_id").long("credential").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_166() -> Command {
+    let mut node = Command::new("environment-provider-options")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_126());
+    node
 }
 fn operation_126() -> Command {
-    Command::new("test").about("Test environment provider").long_about("Test environment provider (POST /api/v1/environment-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("vercel").about("Vercel Provider Options").long_about("List accessible teams, or projects in a selected team, using an unsaved credential. (POST /api/v1/environment-provider-options/vercel). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-provider-options vercel --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_169() -> Command {
-    let mut node = Command::new("references")
+fn group_168() -> Command {
+    let mut node = Command::new("environment-providers")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_127());
-    node
-}
-fn operation_127() -> Command {
-    Command::new("get").about("Environment Provider References").long_about("Environment Provider References (GET /api/v1/environment-providers/{provider_id}/references). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers references get --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_171() -> Command {
-    let mut node = Command::new("environment-templates")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_128());
     node = node.subcommand(operation_129());
     node = node.subcommand(operation_130());
     node = node.subcommand(operation_131());
     node = node.subcommand(operation_132());
+    node = node.subcommand(group_175());
     node
 }
+fn operation_127() -> Command {
+    Command::new("list").about("List environment providers").long_about("List environment providers (GET /api/v1/environment-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_128() -> Command {
-    Command::new("list").about("List Environment Templates").long_about("List Environment Templates (GET /api/v1/environment-templates). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates list").arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create environment provider").long_about("Create environment provider (POST /api/v1/environment-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_129() -> Command {
-    Command::new("create").about("Create Environment Template").long_about("Create Environment Template (POST /api/v1/environment-templates). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete Environment Provider").long_about("Delete Environment Provider (DELETE /api/v1/environment-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_130() -> Command {
-    Command::new("get").about("Get Environment Template").long_about("Get Environment Template (GET /api/v1/environment-templates/{template_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates get TEMPLATE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("template_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get environment provider").long_about("Get environment provider (GET /api/v1/environment-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_131() -> Command {
-    Command::new("update").about("Update Environment Template").long_about("Update Environment Template (PATCH /api/v1/environment-templates/{template_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates update TEMPLATE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("template_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update environment provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/environment-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_132() -> Command {
-    Command::new("duplicate").about("Duplicate Environment Template").long_about("Duplicate Environment Template (POST /api/v1/environment-templates/{template_id}/duplicate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates duplicate TEMPLATE_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("template_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("test").about("Test environment provider").long_about("Test environment provider (POST /api/v1/environment-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_177() -> Command {
-    let mut node = Command::new("environments")
+fn group_175() -> Command {
+    let mut node = Command::new("references")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_133());
+    node
+}
+fn operation_133() -> Command {
+    Command::new("get").about("Environment Provider References").long_about("Environment Provider References (GET /api/v1/environment-providers/{provider_id}/references). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-providers references get --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_177() -> Command {
+    let mut node = Command::new("environment-templates")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_134());
     node = node.subcommand(operation_135());
     node = node.subcommand(operation_136());
     node = node.subcommand(operation_137());
     node = node.subcommand(operation_138());
+    node
+}
+fn operation_134() -> Command {
+    Command::new("list").about("List Environment Templates").long_about("List Environment Templates (GET /api/v1/environment-templates). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates list").arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_135() -> Command {
+    Command::new("create").about("Create Environment Template").long_about("Create Environment Template (POST /api/v1/environment-templates). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_136() -> Command {
+    Command::new("get").about("Get Environment Template").long_about("Get Environment Template (GET /api/v1/environment-templates/{template_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates get TEMPLATE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("template_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_137() -> Command {
+    Command::new("update").about("Update Environment Template").long_about("Update Environment Template (PATCH /api/v1/environment-templates/{template_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates update TEMPLATE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("template_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_138() -> Command {
+    Command::new("duplicate").about("Duplicate Environment Template").long_about("Duplicate Environment Template (POST /api/v1/environment-templates/{template_id}/duplicate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environment-templates duplicate TEMPLATE_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("template_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_183() -> Command {
+    let mut node = Command::new("environments")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_139());
     node = node.subcommand(operation_140());
     node = node.subcommand(operation_141());
-    node = node.subcommand(group_187());
-    node = node.subcommand(group_189());
-    node = node.subcommand(group_191());
+    node = node.subcommand(operation_142());
+    node = node.subcommand(operation_143());
+    node = node.subcommand(operation_144());
+    node = node.subcommand(operation_145());
+    node = node.subcommand(operation_146());
+    node = node.subcommand(operation_147());
     node = node.subcommand(group_193());
     node = node.subcommand(group_195());
-    node = node.subcommand(group_200());
-    node = node.subcommand(group_202());
-    node = node.subcommand(group_207());
-    node = node.subcommand(group_209());
+    node = node.subcommand(group_197());
+    node = node.subcommand(group_199());
+    node = node.subcommand(group_201());
+    node = node.subcommand(group_206());
+    node = node.subcommand(group_208());
+    node = node.subcommand(group_210());
+    node = node.subcommand(group_215());
+    node = node.subcommand(group_217());
     node
 }
-fn operation_133() -> Command {
+fn operation_139() -> Command {
     Command::new("list").about("List Environments").long_about("List Environments (GET /api/v1/environments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments list").arg(Arg::new("status").long("status")).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_134() -> Command {
+fn operation_140() -> Command {
     Command::new("create").about("Create Environment").long_about("Create a managed instance from a template or provider recipe, or register an external envd target. (POST /api/v1/environments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_135() -> Command {
+fn operation_141() -> Command {
     Command::new("delete").about("Delete Environment").long_about("Delete Environment (DELETE /api/v1/environments/{environment_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments delete ENVIRONMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_136() -> Command {
+fn operation_142() -> Command {
     Command::new("get").about("Get Environment").long_about("Get Environment (GET /api/v1/environments/{environment_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments get ENVIRONMENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_137() -> Command {
+fn operation_143() -> Command {
     Command::new("update").about("Update Environment").long_about("Update Environment (PATCH /api/v1/environments/{environment_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments update ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_138() -> Command {
+fn operation_144() -> Command {
     Command::new("desktop_viewer").about("Open Desktop Viewer").long_about("Open Desktop Viewer (POST /api/v1/environments/{environment_id}/desktop-viewer). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop_viewer ENVIRONMENT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_139() -> Command {
+fn operation_145() -> Command {
     Command::new("retry_creation").about("Retry Environment Creation").long_about("Retry Environment Creation (POST /api/v1/environments/{environment_id}/retry-creation). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments retry_creation ENVIRONMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_140() -> Command {
+fn operation_146() -> Command {
     Command::new("start").about("Start Environment").long_about("Start Environment (POST /api/v1/environments/{environment_id}/start). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments start ENVIRONMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_141() -> Command {
+fn operation_147() -> Command {
     Command::new("stop").about("Stop Environment").long_about("Stop Environment (POST /api/v1/environments/{environment_id}/stop). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments stop ENVIRONMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_187() -> Command {
+fn group_193() -> Command {
     let mut node = Command::new("computer")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_142());
+    node = node.subcommand(operation_148());
     node
 }
-fn operation_142() -> Command {
+fn operation_148() -> Command {
     Command::new("check").about("Check Computer").long_about("Probe desktop readiness without capturing the screen, sending input or starting the instance. (POST /api/v1/environments/{environment_id}/computer/check). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments computer check ENVIRONMENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_189() -> Command {
+fn group_195() -> Command {
     let mut node = Command::new("creation")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_143());
-    node
-}
-fn operation_143() -> Command {
-    Command::new("get").about("Get Environment Creation").long_about("Get Environment Creation (GET /api/v1/environments/{environment_id}/creation). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments creation get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_191() -> Command {
-    let mut node = Command::new("credential-sessions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_144());
-    node
-}
-fn operation_144() -> Command {
-    Command::new("list").about("List Environment Credential Sessions").long_about("List Environment Credential Sessions (GET /api/v1/environments/{environment_id}/credential-sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments credential-sessions list --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_193() -> Command {
-    let mut node = Command::new("debug-hold")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_145());
-    node
-}
-fn operation_145() -> Command {
-    Command::new("replace").about("Set Environment Debug Hold").long_about("Set Environment Debug Hold (PUT /api/v1/environments/{environment_id}/debug-hold). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments debug-hold replace --environment ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_195() -> Command {
-    let mut node = Command::new("desktop-control")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_146());
-    node = node.subcommand(operation_147());
-    node = node.subcommand(operation_148());
     node = node.subcommand(operation_149());
     node
 }
-fn operation_146() -> Command {
-    Command::new("get").about("Get Desktop Control").long_about("Get Desktop Control (GET /api/v1/environments/{environment_id}/desktop-control). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-control get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_147() -> Command {
-    Command::new("handback").about("Return Desktop Control").long_about("Return Desktop Control (POST /api/v1/environments/{environment_id}/desktop-control/handback). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-control handback ENVIRONMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_148() -> Command {
-    Command::new("renew").about("Renew Desktop Control").long_about("Renew Desktop Control (POST /api/v1/environments/{environment_id}/desktop-control/renew). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-control renew ENVIRONMENT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
 fn operation_149() -> Command {
-    Command::new("takeover").about("Take Over Desktop").long_about("Take Over Desktop (POST /api/v1/environments/{environment_id}/desktop-control/takeover). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-control takeover ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Environment Creation").long_about("Get Environment Creation (GET /api/v1/environments/{environment_id}/creation). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments creation get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_200() -> Command {
-    let mut node = Command::new("desktop-preview")
+fn group_197() -> Command {
+    let mut node = Command::new("credential-sessions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_150());
     node
 }
 fn operation_150() -> Command {
-    Command::new("get").about("Get Environment Desktop Preview").long_about("Get Environment Desktop Preview (GET /api/v1/environments/{environment_id}/desktop-preview). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-preview get --environment ENVIRONMENT_ID --output FILE").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Environment Credential Sessions").long_about("List Environment Credential Sessions (GET /api/v1/environments/{environment_id}/credential-sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments credential-sessions list --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_202() -> Command {
-    let mut node = Command::new("kubernetes")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(group_203());
-    node = node.subcommand(group_205());
-    node
-}
-fn group_203() -> Command {
-    let mut node = Command::new("diagnostics")
+fn group_199() -> Command {
+    let mut node = Command::new("debug-hold")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_151());
     node
 }
 fn operation_151() -> Command {
-    Command::new("get").about("Get Kubernetes Environment Diagnostics").long_about("Get Kubernetes Environment Diagnostics (GET /api/v1/environments/{environment_id}/kubernetes/diagnostics). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments kubernetes diagnostics get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Set Environment Debug Hold").long_about("Set Environment Debug Hold (PUT /api/v1/environments/{environment_id}/debug-hold). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments debug-hold replace --environment ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_205() -> Command {
-    let mut node = Command::new("logs")
+fn group_201() -> Command {
+    let mut node = Command::new("desktop-control")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_152());
-    node
-}
-fn operation_152() -> Command {
-    Command::new("get").about("Get Kubernetes Environment Logs").long_about("Get Kubernetes Environment Logs (GET /api/v1/environments/{environment_id}/kubernetes/logs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments kubernetes logs get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("container").long("container")).arg(Arg::new("previous").long("previous")).arg(Arg::new("tail_lines").long("tail-lines").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_207() -> Command {
-    let mut node = Command::new("metrics-binding")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_153());
-    node
-}
-fn operation_153() -> Command {
-    Command::new("replace").about("Select Metrics Source").long_about("Select Metrics Source (PUT /api/v1/environments/{environment_id}/metrics-binding). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments metrics-binding replace --environment ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_209() -> Command {
-    let mut node = Command::new("metrics")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_154());
-    node = node.subcommand(group_211());
-    node
-}
-fn operation_154() -> Command {
-    Command::new("query").about("Query Environment Metrics").long_about("Query Environment Metrics (POST /api/v1/environments/{environment_id}/metrics/query). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments metrics query ENVIRONMENT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_211() -> Command {
-    let mut node = Command::new("collector")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_155());
     node
 }
-fn operation_155() -> Command {
-    Command::new("get").about("Get Collector Status").long_about("Get Collector Status (GET /api/v1/environments/{environment_id}/metrics/collector). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments metrics collector get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_152() -> Command {
+    Command::new("get").about("Get Desktop Control").long_about("Get Desktop Control (GET /api/v1/environments/{environment_id}/desktop-control). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-control get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_213() -> Command {
-    let mut node = Command::new("finding-analyses")
+fn operation_153() -> Command {
+    Command::new("handback").about("Return Desktop Control").long_about("Return Desktop Control (POST /api/v1/environments/{environment_id}/desktop-control/handback). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-control handback ENVIRONMENT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_154() -> Command {
+    Command::new("renew").about("Renew Desktop Control").long_about("Renew Desktop Control (POST /api/v1/environments/{environment_id}/desktop-control/renew). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-control renew ENVIRONMENT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_155() -> Command {
+    Command::new("takeover").about("Take Over Desktop").long_about("Take Over Desktop (POST /api/v1/environments/{environment_id}/desktop-control/takeover). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-control takeover ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_206() -> Command {
+    let mut node = Command::new("desktop-preview")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_156());
-    node = node.subcommand(operation_157());
     node
 }
 fn operation_156() -> Command {
-    Command::new("list").about("List Finding Analyses").long_about("List Finding Analyses (GET /api/v1/finding-analyses). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-analyses list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Environment Desktop Preview").long_about("Get Environment Desktop Preview (GET /api/v1/environments/{environment_id}/desktop-preview). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments desktop-preview get --environment ENVIRONMENT_ID --output FILE").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_208() -> Command {
+    let mut node = Command::new("files")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_157());
+    node
 }
 fn operation_157() -> Command {
-    Command::new("create").about("Start Analysis").long_about("Start Analysis (POST /api/v1/finding-analyses). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-analyses create --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Access Instance Files").long_about("Access Instance Files (POST /api/v1/environments/{environment_id}/files). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments files create --environment ENVIRONMENT_ID --body @request.json").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_216() -> Command {
-    let mut node = Command::new("findings")
+fn group_210() -> Command {
+    let mut node = Command::new("kubernetes")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(group_211());
+    node = node.subcommand(group_213());
+    node
+}
+fn group_211() -> Command {
+    let mut node = Command::new("diagnostics")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_158());
-    node = node.subcommand(operation_159());
-    node = node.subcommand(operation_160());
-    node = node.subcommand(operation_161());
     node
 }
 fn operation_158() -> Command {
-    Command::new("list").about("List Findings").long_about("List Findings (GET /api/v1/findings). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings list").arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("category").long("category")).arg(Arg::new("severity").long("severity")).arg(Arg::new("assessment").long("assessment")).arg(Arg::new("closed").long("closed")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Kubernetes Environment Diagnostics").long_about("Get Kubernetes Environment Diagnostics (GET /api/v1/environments/{environment_id}/kubernetes/diagnostics). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments kubernetes diagnostics get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_213() -> Command {
+    let mut node = Command::new("logs")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_159());
+    node
 }
 fn operation_159() -> Command {
-    Command::new("create").about("Create Finding").long_about("Record an unconfirmed finding with evidence and a suggestion; a stable source_key makes a retry safe.\nA Run's own submission names that Run as its source; an analysis cites traces it has read. (POST /api/v1/findings). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Kubernetes Environment Logs").long_about("Get Kubernetes Environment Logs (GET /api/v1/environments/{environment_id}/kubernetes/logs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments kubernetes logs get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("container").long("container")).arg(Arg::new("previous").long("previous")).arg(Arg::new("tail_lines").long("tail-lines").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_215() -> Command {
+    let mut node = Command::new("metrics-binding")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_160());
+    node
 }
 fn operation_160() -> Command {
-    Command::new("get").about("Get Finding").long_about("Get Finding (GET /api/v1/findings/{finding_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings get FINDING_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("finding_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Select Metrics Source").long_about("Select Metrics Source (PUT /api/v1/environments/{environment_id}/metrics-binding). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments metrics-binding replace --environment ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_217() -> Command {
+    let mut node = Command::new("metrics")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_161());
+    node = node.subcommand(group_219());
+    node
 }
 fn operation_161() -> Command {
-    Command::new("update").about("Update Finding").long_about("Update Finding (PATCH /api/v1/findings/{finding_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings update FINDING_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("finding_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("query").about("Query Environment Metrics").long_about("Query Environment Metrics (POST /api/v1/environments/{environment_id}/metrics/query). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments metrics query ENVIRONMENT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("environment_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_221() -> Command {
-    let mut node = Command::new("invitations")
+fn group_219() -> Command {
+    let mut node = Command::new("collector")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_162());
     node
 }
 fn operation_162() -> Command {
-    Command::new("accept").about("Accept").long_about("Public by token: creates or joins the invited account and starts a login session. (POST /api/v1/invitations/{invitation_id}/accept). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli invitations accept INVITATION_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Collector Status").long_about("Get Collector Status (GET /api/v1/environments/{environment_id}/metrics/collector). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli environments metrics collector get --environment ENVIRONMENT_ID").arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_223() -> Command {
-    let mut node = Command::new("mcp-servers")
+fn group_221() -> Command {
+    let mut node = Command::new("finding-analyses")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_163());
-    node
-}
-fn operation_163() -> Command {
-    Command::new("list").about("List Mcp Servers").long_about("Suggested Remote MCP servers, packaged and from the deployment; readable by every signed-in principal. (GET /api/v1/mcp-servers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli mcp-servers list").arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_225() -> Command {
-    let mut node = Command::new("media-understanding-defaults")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_164());
     node = node.subcommand(operation_165());
     node
 }
+fn operation_163() -> Command {
+    Command::new("list").about("List Finding Analyses").long_about("List Finding Analyses (GET /api/v1/finding-analyses). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-analyses list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_164() -> Command {
-    Command::new("get").about("Get Media Defaults").long_about("Get Media Defaults (GET /api/v1/media-understanding-defaults). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli media-understanding-defaults get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Start Analysis").long_about("Start Analysis (POST /api/v1/finding-analyses). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-analyses create --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_165() -> Command {
-    Command::new("replace").about("Replace Media Defaults").long_about("Replaces all three kinds; each model must declare it understands its kind. Requires workspace admin. (PUT /api/v1/media-understanding-defaults). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli media-understanding-defaults replace --if-match IF_MATCH --body @request.json").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Finding Analysis").long_about("Read analysis scope, focus window, Run status and evidence counts. (GET /api/v1/finding-analyses/{analysis_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-analyses get ANALYSIS_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("analysis_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_228() -> Command {
-    let mut node = Command::new("memories")
+fn group_225() -> Command {
+    let mut node = Command::new("finding-automation")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_166());
     node = node.subcommand(operation_167());
-    node = node.subcommand(group_231());
-    node = node.subcommand(operation_169());
-    node = node.subcommand(operation_170());
-    node = node.subcommand(operation_171());
-    node = node.subcommand(group_236());
-    node = node.subcommand(group_243());
-    node = node.subcommand(group_246());
-    node = node.subcommand(group_252());
+    node = node.subcommand(operation_168());
+    node = node.subcommand(group_229());
     node
 }
 fn operation_166() -> Command {
-    Command::new("list").about("List Memories").long_about("List Memories (GET /api/v1/memories). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories list").arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("kind").long("kind")).arg(Arg::new("type").long("type")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Finding Automation").long_about("Read the workspace investigation policy and its configuration ETag. (GET /api/v1/finding-automation). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-automation get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_167() -> Command {
-    Command::new("create").about("Create Memory").long_about("Create Memory (POST /api/v1/memories). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_231() -> Command {
-    let mut node = Command::new("guidance-presets")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_168());
-    node
+    Command::new("replace").about("Configure Finding Automation").long_about("Replace the policy under If-Match and delegate execution within the editor's current workspace authority. (PUT /api/v1/finding-automation). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-automation replace --if-match IF_MATCH --body @request.json").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_168() -> Command {
-    Command::new("list").about("List Memory Guidance Presets").long_about("List Memory Guidance Presets (GET /api/v1/memories/guidance-presets). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories guidance-presets list").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("run").about("Run Finding Automation").long_about("Check the saved policy now. A quiet window does not create an analysis Run. (POST /api/v1/finding-automation/run). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-automation run --idempotency-key IDEMPOTENCY_KEY").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_169() -> Command {
-    Command::new("delete").about("Delete Memory").long_about("Delete Memory (DELETE /api/v1/memories/{memory_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories delete MEMORY_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_170() -> Command {
-    Command::new("get").about("Get Memory").long_about("Get Memory (GET /api/v1/memories/{memory_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories get MEMORY_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_171() -> Command {
-    Command::new("update").about("Update Memory").long_about("Update Memory (PATCH /api/v1/memories/{memory_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories update MEMORY_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_236() -> Command {
-    let mut node = Command::new("files")
+fn group_229() -> Command {
+    let mut node = Command::new("status")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_172());
-    node = node.subcommand(operation_173());
-    node = node.subcommand(operation_174());
-    node = node.subcommand(operation_175());
-    node = node.subcommand(operation_176());
-    node = node.subcommand(operation_177());
+    node = node.subcommand(operation_169());
     node
 }
+fn operation_169() -> Command {
+    Command::new("get").about("Get Finding Automation Status").long_about("Read the next check, completed watermark and latest automated analysis without changing the policy ETag. (GET /api/v1/finding-automation/status). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli finding-automation status get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_231() -> Command {
+    let mut node = Command::new("findings")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_170());
+    node = node.subcommand(operation_171());
+    node = node.subcommand(operation_172());
+    node = node.subcommand(operation_173());
+    node = node.subcommand(group_236());
+    node
+}
+fn operation_170() -> Command {
+    Command::new("list").about("List Findings").long_about("List Findings (GET /api/v1/findings). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings list").arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("category").long("category")).arg(Arg::new("severity").long("severity")).arg(Arg::new("assessment").long("assessment")).arg(Arg::new("closed").long("closed")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_171() -> Command {
+    Command::new("create").about("Create Finding").long_about("Record an unconfirmed finding with evidence and a suggestion; a stable source_key makes a retry safe.\nA Run's own submission names that Run as its source; an analysis cites traces it has read. (POST /api/v1/findings). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_172() -> Command {
-    Command::new("list").about("List Files").long_about("List Files (GET /api/v1/memories/{memory_id}/files). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files list --memory MEMORY_ID").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("prefix").long("prefix")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Finding").long_about("Get Finding (GET /api/v1/findings/{finding_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings get FINDING_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("finding_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_173() -> Command {
-    Command::new("create").about("Create File").long_about("Create File (POST /api/v1/memories/{memory_id}/files). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files create --memory MEMORY_ID --body @request.json").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Finding").long_about("Update Finding (PATCH /api/v1/findings/{finding_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings update FINDING_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("finding_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_236() -> Command {
+    let mut node = Command::new("recurrences")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_174());
+    node
 }
 fn operation_174() -> Command {
-    Command::new("move").about("Move File").long_about("Move the source file `If-Match` names; the destination must be free. (POST /api/v1/memories/{memory_id}/files/move). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files move MEMORY_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Finding Recurrences").long_about("List independently verified subsequent Runs for a Finding, newest first. (GET /api/v1/findings/{finding_id}/recurrences). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli findings recurrences list --finding FINDING_ID").arg(Arg::new("finding_id").long("finding").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_238() -> Command {
+    let mut node = Command::new("invitations")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_175());
+    node
 }
 fn operation_175() -> Command {
-    Command::new("delete").about("Delete File").long_about("Delete File (DELETE /api/v1/memories/{memory_id}/files/{path}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files delete --memory MEMORY_ID --path PATH --if-match IF_MATCH").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("accept").about("Accept").long_about("Public by token: creates or joins the invited account and starts a login session. (POST /api/v1/invitations/{invitation_id}/accept). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli invitations accept INVITATION_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_240() -> Command {
+    let mut node = Command::new("invite-links")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_176());
+    node = node.subcommand(operation_177());
+    node = node.subcommand(operation_442());
+    node = node.subcommand(operation_443());
+    node = node.subcommand(operation_444());
+    node
 }
 fn operation_176() -> Command {
-    Command::new("get").about("Read File").long_about("Read File (GET /api/v1/memories/{memory_id}/files/{path}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files get --memory MEMORY_ID --path PATH").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("redeem").about("Redeem Invite Link").long_about("Redeem Invite Link (POST /api/v1/invite-links/{link_id}/redeem). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli invite-links redeem LINK_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("link_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_177() -> Command {
-    Command::new("replace").about("Replace File").long_about("Replace File (PUT /api/v1/memories/{memory_id}/files/{path}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files replace --memory MEMORY_ID --path PATH --if-match IF_MATCH --body @request.json").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("register").about("Register With Invite Link").long_about("Register With Invite Link (POST /api/v1/invite-links/{link_id}/register). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli invite-links register LINK_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("link_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_243() -> Command {
-    let mut node = Command::new("organization")
+fn operation_442() -> Command {
+    Command::new("list").about("List Workspace Invite Links").long_about("List Workspace Invite Links (GET /api/v1/workspaces/{workspace_id}/invite-links). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID invite-links list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_443() -> Command {
+    Command::new("create").about("Create Workspace Invite Link").long_about("Create Workspace Invite Link (POST /api/v1/workspaces/{workspace_id}/invite-links). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID invite-links create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_444() -> Command {
+    Command::new("revoke").about("Revoke Workspace Invite Link").long_about("Revoke Workspace Invite Link (POST /api/v1/workspaces/{workspace_id}/invite-links/{link_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID invite-links revoke LINK_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("link_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_246() -> Command {
+    let mut node = Command::new("mcp-servers")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_178());
-    node = node.subcommand(operation_179());
     node
 }
 fn operation_178() -> Command {
-    Command::new("get").about("Get Memory Automation").long_about("Get Memory Automation (GET /api/v1/memories/{memory_id}/organization). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories organization get --memory MEMORY_ID").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Mcp Servers").long_about("Suggested Remote MCP servers, packaged and from the deployment; readable by every signed-in principal. (GET /api/v1/mcp-servers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli mcp-servers list").arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_248() -> Command {
+    let mut node = Command::new("media-understanding-defaults")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_179());
+    node = node.subcommand(operation_180());
+    node
 }
 fn operation_179() -> Command {
-    Command::new("replace").about("Update Memory Automation").long_about("Update Memory Automation (PUT /api/v1/memories/{memory_id}/organization). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories organization replace --memory MEMORY_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_246() -> Command {
-    let mut node = Command::new("records")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_180());
-    node = node.subcommand(operation_181());
-    node = node.subcommand(operation_182());
-    node = node.subcommand(operation_183());
-    node = node.subcommand(operation_184());
-    node
+    Command::new("get").about("Get Media Defaults").long_about("Get Media Defaults (GET /api/v1/media-understanding-defaults). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli media-understanding-defaults get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_180() -> Command {
-    Command::new("list").about("List Records").long_about("List Records (GET /api/v1/memories/{memory_id}/records). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records list --memory MEMORY_ID").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Replace Media Defaults").long_about("Replaces all three kinds; each model must declare it understands its kind. Requires workspace admin. (PUT /api/v1/media-understanding-defaults). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli media-understanding-defaults replace --if-match IF_MATCH --body @request.json").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_181() -> Command {
-    Command::new("create").about("Add Record").long_about("Add Record (POST /api/v1/memories/{memory_id}/records). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records create --memory MEMORY_ID --body @request.json").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_182() -> Command {
-    Command::new("search").about("Search Records").long_about("The records most similar to the query; the query travels in the body, never the URL. (POST /api/v1/memories/{memory_id}/records/search). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records search MEMORY_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_183() -> Command {
-    Command::new("delete").about("Delete Record").long_about("Delete Record (DELETE /api/v1/memories/{memory_id}/records/{record_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records delete RECORD_ID --memory MEMORY_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("record_id")).arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_184() -> Command {
-    Command::new("replace").about("Update Record").long_about("Replace the record's text; records carry no version, so the last writer wins. (PUT /api/v1/memories/{memory_id}/records/{record_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records replace RECORD_ID --memory MEMORY_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("record_id")).arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_252() -> Command {
-    let mut node = Command::new("revisions")
+fn group_251() -> Command {
+    let mut node = Command::new("memories")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_181());
+    node = node.subcommand(operation_182());
+    node = node.subcommand(group_254());
+    node = node.subcommand(operation_184());
     node = node.subcommand(operation_185());
     node = node.subcommand(operation_186());
-    node = node.subcommand(operation_187());
-    node = node.subcommand(operation_188());
+    node = node.subcommand(group_259());
+    node = node.subcommand(group_266());
+    node = node.subcommand(group_269());
+    node = node.subcommand(group_275());
     node
 }
-fn operation_185() -> Command {
-    Command::new("delete").about("Purge History").long_about("Delete every retained revision of one file path. (DELETE /api/v1/memories/{memory_id}/revisions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories revisions delete --memory MEMORY_ID --path PATH").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_181() -> Command {
+    Command::new("list").about("List Memories").long_about("List Memories (GET /api/v1/memories). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories list").arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("kind").long("kind")).arg(Arg::new("type").long("type")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_186() -> Command {
-    Command::new("list").about("List Memory Revisions").long_about("List Memory Revisions (GET /api/v1/memories/{memory_id}/revisions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories revisions list --memory MEMORY_ID").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path")).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_182() -> Command {
+    Command::new("create").about("Create Memory").long_about("Create Memory (POST /api/v1/memories). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_187() -> Command {
-    Command::new("get").about("Get Memory Revision").long_about("Get Memory Revision (GET /api/v1/memories/{memory_id}/revisions/{seq}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories revisions get SEQ --memory MEMORY_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("seq")).arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_188() -> Command {
-    Command::new("restore").about("Restore Memory Revision").long_about("Set the path back to the content the change replaced; `If-Match` names the file there, if any. (POST /api/v1/memories/{memory_id}/revisions/{seq}/restore). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories revisions restore SEQ --memory MEMORY_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("seq")).arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_257() -> Command {
-    let mut node = Command::new("memory-organizations")
+fn group_254() -> Command {
+    let mut node = Command::new("guidance-presets")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_183());
+    node
+}
+fn operation_183() -> Command {
+    Command::new("list").about("List Memory Guidance Presets").long_about("List Memory Guidance Presets (GET /api/v1/memories/guidance-presets). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories guidance-presets list").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_184() -> Command {
+    Command::new("delete").about("Delete Memory").long_about("Delete Memory (DELETE /api/v1/memories/{memory_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories delete MEMORY_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_185() -> Command {
+    Command::new("get").about("Get Memory").long_about("Get Memory (GET /api/v1/memories/{memory_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories get MEMORY_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_186() -> Command {
+    Command::new("update").about("Update Memory").long_about("Update Memory (PATCH /api/v1/memories/{memory_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories update MEMORY_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_259() -> Command {
+    let mut node = Command::new("files")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_187());
+    node = node.subcommand(operation_188());
     node = node.subcommand(operation_189());
     node = node.subcommand(operation_190());
     node = node.subcommand(operation_191());
-    node = node.subcommand(group_261());
+    node = node.subcommand(operation_192());
     node
+}
+fn operation_187() -> Command {
+    Command::new("list").about("List Files").long_about("List Files (GET /api/v1/memories/{memory_id}/files). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files list --memory MEMORY_ID").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("prefix").long("prefix")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_188() -> Command {
+    Command::new("create").about("Create File").long_about("Create File (POST /api/v1/memories/{memory_id}/files). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files create --memory MEMORY_ID --body @request.json").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_189() -> Command {
-    Command::new("list").about("List Memory Organizations").long_about("List Memory Organizations (GET /api/v1/memory-organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-organizations list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("move").about("Move File").long_about("Move the source file `If-Match` names; the destination must be free. (POST /api/v1/memories/{memory_id}/files/move). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files move MEMORY_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_190() -> Command {
-    Command::new("create").about("Create Memory Organization").long_about("Create Memory Organization (POST /api/v1/memory-organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-organizations create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete File").long_about("Delete File (DELETE /api/v1/memories/{memory_id}/files/{path}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files delete --memory MEMORY_ID --path PATH --if-match IF_MATCH").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_191() -> Command {
-    Command::new("get").about("Get Memory Organization").long_about("Get Memory Organization (GET /api/v1/memory-organizations/{organization_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-organizations get ORGANIZATION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("organization_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_261() -> Command {
-    let mut node = Command::new("candidate")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_192());
-    node = node.subcommand(operation_193());
-    node = node.subcommand(operation_194());
-    node = node.subcommand(group_265());
-    node = node.subcommand(group_267());
-    node = node.subcommand(group_269());
-    node
+    Command::new("get").about("Read File").long_about("Read File (GET /api/v1/memories/{memory_id}/files/{path}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files get --memory MEMORY_ID --path PATH").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_192() -> Command {
-    Command::new("get").about("Get Organization Candidate").long_about("Get Organization Candidate (GET /api/v1/memory-organizations/{organization_id}/candidate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Replace File").long_about("Replace File (PUT /api/v1/memories/{memory_id}/files/{path}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories files replace --memory MEMORY_ID --path PATH --if-match IF_MATCH --body @request.json").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_266() -> Command {
+    let mut node = Command::new("organization")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_193());
+    node = node.subcommand(operation_194());
+    node
 }
 fn operation_193() -> Command {
-    Command::new("apply").about("Apply Organization Candidate").long_about("Apply Organization Candidate (POST /api/v1/memory-organizations/{organization_id}/candidate/apply). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate apply --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Memory Automation").long_about("Get Memory Automation (GET /api/v1/memories/{memory_id}/organization). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories organization get --memory MEMORY_ID").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_194() -> Command {
-    Command::new("discard").about("Discard Organization Candidate").long_about("Discard Organization Candidate (POST /api/v1/memory-organizations/{organization_id}/candidate/discard). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate discard").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Update Memory Automation").long_about("Update Memory Automation (PUT /api/v1/memories/{memory_id}/organization). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories organization replace --memory MEMORY_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_265() -> Command {
-    let mut node = Command::new("diff")
+fn group_269() -> Command {
+    let mut node = Command::new("records")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_195());
+    node = node.subcommand(operation_196());
+    node = node.subcommand(operation_197());
+    node = node.subcommand(operation_198());
+    node = node.subcommand(operation_199());
     node
 }
 fn operation_195() -> Command {
-    Command::new("get").about("Get Organization Candidate Diff").long_about("Get Organization Candidate Diff (GET /api/v1/memory-organizations/{organization_id}/candidate/diff). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate diff get --path PATH").arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_267() -> Command {
-    let mut node = Command::new("file")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_196());
-    node
+    Command::new("list").about("List Records").long_about("List Records (GET /api/v1/memories/{memory_id}/records). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records list --memory MEMORY_ID").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_196() -> Command {
-    Command::new("get").about("Get Organization Candidate File").long_about("Get Organization Candidate File (GET /api/v1/memory-organizations/{organization_id}/candidate/file). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate file get --path PATH --candidate-seq CANDIDATE_SEQ").arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("candidate_seq").long("candidate-seq").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } })).required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_269() -> Command {
-    let mut node = Command::new("replacement")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_197());
-    node
+    Command::new("create").about("Add Record").long_about("Add Record (POST /api/v1/memories/{memory_id}/records). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records create --memory MEMORY_ID --body @request.json").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_197() -> Command {
-    Command::new("get").about("Get Organization Candidate Replacement").long_about("Get Organization Candidate Replacement (GET /api/v1/memory-organizations/{organization_id}/candidate/replacement). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate replacement get --candidate-seq CANDIDATE_SEQ --target-seq TARGET_SEQ").arg(Arg::new("candidate_seq").long("candidate-seq").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } })).required_unless_present_any(["schema", "example"])).arg(Arg::new("target_seq").long("target-seq").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } })).required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("search").about("Search Records").long_about("The records most similar to the query; the query travels in the body, never the URL. (POST /api/v1/memories/{memory_id}/records/search). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records search MEMORY_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("memory_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_271() -> Command {
-    let mut node = Command::new("memory-providers")
+fn operation_198() -> Command {
+    Command::new("delete").about("Delete Record").long_about("Delete Record (DELETE /api/v1/memories/{memory_id}/records/{record_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records delete RECORD_ID --memory MEMORY_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("record_id")).arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_199() -> Command {
+    Command::new("replace").about("Update Record").long_about("Replace the record's text; records carry no version, so the last writer wins. (PUT /api/v1/memories/{memory_id}/records/{record_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories records replace RECORD_ID --memory MEMORY_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("record_id")).arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_275() -> Command {
+    let mut node = Command::new("revisions")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_198());
-    node = node.subcommand(operation_199());
     node = node.subcommand(operation_200());
     node = node.subcommand(operation_201());
     node = node.subcommand(operation_202());
     node = node.subcommand(operation_203());
     node
 }
-fn operation_198() -> Command {
-    Command::new("list").about("List memory providers").long_about("List memory providers (GET /api/v1/memory-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_199() -> Command {
-    Command::new("create").about("Create memory provider").long_about("Create memory provider (POST /api/v1/memory-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
 fn operation_200() -> Command {
-    Command::new("delete").about("Delete Memory Provider").long_about("Delete Memory Provider (DELETE /api/v1/memory-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Purge History").long_about("Delete every retained revision of one file path. (DELETE /api/v1/memories/{memory_id}/revisions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories revisions delete --memory MEMORY_ID --path PATH").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_201() -> Command {
-    Command::new("get").about("Get memory provider").long_about("Get memory provider (GET /api/v1/memory-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Memory Revisions").long_about("List Memory Revisions (GET /api/v1/memories/{memory_id}/revisions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories revisions list --memory MEMORY_ID").arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path")).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_202() -> Command {
-    Command::new("update").about("Update memory provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/memory-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Memory Revision").long_about("Get Memory Revision (GET /api/v1/memories/{memory_id}/revisions/{seq}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories revisions get SEQ --memory MEMORY_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("seq")).arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_203() -> Command {
-    Command::new("test").about("Test memory provider").long_about("Test memory provider (POST /api/v1/memory-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("restore").about("Restore Memory Revision").long_about("Set the path back to the content the change replaced; `If-Match` names the file there, if any. (POST /api/v1/memories/{memory_id}/revisions/{seq}/restore). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memories revisions restore SEQ --memory MEMORY_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("seq")).arg(Arg::new("memory_id").long("memory").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_278() -> Command {
-    let mut node = Command::new("memory-spaces")
+fn group_280() -> Command {
+    let mut node = Command::new("memory-organizations")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_204());
     node = node.subcommand(operation_205());
     node = node.subcommand(operation_206());
-    node = node.subcommand(operation_207());
-    node = node.subcommand(operation_208());
     node = node.subcommand(group_284());
-    node = node.subcommand(group_286());
-    node = node.subcommand(group_289());
     node
 }
 fn operation_204() -> Command {
-    Command::new("list").about("List Spaces").long_about("List Spaces (GET /api/v1/memory-spaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces list").arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("enabled").long("enabled")).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Memory Organizations").long_about("List Memory Organizations (GET /api/v1/memory-organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-organizations list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_205() -> Command {
-    Command::new("create").about("Create Space").long_about("Create Space (POST /api/v1/memory-spaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Memory Organization").long_about("Create Memory Organization (POST /api/v1/memory-organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-organizations create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_206() -> Command {
-    Command::new("delete").about("Delete Space").long_about("Delete Space (DELETE /api/v1/memory-spaces/{space_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces delete SPACE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("space_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_207() -> Command {
-    Command::new("get").about("Get Space").long_about("Get Space (GET /api/v1/memory-spaces/{space_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces get SPACE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("space_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_208() -> Command {
-    Command::new("update").about("Update Space").long_about("Update Space (PATCH /api/v1/memory-spaces/{space_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces update SPACE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("space_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Memory Organization").long_about("Get Memory Organization (GET /api/v1/memory-organizations/{organization_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-organizations get ORGANIZATION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("organization_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn group_284() -> Command {
-    let mut node = Command::new("organization")
+    let mut node = Command::new("candidate")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_207());
+    node = node.subcommand(operation_208());
     node = node.subcommand(operation_209());
+    node = node.subcommand(group_288());
+    node = node.subcommand(group_290());
+    node = node.subcommand(group_292());
     node
 }
-fn operation_209() -> Command {
-    Command::new("get").about("Get Space Organization").long_about("Get Space Organization (GET /api/v1/memory-spaces/{space_id}/organization). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces organization get --space SPACE_ID").arg(Arg::new("space_id").long("space").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_207() -> Command {
+    Command::new("get").about("Get Organization Candidate").long_about("Get Organization Candidate (GET /api/v1/memory-organizations/{organization_id}/candidate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_286() -> Command {
-    let mut node = Command::new("organizations")
+fn operation_208() -> Command {
+    Command::new("apply").about("Apply Organization Candidate").long_about("Apply Organization Candidate (POST /api/v1/memory-organizations/{organization_id}/candidate/apply). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate apply --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_209() -> Command {
+    Command::new("discard").about("Discard Organization Candidate").long_about("Discard Organization Candidate (POST /api/v1/memory-organizations/{organization_id}/candidate/discard). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate discard").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_288() -> Command {
+    let mut node = Command::new("diff")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_210());
-    node = node.subcommand(operation_211());
     node
 }
 fn operation_210() -> Command {
-    Command::new("list").about("List Space Organizations").long_about("List Space Organizations (GET /api/v1/memory-spaces/{space_id}/organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces organizations list --space SPACE_ID").arg(Arg::new("space_id").long("space").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Organization Candidate Diff").long_about("Get Organization Candidate Diff (GET /api/v1/memory-organizations/{organization_id}/candidate/diff). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate diff get --path PATH").arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_290() -> Command {
+    let mut node = Command::new("file")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_211());
+    node
 }
 fn operation_211() -> Command {
-    Command::new("create").about("Organize Space").long_about("Organize Space (POST /api/v1/memory-spaces/{space_id}/organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces organizations create --space SPACE_ID").arg(Arg::new("space_id").long("space").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Organization Candidate File").long_about("Get Organization Candidate File (GET /api/v1/memory-organizations/{organization_id}/candidate/file). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate file get --path PATH --candidate-seq CANDIDATE_SEQ").arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("candidate_seq").long("candidate-seq").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } })).required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_289() -> Command {
-    let mut node = Command::new("sessions")
+fn group_292() -> Command {
+    let mut node = Command::new("replacement")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_212());
     node
 }
 fn operation_212() -> Command {
-    Command::new("list").about("List Space Sessions").long_about("List Space Sessions (GET /api/v1/memory-spaces/{space_id}/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces sessions list --space SPACE_ID").arg(Arg::new("space_id").long("space").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Organization Candidate Replacement").long_about("Get Organization Candidate Replacement (GET /api/v1/memory-organizations/{organization_id}/candidate/replacement). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID memory-organizations candidate replacement get --candidate-seq CANDIDATE_SEQ --target-seq TARGET_SEQ").arg(Arg::new("candidate_seq").long("candidate-seq").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } })).required_unless_present_any(["schema", "example"])).arg(Arg::new("target_seq").long("target-seq").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } })).required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_291() -> Command {
-    let mut node = Command::new("metrics-dashboards")
+fn group_294() -> Command {
+    let mut node = Command::new("memory-providers")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_213());
     node = node.subcommand(operation_214());
-    node = node.subcommand(group_294());
+    node = node.subcommand(operation_215());
     node = node.subcommand(operation_216());
     node = node.subcommand(operation_217());
     node = node.subcommand(operation_218());
     node
 }
 fn operation_213() -> Command {
-    Command::new("list").about("List Dashboards").long_about("List Dashboards (GET /api/v1/metrics-dashboards). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List memory providers").long_about("List memory providers (GET /api/v1/memory-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_214() -> Command {
-    Command::new("create").about("Create Dashboard").long_about("Create Dashboard (POST /api/v1/metrics-dashboards). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_294() -> Command {
-    let mut node = Command::new("preset")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_215());
-    node
+    Command::new("create").about("Create memory provider").long_about("Create memory provider (POST /api/v1/memory-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_215() -> Command {
-    Command::new("get").about("Get Dashboard Preset").long_about("Get Dashboard Preset (GET /api/v1/metrics-dashboards/preset). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards preset get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete Memory Provider").long_about("Delete Memory Provider (DELETE /api/v1/memory-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_216() -> Command {
-    Command::new("delete").about("Delete Dashboard").long_about("Delete Dashboard (DELETE /api/v1/metrics-dashboards/{dashboard_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards delete DASHBOARD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("dashboard_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get memory provider").long_about("Get memory provider (GET /api/v1/memory-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_217() -> Command {
-    Command::new("get").about("Get Dashboard").long_about("Get Dashboard (GET /api/v1/metrics-dashboards/{dashboard_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards get DASHBOARD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("dashboard_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update memory provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/memory-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_218() -> Command {
-    Command::new("update").about("Update Dashboard").long_about("Update Dashboard (PATCH /api/v1/metrics-dashboards/{dashboard_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards update DASHBOARD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("dashboard_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("test").about("Test memory provider").long_about("Test memory provider (POST /api/v1/memory-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_299() -> Command {
-    let mut node = Command::new("metrics-data-sources")
+fn group_301() -> Command {
+    let mut node = Command::new("memory-spaces")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_219());
     node = node.subcommand(operation_220());
-    node = node.subcommand(group_302());
-    node = node.subcommand(group_304());
+    node = node.subcommand(operation_221());
+    node = node.subcommand(operation_222());
     node = node.subcommand(operation_223());
+    node = node.subcommand(group_307());
+    node = node.subcommand(group_309());
+    node = node.subcommand(group_312());
+    node
+}
+fn operation_219() -> Command {
+    Command::new("list").about("List Spaces").long_about("List Spaces (GET /api/v1/memory-spaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces list").arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("enabled").long("enabled")).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_220() -> Command {
+    Command::new("create").about("Create Space").long_about("Create Space (POST /api/v1/memory-spaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_221() -> Command {
+    Command::new("delete").about("Delete Space").long_about("Delete Space (DELETE /api/v1/memory-spaces/{space_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces delete SPACE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("space_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_222() -> Command {
+    Command::new("get").about("Get Space").long_about("Get Space (GET /api/v1/memory-spaces/{space_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces get SPACE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("space_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_223() -> Command {
+    Command::new("update").about("Update Space").long_about("Update Space (PATCH /api/v1/memory-spaces/{space_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces update SPACE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("space_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_307() -> Command {
+    let mut node = Command::new("organization")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_224());
+    node
+}
+fn operation_224() -> Command {
+    Command::new("get").about("Get Space Organization").long_about("Get Space Organization (GET /api/v1/memory-spaces/{space_id}/organization). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces organization get --space SPACE_ID").arg(Arg::new("space_id").long("space").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_309() -> Command {
+    let mut node = Command::new("organizations")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_225());
     node = node.subcommand(operation_226());
     node
 }
-fn operation_219() -> Command {
-    Command::new("list").about("List Metrics Data Sources").long_about("List Metrics Data Sources (GET /api/v1/metrics-data-sources). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_220() -> Command {
-    Command::new("create").about("Create Metrics Data Source").long_about("Create Metrics Data Source (POST /api/v1/metrics-data-sources). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_302() -> Command {
-    let mut node = Command::new("capabilities")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_221());
-    node
-}
-fn operation_221() -> Command {
-    Command::new("get").about("Get Metrics Capabilities").long_about("Get Metrics Capabilities (GET /api/v1/metrics-data-sources/capabilities). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources capabilities get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_304() -> Command {
-    let mut node = Command::new("deployment-preset")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_222());
-    node
-}
-fn operation_222() -> Command {
-    Command::new("get").about("Get Metrics Deployment Preset").long_about("Get Metrics Deployment Preset (GET /api/v1/metrics-data-sources/deployment-preset). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources deployment-preset get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_223() -> Command {
-    Command::new("delete").about("Delete Metrics Data Source").long_about("Delete Metrics Data Source (DELETE /api/v1/metrics-data-sources/{source_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources delete SOURCE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("source_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_224() -> Command {
-    Command::new("get").about("Get Metrics Data Source").long_about("Get Metrics Data Source (GET /api/v1/metrics-data-sources/{source_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources get SOURCE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("source_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
 fn operation_225() -> Command {
-    Command::new("update").about("Update Metrics Data Source").long_about("Update Metrics Data Source (PATCH /api/v1/metrics-data-sources/{source_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources update SOURCE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("source_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Space Organizations").long_about("List Space Organizations (GET /api/v1/memory-spaces/{space_id}/organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces organizations list --space SPACE_ID").arg(Arg::new("space_id").long("space").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_226() -> Command {
-    Command::new("query").about("Query Metrics Data Source").long_about("Query Metrics Data Source (POST /api/v1/metrics-data-sources/{source_id}/query). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources query SOURCE_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("source_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Organize Space").long_about("Organize Space (POST /api/v1/memory-spaces/{space_id}/organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces organizations create --space SPACE_ID").arg(Arg::new("space_id").long("space").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_310() -> Command {
-    let mut node = Command::new("model-catalog")
+fn group_312() -> Command {
+    let mut node = Command::new("sessions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_227());
     node
 }
 fn operation_227() -> Command {
-    Command::new("list").about("Get Model Catalog").long_about("Read public model metadata and prices. Filter by provider and model to avoid a large full-catalog response.\n\nBoth filters match exactly and combine with AND; omitted filters leave that dimension unrestricted.\nNo match returns empty items with the catalog status. Refreshes always fetch the full catalog when due.\nCopy the selected item's characteristics, pricing and ref into model config, pricing and catalog_ref when saving. (GET /api/v1/model-catalog). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-catalog list").arg(Arg::new("provider").long("provider")).arg(Arg::new("model").long("model")).arg(Arg::new("view").long("view")).arg(Arg::new("query").long("query")).arg(Arg::new("capability").long("capability")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("section").long("section").value_parser(["all", "characteristics", "pricing"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("text_limit").long("text-limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Space Sessions").long_about("List Space Sessions (GET /api/v1/memory-spaces/{space_id}/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli memory-spaces sessions list --space SPACE_ID").arg(Arg::new("space_id").long("space").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_312() -> Command {
-    let mut node = Command::new("model-providers")
+fn group_314() -> Command {
+    let mut node = Command::new("metrics-dashboards")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_228());
     node = node.subcommand(operation_229());
-    node = node.subcommand(operation_230());
+    node = node.subcommand(group_317());
     node = node.subcommand(operation_231());
     node = node.subcommand(operation_232());
     node = node.subcommand(operation_233());
-    node = node.subcommand(operation_234());
-    node = node.subcommand(group_320());
-    node = node.subcommand(group_324());
     node
 }
 fn operation_228() -> Command {
-    Command::new("list").about("List model providers").long_about("List model providers (GET /api/v1/model-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Dashboards").long_about("List Dashboards (GET /api/v1/metrics-dashboards). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_229() -> Command {
-    Command::new("create").about("Create model provider").long_about("Create model provider (POST /api/v1/model-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Dashboard").long_about("Create Dashboard (POST /api/v1/metrics-dashboards). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_317() -> Command {
+    let mut node = Command::new("preset")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_230());
+    node
 }
 fn operation_230() -> Command {
-    Command::new("delete").about("Delete Model Provider").long_about("Delete Model Provider (DELETE /api/v1/model-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Dashboard Preset").long_about("Get Dashboard Preset (GET /api/v1/metrics-dashboards/preset). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards preset get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_231() -> Command {
-    Command::new("get").about("Get model provider").long_about("Get model provider (GET /api/v1/model-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete Dashboard").long_about("Delete Dashboard (DELETE /api/v1/metrics-dashboards/{dashboard_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards delete DASHBOARD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("dashboard_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_232() -> Command {
-    Command::new("update").about("Update model provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/model-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Dashboard").long_about("Get Dashboard (GET /api/v1/metrics-dashboards/{dashboard_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards get DASHBOARD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("dashboard_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_233() -> Command {
-    Command::new("authorize").about("Authorize Model").long_about("Authorize Model (POST /api/v1/model-providers/{provider_id}/authorize). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers authorize PROVIDER_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Dashboard").long_about("Update Dashboard (PATCH /api/v1/metrics-dashboards/{dashboard_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-dashboards update DASHBOARD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("dashboard_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_234() -> Command {
-    Command::new("test").about("Test model provider").long_about("Test model provider (POST /api/v1/model-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_320() -> Command {
-    let mut node = Command::new("authorization")
+fn group_322() -> Command {
+    let mut node = Command::new("metrics-data-sources")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_234());
     node = node.subcommand(operation_235());
-    node = node.subcommand(operation_236());
-    node = node.subcommand(operation_237());
-    node
-}
-fn operation_235() -> Command {
-    Command::new("delete").about("Disconnect Model Authorization").long_about("Disconnect Model Authorization (DELETE /api/v1/model-providers/{provider_id}/authorization). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers authorization delete --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_236() -> Command {
-    Command::new("get").about("Model Authorization").long_about("Model Authorization (GET /api/v1/model-providers/{provider_id}/authorization). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers authorization get --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_237() -> Command {
-    Command::new("callback").about("Complete Model Authorization").long_about("Complete Model Authorization (POST /api/v1/model-providers/{provider_id}/authorization/callback). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers authorization callback PROVIDER_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_324() -> Command {
-    let mut node = Command::new("models")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
+    node = node.subcommand(group_325());
+    node = node.subcommand(group_327());
     node = node.subcommand(operation_238());
-    node
-}
-fn operation_238() -> Command {
-    Command::new("get").about("Discover Model Provider Models").long_about("Discover Model Provider Models (GET /api/v1/model-providers/{provider_id}/models). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers models get --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_326() -> Command {
-    let mut node = Command::new("models")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_239());
     node = node.subcommand(operation_240());
     node = node.subcommand(operation_241());
-    node = node.subcommand(operation_242());
-    node = node.subcommand(operation_243());
     node
 }
-fn operation_239() -> Command {
-    Command::new("list").about("List Models").long_about("List Models (GET /api/v1/models). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_234() -> Command {
+    Command::new("list").about("List Metrics Data Sources").long_about("List Metrics Data Sources (GET /api/v1/metrics-data-sources). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_240() -> Command {
-    Command::new("create").about("Create Model").long_about("Needs `write` on the workspace and on the model's provider, whose credential the model spends. (POST /api/v1/models). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_235() -> Command {
+    Command::new("create").about("Create Metrics Data Source").long_about("Create Metrics Data Source (POST /api/v1/metrics-data-sources). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_241() -> Command {
-    Command::new("get").about("Get Model").long_about("Get Model (GET /api/v1/models/{key}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models get KEY").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_242() -> Command {
-    Command::new("update").about("Update Model").long_about("A configuration change also needs `write` on the model's provider. (PATCH /api/v1/models/{key}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models update KEY --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_243() -> Command {
-    Command::new("duplicate").about("Duplicate Model").long_about("Duplicate Model (POST /api/v1/models/{key}/duplicate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models duplicate KEY --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_332() -> Command {
-    let mut node = Command::new("organizations")
+fn group_325() -> Command {
+    let mut node = Command::new("capabilities")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_236());
+    node
+}
+fn operation_236() -> Command {
+    Command::new("get").about("Get Metrics Capabilities").long_about("Get Metrics Capabilities (GET /api/v1/metrics-data-sources/capabilities). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources capabilities get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_327() -> Command {
+    let mut node = Command::new("deployment-preset")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_237());
+    node
+}
+fn operation_237() -> Command {
+    Command::new("get").about("Get Metrics Deployment Preset").long_about("Get Metrics Deployment Preset (GET /api/v1/metrics-data-sources/deployment-preset). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources deployment-preset get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_238() -> Command {
+    Command::new("delete").about("Delete Metrics Data Source").long_about("Delete Metrics Data Source (DELETE /api/v1/metrics-data-sources/{source_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources delete SOURCE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("source_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_239() -> Command {
+    Command::new("get").about("Get Metrics Data Source").long_about("Get Metrics Data Source (GET /api/v1/metrics-data-sources/{source_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources get SOURCE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("source_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_240() -> Command {
+    Command::new("update").about("Update Metrics Data Source").long_about("Update Metrics Data Source (PATCH /api/v1/metrics-data-sources/{source_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources update SOURCE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("source_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_241() -> Command {
+    Command::new("query").about("Query Metrics Data Source").long_about("Query Metrics Data Source (POST /api/v1/metrics-data-sources/{source_id}/query). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli metrics-data-sources query SOURCE_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("source_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_333() -> Command {
+    let mut node = Command::new("model-catalog")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_242());
+    node
+}
+fn operation_242() -> Command {
+    Command::new("list").about("Get Model Catalog").long_about("Read public model metadata and prices. Filter by provider and model to avoid a large full-catalog response.\n\nBoth filters match exactly and combine with AND; omitted filters leave that dimension unrestricted.\nNo match returns empty items with the catalog status. Refreshes always fetch the full catalog when due.\nSelect characteristics and catalog provenance here. Models follow their exact Harness pricing channel by default. (GET /api/v1/model-catalog). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-catalog list").arg(Arg::new("provider").long("provider")).arg(Arg::new("model").long("model")).arg(Arg::new("view").long("view")).arg(Arg::new("query").long("query")).arg(Arg::new("capability").long("capability")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("section").long("section").value_parser(["all", "characteristics", "pricing"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("text_limit").long("text-limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_335() -> Command {
+    let mut node = Command::new("model-providers")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_243());
     node = node.subcommand(operation_244());
     node = node.subcommand(operation_245());
     node = node.subcommand(operation_246());
-    node = node.subcommand(group_336());
-    node = node.subcommand(group_339());
-    node = node.subcommand(group_341());
-    node = node.subcommand(group_346());
-    node = node.subcommand(group_350());
-    node = node.subcommand(group_355());
-    node = node.subcommand(group_358());
-    node = node.subcommand(group_360());
-    node
-}
-fn operation_244() -> Command {
-    Command::new("list").about("List Organizations").long_about("List Organizations (GET /api/v1/organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli organizations list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_245() -> Command {
-    Command::new("get").about("Get Organization").long_about("Get Organization (GET /api/v1/organizations/{organization_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli organizations get ORGANIZATION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("organization_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_246() -> Command {
-    Command::new("update").about("Update Organization").long_about("Update Organization (PATCH /api/v1/organizations/{organization_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli organizations update ORGANIZATION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("organization_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_336() -> Command {
-    let mut node = Command::new("app-plugins")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_247());
     node = node.subcommand(operation_248());
+    node = node.subcommand(operation_249());
+    node = node.subcommand(group_343());
+    node = node.subcommand(group_347());
+    node = node.subcommand(group_349());
     node
+}
+fn operation_243() -> Command {
+    Command::new("list").about("List model providers").long_about("List model providers (GET /api/v1/model-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_244() -> Command {
+    Command::new("create").about("Create model provider").long_about("Create model provider (POST /api/v1/model-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_245() -> Command {
+    Command::new("delete").about("Delete Model Provider").long_about("Delete Model Provider (DELETE /api/v1/model-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_246() -> Command {
+    Command::new("get").about("Get model provider").long_about("Get model provider (GET /api/v1/model-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_247() -> Command {
-    Command::new("list").about("List App Plugins").long_about("Organization administration is intentionally outside the MCP management surface. (GET /api/v1/organizations/{organization_id}/app-plugins). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations app-plugins list").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update model provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/model-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_248() -> Command {
-    Command::new("replace").about("Update App Plugin").long_about("Update App Plugin (PUT /api/v1/organizations/{organization_id}/app-plugins/{app_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations app-plugins replace APP_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_339() -> Command {
-    let mut node = Command::new("audit-events")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_249());
-    node
+    Command::new("authorize").about("Authorize Model").long_about("Authorize Model (POST /api/v1/model-providers/{provider_id}/authorize). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers authorize PROVIDER_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_249() -> Command {
-    Command::new("list").about("List Organization Audit Events").long_about("List Organization Audit Events (GET /api/v1/organizations/{organization_id}/audit-events). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations audit-events list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("test").about("Test model provider").long_about("Test model provider (POST /api/v1/model-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_341() -> Command {
-    let mut node = Command::new("grants")
+fn group_343() -> Command {
+    let mut node = Command::new("authorization")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_250());
     node = node.subcommand(operation_251());
     node = node.subcommand(operation_252());
-    node = node.subcommand(operation_253());
     node
 }
 fn operation_250() -> Command {
-    Command::new("list").about("List Organization Grants").long_about("List Organization Grants (GET /api/v1/organizations/{organization_id}/grants). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations grants list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Disconnect Model Authorization").long_about("Disconnect Model Authorization (DELETE /api/v1/model-providers/{provider_id}/authorization). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers authorization delete --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_251() -> Command {
-    Command::new("create").about("Create Organization Grant").long_about("Create Organization Grant (POST /api/v1/organizations/{organization_id}/grants). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations grants create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Model Authorization").long_about("Model Authorization (GET /api/v1/model-providers/{provider_id}/authorization). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers authorization get --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_252() -> Command {
-    Command::new("delete").about("Delete Organization Grant").long_about("Delete Organization Grant (DELETE /api/v1/organizations/{organization_id}/grants/{grant_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations grants delete GRANT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("grant_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("callback").about("Complete Model Authorization").long_about("Complete Model Authorization (POST /api/v1/model-providers/{provider_id}/authorization/callback). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers authorization callback PROVIDER_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_347() -> Command {
+    let mut node = Command::new("catalog-pricing")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_253());
+    node
 }
 fn operation_253() -> Command {
-    Command::new("update").about("Change Organization Grant").long_about("The grant is replaced: the result carries its new ID. (PATCH /api/v1/organizations/{organization_id}/grants/{grant_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations grants update GRANT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("grant_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Preview Model Catalog Pricing").long_about("Preview the catalog price on the provider's exact channel for a proposed model. (GET /api/v1/model-providers/{provider_id}/catalog-pricing). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers catalog-pricing get --provider PROVIDER_ID --model-name MODEL_NAME").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("model_name").long("model-name").required_unless_present_any(["schema", "example"])).arg(Arg::new("model_api").long("model-api")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_346() -> Command {
-    let mut node = Command::new("icon")
+fn group_349() -> Command {
+    let mut node = Command::new("models")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_254());
-    node = node.subcommand(operation_255());
-    node = node.subcommand(operation_256());
     node
 }
 fn operation_254() -> Command {
-    Command::new("delete").about("Delete Organization Icon").long_about("Delete Organization Icon (DELETE /api/v1/organizations/{organization_id}/icon). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations icon delete --if-match IF_MATCH").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Discover Model Provider Models").long_about("Discover Model Provider Models (GET /api/v1/model-providers/{provider_id}/models). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli model-providers models get --provider PROVIDER_ID").arg(Arg::new("provider_id").long("provider").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_255() -> Command {
-    Command::new("get").about("Get Organization Icon").long_about("Get Organization Icon (GET /api/v1/organizations/{organization_id}/icon). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations icon get --output FILE").arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_256() -> Command {
-    Command::new("replace").about("Put Organization Icon").long_about("Put Organization Icon (PUT /api/v1/organizations/{organization_id}/icon). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations icon replace --if-match IF_MATCH --content-type CONTENT_TYPE --file FILE").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("content_type").long("content-type").required_unless_present_any(["schema", "example"])).arg(Arg::new("file").long("file").required_unless_present_any(["schema", "example"]).help("File path or - for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_350() -> Command {
-    let mut node = Command::new("invitations")
+fn group_351() -> Command {
+    let mut node = Command::new("models")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_255());
+    node = node.subcommand(operation_256());
     node = node.subcommand(operation_257());
     node = node.subcommand(operation_258());
     node = node.subcommand(operation_259());
+    node = node.subcommand(group_357());
+    node
+}
+fn operation_255() -> Command {
+    Command::new("list").about("List Models").long_about("List Models (GET /api/v1/models). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("include_pricing_status").long("include-pricing-status")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_256() -> Command {
+    Command::new("create").about("Create Model").long_about("Needs `write` on the workspace and on the model's provider, whose credential the model spends. (POST /api/v1/models). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_257() -> Command {
+    Command::new("get").about("Get Model").long_about("Get Model (GET /api/v1/models/{key}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models get KEY").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_258() -> Command {
+    Command::new("update").about("Update Model").long_about("A configuration change also needs `write` on the model's provider. (PATCH /api/v1/models/{key}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models update KEY --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_259() -> Command {
+    Command::new("duplicate").about("Duplicate Model").long_about("Duplicate Model (POST /api/v1/models/{key}/duplicate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models duplicate KEY --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_357() -> Command {
+    let mut node = Command::new("pricing")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_260());
     node
 }
-fn operation_257() -> Command {
-    Command::new("list").about("List Organization Invitations").long_about("List Organization Invitations (GET /api/v1/organizations/{organization_id}/invitations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invitations list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_258() -> Command {
-    Command::new("create").about("Create Organization Invitation").long_about("Create Organization Invitation (POST /api/v1/organizations/{organization_id}/invitations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invitations create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_259() -> Command {
-    Command::new("resend").about("Resend Organization Invitation").long_about("Resend Organization Invitation (POST /api/v1/organizations/{organization_id}/invitations/{invitation_id}/resend). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invitations resend INVITATION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
 fn operation_260() -> Command {
-    Command::new("revoke").about("Revoke Organization Invitation").long_about("Revoke Organization Invitation (POST /api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invitations revoke INVITATION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Model Pricing").long_about("Read the current pricing policy and price entry for a configured model. (GET /api/v1/models/{key}/pricing). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli models pricing get --key KEY").arg(Arg::new("key").long("key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_355() -> Command {
-    let mut node = Command::new("members")
+fn group_359() -> Command {
+    let mut node = Command::new("organizations")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_261());
     node = node.subcommand(operation_262());
+    node = node.subcommand(operation_263());
+    node = node.subcommand(group_363());
+    node = node.subcommand(group_367());
+    node = node.subcommand(group_369());
+    node = node.subcommand(group_374());
+    node = node.subcommand(group_378());
+    node = node.subcommand(group_383());
+    node = node.subcommand(group_387());
+    node = node.subcommand(group_390());
+    node = node.subcommand(group_392());
     node
 }
 fn operation_261() -> Command {
-    Command::new("list").about("List Members").long_about("List Members (GET /api/v1/organizations/{organization_id}/members). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations members list").arg(Arg::new("kind").long("kind").value_parser(["user", "service_account"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Organizations").long_about("List Organizations (GET /api/v1/organizations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli organizations list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_262() -> Command {
-    Command::new("password_reset").about("Reset Member Password").long_about("Reset Member Password (POST /api/v1/organizations/{organization_id}/members/{user_id}/password-reset). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations members password_reset USER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("user_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_358() -> Command {
-    let mut node = Command::new("update-notices")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_263());
-    node
+    Command::new("get").about("Get Organization").long_about("Get Organization (GET /api/v1/organizations/{organization_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli organizations get ORGANIZATION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("organization_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_263() -> Command {
-    Command::new("get").about("Get Update Notices").long_about("Read the Control process's cached release and security notices as an organization administrator. (GET /api/v1/organizations/{organization_id}/update-notices). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations update-notices get").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Organization").long_about("Update Organization (PATCH /api/v1/organizations/{organization_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli organizations update ORGANIZATION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("organization_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_360() -> Command {
-    let mut node = Command::new("workspaces")
+fn group_363() -> Command {
+    let mut node = Command::new("app-plugins")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_264());
     node = node.subcommand(operation_265());
-    node
-}
-fn operation_264() -> Command {
-    Command::new("list").about("List Organization Workspaces").long_about("List Organization Workspaces (GET /api/v1/organizations/{organization_id}/workspaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations workspaces list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_265() -> Command {
-    Command::new("create").about("Create Workspace").long_about("Create Workspace (POST /api/v1/organizations/{organization_id}/workspaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations workspaces create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_363() -> Command {
-    let mut node = Command::new("plugins")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_266());
     node
 }
-fn operation_266() -> Command {
-    Command::new("list").about("List Plugins").long_about("The plugins loaded by this Control process, without constructing or executing instances. (GET /api/v1/plugins). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli plugins list").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_264() -> Command {
+    Command::new("list").about("List App Plugins").long_about("Organization administration is intentionally outside the MCP management surface. (GET /api/v1/organizations/{organization_id}/app-plugins). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations app-plugins list").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_365() -> Command {
-    let mut node = Command::new("provider-types")
+fn operation_265() -> Command {
+    Command::new("update").about("Update App Plugin Defaults").long_about("Update organization-level App plugin preferences (default Console theme); outside MCP. (PATCH /api/v1/organizations/{organization_id}/app-plugins). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations app-plugins update --if-match IF_MATCH --body @request.json").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_266() -> Command {
+    Command::new("replace").about("Update App Plugin").long_about("Update App Plugin (PUT /api/v1/organizations/{organization_id}/app-plugins/{app_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations app-plugins replace APP_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_367() -> Command {
+    let mut node = Command::new("audit-events")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_267());
     node
 }
 fn operation_267() -> Command {
-    Command::new("list").about("List Provider Types").long_about("List Provider Types (GET /api/v1/provider-types/{kind}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli provider-types list KIND").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("kind")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Organization Audit Events").long_about("List Organization Audit Events (GET /api/v1/organizations/{organization_id}/audit-events). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations audit-events list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_367() -> Command {
-    let mut node = Command::new("realtime")
+fn group_369() -> Command {
+    let mut node = Command::new("grants")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_268());
-    node = node.subcommand(group_369());
+    node = node.subcommand(operation_269());
+    node = node.subcommand(operation_270());
+    node = node.subcommand(operation_271());
     node
 }
 fn operation_268() -> Command {
-    Command::new("get").about("Check Realtime availability (Alpha)").long_about("Report Alpha native live API capabilities for the selected Agent and Thread. (GET /api/v1/realtime). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli realtime get --agent-id AGENT_ID").arg(Arg::new("agent_id").long("agent-id").required_unless_present_any(["schema", "example"])).arg(Arg::new("agent_revision_id").long("agent-revision-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("fork_run_id").long("fork-run-id")).arg(Arg::new("model").long("model")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_369() -> Command {
-    let mut node = Command::new("sessions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_269());
-    node
+    Command::new("list").about("List Organization Grants").long_about("List Organization Grants (GET /api/v1/organizations/{organization_id}/grants). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations grants list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_269() -> Command {
-    Command::new("create").about("Create a Realtime session ticket (Alpha)").long_about("Issue a single-use ticket for the Alpha Realtime WebSocket at `/api/v1/workspaces/{workspace_id}/realtime`. (POST /api/v1/realtime/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli realtime sessions create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Organization Grant").long_about("Create Organization Grant (POST /api/v1/organizations/{organization_id}/grants). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations grants create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_371() -> Command {
-    let mut node = Command::new("runs")
+fn operation_270() -> Command {
+    Command::new("delete").about("Delete Organization Grant").long_about("Delete Organization Grant (DELETE /api/v1/organizations/{organization_id}/grants/{grant_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations grants delete GRANT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("grant_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_271() -> Command {
+    Command::new("update").about("Change Organization Grant").long_about("The grant is replaced: the result carries its new ID. (PATCH /api/v1/organizations/{organization_id}/grants/{grant_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations grants update GRANT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("grant_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_374() -> Command {
+    let mut node = Command::new("icon")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_270());
-    node = node.subcommand(operation_271());
     node = node.subcommand(operation_272());
     node = node.subcommand(operation_273());
     node = node.subcommand(operation_274());
-    node = node.subcommand(operation_275());
-    node = node.subcommand(group_378());
-    node = node.subcommand(group_380());
-    node = node.subcommand(group_386());
-    node = node.subcommand(group_391());
-    node = node.subcommand(group_393());
-    node = node.subcommand(group_395());
-    node = node.subcommand(group_399());
-    node = node.subcommand(group_401());
     node
-}
-fn operation_270() -> Command {
-    Command::new("list").about("List Runs").long_about("List Runs (GET /api/v1/runs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs list").arg(Arg::new("text_query").long("text-query")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("session_id").long("session-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("status").long("status").value_parser(["accepted", "running", "waiting", "completed", "failed", "cancelled"])).arg(Arg::new("created_after").long("created-after")).arg(Arg::new("created_before").long("created-before")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_271() -> Command {
-    Command::new("get").about("Get Run").long_about("Get Run (GET /api/v1/runs/{run_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs get RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("view").long("view")).arg(Arg::new("section").long("section").value_parser(["input", "output", "failure", "resume", "pending", "options", "environment_mounts", "memory_mounts", "usage_at_seal", "labels"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_272() -> Command {
-    Command::new("update").about("Update Run").long_about("Labels only. (PATCH /api/v1/runs/{run_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs update RUN_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete Organization Icon").long_about("Delete Organization Icon (DELETE /api/v1/organizations/{organization_id}/icon). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations icon delete --if-match IF_MATCH").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_273() -> Command {
-    Command::new("cancel").about("Cancel Run").long_about("Cancel Run (POST /api/v1/runs/{run_id}/cancel). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs cancel RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Organization Icon").long_about("Get Organization Icon (GET /api/v1/organizations/{organization_id}/icon). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations icon get --output FILE").arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_274() -> Command {
-    Command::new("fork").about("Fork Run").long_about("A new thread in the run's session that continues from this run's committed history. (POST /api/v1/runs/{run_id}/fork). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs fork RUN_ID --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_275() -> Command {
-    Command::new("resume").about("Resume Run").long_about("Answer the exact waiting run's approvals, client tools and user questions; the successor continues from them. (POST /api/v1/runs/{run_id}/resume). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs resume RUN_ID --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Put Organization Icon").long_about("Put Organization Icon (PUT /api/v1/organizations/{organization_id}/icon). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations icon replace --if-match IF_MATCH --content-type CONTENT_TYPE --file FILE").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("content_type").long("content-type").required_unless_present_any(["schema", "example"])).arg(Arg::new("file").long("file").required_unless_present_any(["schema", "example"]).help("File path or - for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn group_378() -> Command {
-    let mut node = Command::new("agent")
+    let mut node = Command::new("invitations")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_275());
     node = node.subcommand(operation_276());
-    node
-}
-fn operation_276() -> Command {
-    Command::new("get").about("Get Run Agent").long_about("The frozen revision and effective configuration. Section reads are versioned fragments, never writable configs. (GET /api/v1/runs/{run_id}/agent). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs agent get --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view")).arg(Arg::new("section").long("section").value_parser(["original", "effective", "overrides"])).arg(Arg::new("part").long("part").value_parser(["all", "model", "model_settings", "model_characteristics", "summarize", "instructions", "toolsets", "skills", "skill_sync", "connection_tools", "tool_search", "builtin_skills", "client_tools", "user_questions", "async_user_questions", "subagents", "reviewer", "media_understanding", "plugins", "output_spec", "retries", "default_environment_template_id", "default_environment_id", "lazy_environment", "memory_mounts", "memory"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_380() -> Command {
-    let mut node = Command::new("apps")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_277());
-    node = node.subcommand(group_382());
-    node = node.subcommand(group_384());
-    node
-}
-fn operation_277() -> Command {
-    Command::new("open").about("Open Run App").long_about("Open a saved MCP App with freshly read HTML and its original tool result. (POST /api/v1/runs/{run_id}/apps/{app_id}/open). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs apps open APP_ID --run RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_382() -> Command {
-    let mut node = Command::new("resources")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_278());
     node
 }
-fn operation_278() -> Command {
-    Command::new("read").about("Read Run App Resource").long_about("Read the HTML resource bound to a saved MCP App. (POST /api/v1/runs/{run_id}/apps/{app_id}/resources/read). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs apps resources read APP_ID --run RUN_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_275() -> Command {
+    Command::new("list").about("List Organization Invitations").long_about("List Organization Invitations (GET /api/v1/organizations/{organization_id}/invitations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invitations list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_384() -> Command {
-    let mut node = Command::new("tools")
+fn operation_276() -> Command {
+    Command::new("create").about("Create Organization Invitation").long_about("Create Organization Invitation (POST /api/v1/organizations/{organization_id}/invitations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invitations create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_277() -> Command {
+    Command::new("resend").about("Resend Organization Invitation").long_about("Resend Organization Invitation (POST /api/v1/organizations/{organization_id}/invitations/{invitation_id}/resend). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invitations resend INVITATION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_278() -> Command {
+    Command::new("revoke").about("Revoke Organization Invitation").long_about("Revoke Organization Invitation (POST /api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invitations revoke INVITATION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_383() -> Command {
+    let mut node = Command::new("invite-links")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_279());
+    node = node.subcommand(operation_280());
+    node = node.subcommand(operation_281());
     node
 }
 fn operation_279() -> Command {
-    Command::new("call").about("Call Run App Tool").long_about("Call an App-visible tool on the saved connection without starting a Run. (POST /api/v1/runs/{run_id}/apps/{app_id}/tools/call). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs apps tools call APP_ID --run RUN_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_386() -> Command {
-    let mut node = Command::new("attempts")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_280());
-    node = node.subcommand(operation_281());
-    node = node.subcommand(group_389());
-    node
+    Command::new("list").about("List Organization Invite Links").long_about("List Organization Invite Links (GET /api/v1/organizations/{organization_id}/invite-links). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invite-links list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_280() -> Command {
-    Command::new("list").about("List Run Attempts").long_about("List Run Attempts (GET /api/v1/runs/{run_id}/attempts). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs attempts list --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Organization Invite Link").long_about("Create Organization Invite Link (POST /api/v1/organizations/{organization_id}/invite-links). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invite-links create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_281() -> Command {
-    Command::new("get").about("Get Run Attempt").long_about("Get Run Attempt (GET /api/v1/runs/{run_id}/attempts/{attempt_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs attempts get ATTEMPT_ID --run RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("attempt_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("revoke").about("Revoke Organization Invite Link").long_about("Revoke Organization Invite Link (POST /api/v1/organizations/{organization_id}/invite-links/{link_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations invite-links revoke LINK_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("link_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_389() -> Command {
-    let mut node = Command::new("trace")
+fn group_387() -> Command {
+    let mut node = Command::new("members")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_282());
-    node
-}
-fn operation_282() -> Command {
-    Command::new("list").about("List Attempt Spans").long_about("The attempt's spans, including its inline child runs. (GET /api/v1/runs/{run_id}/attempts/{attempt_id}/trace). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs attempts trace list --run RUN_ID --attempt ATTEMPT_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("attempt_id").long("attempt").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view")).arg(Arg::new("status").long("status").value_parser(["ok", "error"])).arg(Arg::new("kind").long("kind")).arg(Arg::new("tool_name").long("tool-name")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_391() -> Command {
-    let mut node = Command::new("contents")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_283());
     node
 }
-fn operation_283() -> Command {
-    Command::new("get").about("Get Run Content").long_about("The complete value behind a committed display reference. (GET /api/v1/runs/{run_id}/contents/{content_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs contents get CONTENT_ID --run RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("content_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view")).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_282() -> Command {
+    Command::new("list").about("List Members").long_about("List Members (GET /api/v1/organizations/{organization_id}/members). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations members list").arg(Arg::new("kind").long("kind").value_parser(["user", "service_account"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_393() -> Command {
-    let mut node = Command::new("images")
+fn operation_283() -> Command {
+    Command::new("password_reset").about("Reset Member Password").long_about("Reset Member Password (POST /api/v1/organizations/{organization_id}/members/{user_id}/password-reset). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations members password_reset USER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("user_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_390() -> Command {
+    let mut node = Command::new("update-notices")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_284());
     node
 }
 fn operation_284() -> Command {
-    Command::new("get").about("Run Image").long_about("Read a retained screenshot from committed Run history. Binary media is not an MCP query endpoint. (GET /api/v1/runs/{run_id}/images/{image_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs images get IMAGE_ID --run RUN_ID --output FILE").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("image_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Update Notices").long_about("Read the Control process's cached release and security notices as an organization administrator. (GET /api/v1/organizations/{organization_id}/update-notices). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations update-notices get").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_395() -> Command {
-    let mut node = Command::new("items")
+fn group_392() -> Command {
+    let mut node = Command::new("workspaces")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_285());
-    node = node.subcommand(group_397());
-    node
-}
-fn operation_285() -> Command {
-    Command::new("get").about("List Run Items").long_about("A run's committed display items by ordinal. Detailed unfiltered reads default to the newest items and full tail.\nCompact or filtered reads start at the oldest ordinal and strictly honor limit. Use exclusive before/after\npositions, then follow next_before/next_after even when a filtered page is empty. (GET /api/v1/runs/{run_id}/items). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs items get --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("before").long("before").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("after").long("after").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("view").long("view")).arg(Arg::new("kind").long("kind")).arg(Arg::new("state").long("state")).arg(Arg::new("tool_name").long("tool-name")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_397() -> Command {
-    let mut node = Command::new("content")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_286());
     node
 }
-fn operation_286() -> Command {
-    Command::new("get").about("Read Run Item Content").long_about("Read one display field or follow its retained content reference, under the run's existing authorization. (GET /api/v1/runs/{run_id}/items/{item_id}/content). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs items content get --run RUN_ID --item ITEM_ID --ordinal ORDINAL").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("item_id").long("item").required_unless_present_any(["schema", "example"])).arg(Arg::new("ordinal").long("ordinal").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } })).required_unless_present_any(["schema", "example"])).arg(Arg::new("field").long("field").value_parser(["all", "text", "arguments", "result", "value", "result_parts", "metadata", "failure"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_285() -> Command {
+    Command::new("list").about("List Organization Workspaces").long_about("List Organization Workspaces (GET /api/v1/organizations/{organization_id}/workspaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations workspaces list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_399() -> Command {
-    let mut node = Command::new("lineage")
+fn operation_286() -> Command {
+    Command::new("create").about("Create Workspace").long_about("Create Workspace (POST /api/v1/organizations/{organization_id}/workspaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --organization ORGANIZATION_ID organizations workspaces create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_395() -> Command {
+    let mut node = Command::new("plugins")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_287());
     node
 }
 fn operation_287() -> Command {
-    Command::new("list").about("Get Run Lineage").long_about("The run and its ancestors, nearest first, across fork origins. (GET /api/v1/runs/{run_id}/lineage). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs lineage list --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Plugins").long_about("The plugins loaded by this Control process, without constructing or executing instances. (GET /api/v1/plugins). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli plugins list").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_401() -> Command {
-    let mut node = Command::new("mcp-inputs")
+fn group_397() -> Command {
+    let mut node = Command::new("provider-types")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_288());
-    node = node.subcommand(operation_289());
     node
 }
 fn operation_288() -> Command {
-    Command::new("get").about("List Mcp Inputs").long_about("List pending human input for this run's retained MCP tool executions. (GET /api/v1/runs/{run_id}/mcp-inputs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs mcp-inputs get --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Provider Types").long_about("List Provider Types (GET /api/v1/provider-types/{kind}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli provider-types list KIND").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("kind")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_399() -> Command {
+    let mut node = Command::new("realtime")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_289());
+    node = node.subcommand(group_401());
+    node
 }
 fn operation_289() -> Command {
-    Command::new("response").about("Respond To Mcp Input").long_about("Send one answer to the originating MCP task, without resuming the run. (POST /api/v1/runs/{run_id}/mcp-inputs/{request_id}/response). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs mcp-inputs response REQUEST_ID --run RUN_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("request_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Check Realtime availability (Alpha)").long_about("Report Alpha native live API capabilities for the selected Agent and Thread. (GET /api/v1/realtime). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli realtime get --agent-id AGENT_ID").arg(Arg::new("agent_id").long("agent-id").required_unless_present_any(["schema", "example"])).arg(Arg::new("agent_revision_id").long("agent-revision-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("fork_run_id").long("fork-run-id")).arg(Arg::new("model").long("model")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_404() -> Command {
-    let mut node = Command::new("schedules")
+fn group_401() -> Command {
+    let mut node = Command::new("sessions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_290());
+    node
+}
+fn operation_290() -> Command {
+    Command::new("create").about("Create a Realtime session ticket (Alpha)").long_about("Issue a single-use ticket for the Alpha Realtime WebSocket at `/api/v1/workspaces/{workspace_id}/realtime`. (POST /api/v1/realtime/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli realtime sessions create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_403() -> Command {
+    let mut node = Command::new("runs")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_291());
-    node = node.subcommand(operation_292());
+    node = node.subcommand(group_405());
     node = node.subcommand(operation_293());
     node = node.subcommand(operation_294());
     node = node.subcommand(operation_295());
     node = node.subcommand(operation_296());
     node = node.subcommand(operation_297());
-    node = node.subcommand(operation_298());
-    node = node.subcommand(operation_299());
-    node = node.subcommand(group_415());
-    node = node.subcommand(group_418());
-    node
-}
-fn operation_290() -> Command {
-    Command::new("list").about("List Schedules").long_about("List Schedules (GET /api/v1/schedules). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("state").long("state")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("q").long("q")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_291() -> Command {
-    Command::new("create").about("Create Schedule").long_about("Save durable execution authority as the creator, beyond this credential or Run's lifetime.\n\nDefaults to paused. Set state=enabled only when automatic future execution is intended. (POST /api/v1/schedules). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules create --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_292() -> Command {
-    Command::new("preview").about("Preview Schedule").long_about("Preview Schedule (POST /api/v1/schedules/preview). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules preview --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_293() -> Command {
-    Command::new("delete").about("Archive Schedule").long_about("Archive Schedule (DELETE /api/v1/schedules/{schedule_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules delete SCHEDULE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_294() -> Command {
-    Command::new("get").about("Get Schedule").long_about("Get Schedule (GET /api/v1/schedules/{schedule_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules get SCHEDULE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_295() -> Command {
-    Command::new("update").about("Update Schedule").long_about("Update Schedule (PATCH /api/v1/schedules/{schedule_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules update SCHEDULE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_296() -> Command {
-    Command::new("dispatch").about("Dispatch Schedule").long_about("Dispatch Schedule (POST /api/v1/schedules/{schedule_id}/dispatch). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules dispatch SCHEDULE_ID --idempotency-key IDEMPOTENCY_KEY --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_297() -> Command {
-    Command::new("duplicate").about("Duplicate Schedule").long_about("Duplicate Schedule (POST /api/v1/schedules/{schedule_id}/duplicate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules duplicate SCHEDULE_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_298() -> Command {
-    Command::new("enable").about("Enable Schedule").long_about("Enable Schedule (POST /api/v1/schedules/{schedule_id}/enable). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules enable SCHEDULE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_299() -> Command {
-    Command::new("pause").about("Pause Schedule").long_about("Pause Schedule (POST /api/v1/schedules/{schedule_id}/pause). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules pause SCHEDULE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_415() -> Command {
-    let mut node = Command::new("occurrences")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_300());
-    node = node.subcommand(operation_301());
-    node
-}
-fn operation_300() -> Command {
-    Command::new("list").about("List Schedule Occurrences").long_about("List Schedule Occurrences (GET /api/v1/schedules/{schedule_id}/occurrences). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules occurrences list --schedule SCHEDULE_ID").arg(Arg::new("schedule_id").long("schedule").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("status").long("status")).arg(Arg::new("trigger").long("trigger")).arg(Arg::new("created_after").long("created-after")).arg(Arg::new("created_before").long("created-before")).arg(Arg::new("unfinished").long("unfinished")).arg(Arg::new("include").long("include")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_301() -> Command {
-    Command::new("get").about("Get Schedule Occurrence").long_about("Get Schedule Occurrence (GET /api/v1/schedules/{schedule_id}/occurrences/{occurrence_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules occurrences get OCCURRENCE_ID --schedule SCHEDULE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("occurrence_id")).arg(Arg::new("schedule_id").long("schedule").required_unless_present_any(["schema", "example"])).arg(Arg::new("include").long("include")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_418() -> Command {
-    let mut node = Command::new("status")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_302());
-    node
-}
-fn operation_302() -> Command {
-    Command::new("get").about("Get Schedule Status").long_about("Get Schedule Status (GET /api/v1/schedules/{schedule_id}/status). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules status get --schedule SCHEDULE_ID").arg(Arg::new("schedule_id").long("schedule").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_420() -> Command {
-    let mut node = Command::new("sessions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_303());
-    node = node.subcommand(operation_304());
-    node = node.subcommand(operation_305());
-    node = node.subcommand(operation_306());
+    node = node.subcommand(group_412());
+    node = node.subcommand(group_414());
+    node = node.subcommand(group_420());
     node = node.subcommand(group_425());
     node = node.subcommand(group_427());
     node = node.subcommand(group_429());
+    node = node.subcommand(group_433());
+    node = node.subcommand(group_435());
     node
 }
+fn operation_291() -> Command {
+    Command::new("list").about("List Runs").long_about("List Runs (GET /api/v1/runs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs list").arg(Arg::new("text_query").long("text-query")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("session_id").long("session-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("status").long("status").value_parser(["accepted", "running", "waiting", "completed", "failed", "cancelled"])).arg(Arg::new("created_after").long("created-after")).arg(Arg::new("created_before").long("created-before")).arg(Arg::new("sealed_after").long("sealed-after")).arg(Arg::new("sealed_before").long("sealed-before")).arg(Arg::new("agent_revision_id").long("agent-revision-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_405() -> Command {
+    let mut node = Command::new("summary")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_292());
+    node
+}
+fn operation_292() -> Command {
+    Command::new("get").about("Summarize Runs").long_about("Summarize started, ended non-Finding Runs by Agent revision in a seal-time window. (GET /api/v1/runs/summary). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs summary get --sealed-after SEALED_AFTER").arg(Arg::new("sealed_after").long("sealed-after").required_unless_present_any(["schema", "example"])).arg(Arg::new("sealed_before").long("sealed-before")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("agent_revision_id").long("agent-revision-id")).arg(Arg::new("session_ids").long("session-ids").action(ArgAction::Append)).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_293() -> Command {
+    Command::new("get").about("Get Run").long_about("Get Run (GET /api/v1/runs/{run_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs get RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("view").long("view")).arg(Arg::new("section").long("section").value_parser(["input", "output", "failure", "resume", "pending", "options", "environment_mounts", "browser_binding", "browser_bindings", "memory_mounts", "usage_at_seal", "labels"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_294() -> Command {
+    Command::new("update").about("Update Run").long_about("Labels only. (PATCH /api/v1/runs/{run_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs update RUN_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_295() -> Command {
+    Command::new("cancel").about("Cancel Run").long_about("Cancel Run (POST /api/v1/runs/{run_id}/cancel). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs cancel RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_296() -> Command {
+    Command::new("fork").about("Fork Run").long_about("A new thread in the run's session that continues from this run's committed history. (POST /api/v1/runs/{run_id}/fork). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs fork RUN_ID --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_297() -> Command {
+    Command::new("resume").about("Resume Run").long_about("Answer the exact waiting run's approvals, client tools and user questions; the successor continues from them. (POST /api/v1/runs/{run_id}/resume). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs resume RUN_ID --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("run_id")).arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_412() -> Command {
+    let mut node = Command::new("agent")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_298());
+    node
+}
+fn operation_298() -> Command {
+    Command::new("get").about("Get Run Agent").long_about("The frozen revision and effective configuration. Section reads are versioned fragments, never writable configs. (GET /api/v1/runs/{run_id}/agent). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs agent get --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view")).arg(Arg::new("section").long("section").value_parser(["original", "effective", "overrides"])).arg(Arg::new("part").long("part").value_parser(["all", "model", "model_settings", "model_characteristics", "summarize", "instructions", "toolsets", "skills", "skill_sync", "skill_policy", "connection_tools", "tool_search", "builtin_skills", "client_tools", "user_questions", "async_user_questions", "subagents", "reviewer", "media_understanding", "plugins", "output_spec", "retries", "default_environment_template_id", "default_environment_id", "lazy_environment", "memory_mounts", "memory"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_414() -> Command {
+    let mut node = Command::new("apps")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_299());
+    node = node.subcommand(group_416());
+    node = node.subcommand(group_418());
+    node
+}
+fn operation_299() -> Command {
+    Command::new("open").about("Open Run App").long_about("Open a saved MCP App with freshly read HTML and its original tool result. (POST /api/v1/runs/{run_id}/apps/{app_id}/open). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs apps open APP_ID --run RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_416() -> Command {
+    let mut node = Command::new("resources")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_300());
+    node
+}
+fn operation_300() -> Command {
+    Command::new("read").about("Read Run App Resource").long_about("Read the HTML resource bound to a saved MCP App. (POST /api/v1/runs/{run_id}/apps/{app_id}/resources/read). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs apps resources read APP_ID --run RUN_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_418() -> Command {
+    let mut node = Command::new("tools")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_301());
+    node
+}
+fn operation_301() -> Command {
+    Command::new("call").about("Call Run App Tool").long_about("Call an App-visible tool on the saved connection without starting a Run. (POST /api/v1/runs/{run_id}/apps/{app_id}/tools/call). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs apps tools call APP_ID --run RUN_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("app_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_420() -> Command {
+    let mut node = Command::new("attempts")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_302());
+    node = node.subcommand(operation_303());
+    node = node.subcommand(group_423());
+    node
+}
+fn operation_302() -> Command {
+    Command::new("list").about("List Run Attempts").long_about("List Run Attempts (GET /api/v1/runs/{run_id}/attempts). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs attempts list --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_303() -> Command {
-    Command::new("list").about("List Sessions").long_about("List Sessions (GET /api/v1/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions list").arg(Arg::new("view").long("view")).arg(Arg::new("title").long("title")).arg(Arg::new("event_target").long("event-target")).arg(Arg::new("text_query").long("text-query")).arg(Arg::new("q").long("q")).arg(Arg::new("application").long("application")).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("status").long("status").action(ArgAction::Append)).arg(Arg::new("trigger").long("trigger").action(ArgAction::Append)).arg(Arg::new("updated_after").long("updated-after")).arg(Arg::new("updated_before").long("updated-before")).arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("sort").long("sort").value_parser(["updated_at", "runs", "cost"])).arg(Arg::new("direction").long("direction").value_parser(["asc", "desc"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Run Attempt").long_about("Get Run Attempt (GET /api/v1/runs/{run_id}/attempts/{attempt_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs attempts get ATTEMPT_ID --run RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("attempt_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_423() -> Command {
+    let mut node = Command::new("trace")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_304());
+    node
 }
 fn operation_304() -> Command {
-    Command::new("create").about("Create Session").long_about("Create Session (POST /api/v1/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_305() -> Command {
-    Command::new("get").about("Get Session").long_about("Get Session (GET /api/v1/sessions/{session_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions get SESSION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("session_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_306() -> Command {
-    Command::new("update").about("Update Session").long_about("Update Session (PATCH /api/v1/sessions/{session_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions update SESSION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("session_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Attempt Spans").long_about("The attempt's spans, including its inline child runs. (GET /api/v1/runs/{run_id}/attempts/{attempt_id}/trace). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs attempts trace list --run RUN_ID --attempt ATTEMPT_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("attempt_id").long("attempt").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view")).arg(Arg::new("status").long("status").value_parser(["ok", "error"])).arg(Arg::new("kind").long("kind")).arg(Arg::new("tool_name").long("tool-name")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn group_425() -> Command {
-    let mut node = Command::new("message-authors")
+    let mut node = Command::new("contents")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_305());
+    node
+}
+fn operation_305() -> Command {
+    Command::new("get").about("Get Run Content").long_about("The complete value behind a committed display reference. (GET /api/v1/runs/{run_id}/contents/{content_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs contents get CONTENT_ID --run RUN_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("content_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view")).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_427() -> Command {
+    let mut node = Command::new("images")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_306());
+    node
+}
+fn operation_306() -> Command {
+    Command::new("get").about("Run Image").long_about("Read a retained screenshot from committed Run history. Binary media is not an MCP query endpoint. (GET /api/v1/runs/{run_id}/images/{image_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs images get IMAGE_ID --run RUN_ID --output FILE").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("image_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_429() -> Command {
+    let mut node = Command::new("items")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_307());
+    node = node.subcommand(group_431());
     node
 }
 fn operation_307() -> Command {
-    Command::new("list").about("Get Message Authors").long_about("Get message senders' current display names, emails, account kinds, status and avatar URLs.\n\nSupply the session ID and 1 to 100 entry IDs from the thread inbox. Requires workspace read permission;\nonly message entries in that session are returned. This is not an arbitrary user or member-directory lookup.\nUse returned names to identify senders in answers; retain IDs when needed for precise references. (GET /api/v1/sessions/{session_id}/message-authors). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions message-authors list --session SESSION_ID --entry-id ENTRY_ID").arg(Arg::new("session_id").long("session").required_unless_present_any(["schema", "example"])).arg(Arg::new("entry_id").long("entry-id").required_unless_present_any(["schema", "example"]).action(ArgAction::Append)).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("List Run Items").long_about("A run's committed display items by ordinal. Detailed unfiltered reads default to the newest items and full tail.\nCompact or filtered reads start at the oldest ordinal and strictly honor limit. Use exclusive before/after\npositions, then follow next_before/next_after even when a filtered page is empty. (GET /api/v1/runs/{run_id}/items). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs items get --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("before").long("before").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("after").long("after").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("view").long("view")).arg(Arg::new("kind").long("kind")).arg(Arg::new("state").long("state")).arg(Arg::new("tool_name").long("tool-name")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_427() -> Command {
-    let mut node = Command::new("stream")
+fn group_431() -> Command {
+    let mut node = Command::new("content")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_308());
     node
 }
 fn operation_308() -> Command {
-    Command::new("get").about("Session Stream").long_about("The session's threads and the live output of their runs over SSE: `thread`, `items`, `delta` and `gap`\nframes, plus `schedule` and `occurrence` state scoped to this session. Every connection starts from a snapshot. (GET /api/v1/sessions/{session_id}/stream). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions stream get --session SESSION_ID --output FILE").arg(Arg::new("session_id").long("session").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Read Run Item Content").long_about("Read one display field or follow its retained content reference, under the run's existing authorization. (GET /api/v1/runs/{run_id}/items/{item_id}/content). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs items content get --run RUN_ID --item ITEM_ID --ordinal ORDINAL").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("item_id").long("item").required_unless_present_any(["schema", "example"])).arg(Arg::new("ordinal").long("ordinal").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } })).required_unless_present_any(["schema", "example"])).arg(Arg::new("field").long("field").value_parser(["all", "text", "arguments", "result", "value", "result_parts", "metadata", "failure"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_429() -> Command {
-    let mut node = Command::new("threads")
+fn group_433() -> Command {
+    let mut node = Command::new("lineage")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_309());
     node
 }
 fn operation_309() -> Command {
-    Command::new("list").about("List Session Threads").long_about("Lightweight Session navigation, oldest first, with stable per-origin positions and parent references. (GET /api/v1/sessions/{session_id}/threads). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions threads list --session SESSION_ID").arg(Arg::new("session_id").long("session").required_unless_present_any(["schema", "example"])).arg(Arg::new("origin").long("origin").action(ArgAction::Append)).arg(Arg::new("thread_id").long("thread-id").action(ArgAction::Append)).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Get Run Lineage").long_about("The run and its ancestors, nearest first, across fork origins. (GET /api/v1/runs/{run_id}/lineage). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs lineage list --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_431() -> Command {
-    let mut node = Command::new("skills")
+fn group_435() -> Command {
+    let mut node = Command::new("mcp-inputs")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_310());
     node = node.subcommand(operation_311());
+    node
+}
+fn operation_310() -> Command {
+    Command::new("get").about("List Mcp Inputs").long_about("List pending human input for this run's retained MCP tool executions. (GET /api/v1/runs/{run_id}/mcp-inputs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs mcp-inputs get --run RUN_ID").arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_311() -> Command {
+    Command::new("response").about("Respond To Mcp Input").long_about("Send one answer to the originating MCP task, without resuming the run. (POST /api/v1/runs/{run_id}/mcp-inputs/{request_id}/response). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli runs mcp-inputs response REQUEST_ID --run RUN_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("request_id")).arg(Arg::new("run_id").long("run").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_438() -> Command {
+    let mut node = Command::new("schedules")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_312());
     node = node.subcommand(operation_313());
     node = node.subcommand(operation_314());
     node = node.subcommand(operation_315());
     node = node.subcommand(operation_316());
     node = node.subcommand(operation_317());
-    node = node.subcommand(group_440());
-    node
-}
-fn operation_310() -> Command {
-    Command::new("list").about("List Skills").long_about("Skills of the workspace. `q` matches the name or description, ignoring case; `source` the kind of\nsource the default revision was read from; `archived` keeps only archived skills, or only open ones. (GET /api/v1/skills). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills list").arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("q").long("q")).arg(Arg::new("source").long("source").value_parser(["upload", "github"])).arg(Arg::new("archived").long("archived")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_311() -> Command {
-    Command::new("create").about("Create Skill").long_about("Create Skill (POST /api/v1/skills). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_312() -> Command {
-    Command::new("validate").about("Validate Skill").long_about("The manifest the package would give a new skill or revision, checked as creation checks it; nothing is\nstored. (POST /api/v1/skills/validate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills validate --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_313() -> Command {
-    Command::new("get").about("Get Skill").long_about("Get Skill (GET /api/v1/skills/{skill_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills get SKILL_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_314() -> Command {
-    Command::new("update").about("Update Skill").long_about("Name, description and labels; an archived skill changes only by unarchiving. (PATCH /api/v1/skills/{skill_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills update SKILL_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_315() -> Command {
-    Command::new("archive").about("Archive Skill").long_about("Archived skills keep their revisions readable and pinned; they refuse new revisions and new pins. (POST /api/v1/skills/{skill_id}/archive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills archive SKILL_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_316() -> Command {
-    Command::new("duplicate").about("Duplicate Skill").long_about("Duplicate Skill (POST /api/v1/skills/{skill_id}/duplicate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills duplicate SKILL_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_317() -> Command {
-    Command::new("unarchive").about("Unarchive Skill").long_about("Unarchive Skill (POST /api/v1/skills/{skill_id}/unarchive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills unarchive SKILL_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_440() -> Command {
-    let mut node = Command::new("revisions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_318());
     node = node.subcommand(operation_319());
     node = node.subcommand(operation_320());
     node = node.subcommand(operation_321());
-    node = node.subcommand(group_445());
-    node = node.subcommand(group_447());
+    node = node.subcommand(group_449());
+    node = node.subcommand(group_452());
     node
 }
+fn operation_312() -> Command {
+    Command::new("list").about("List Schedules").long_about("List Schedules (GET /api/v1/schedules). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("state").long("state")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("q").long("q")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_313() -> Command {
+    Command::new("create").about("Create Schedule").long_about("Save durable execution authority as the creator, beyond this credential or Run's lifetime.\n\nDefaults to paused. Set state=enabled only when automatic future execution is intended. (POST /api/v1/schedules). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules create --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_314() -> Command {
+    Command::new("preview").about("Preview Schedule").long_about("Preview Schedule (POST /api/v1/schedules/preview). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules preview --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_315() -> Command {
+    Command::new("get").about("Get Schedule").long_about("Get Schedule (GET /api/v1/schedules/{schedule_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules get SCHEDULE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_316() -> Command {
+    Command::new("update").about("Update Schedule").long_about("Update Schedule (PATCH /api/v1/schedules/{schedule_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules update SCHEDULE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_317() -> Command {
+    Command::new("archive").about("Archive Schedule").long_about("Archive the schedule and return its retained configuration. (POST /api/v1/schedules/{schedule_id}/archive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules archive SCHEDULE_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_318() -> Command {
-    Command::new("list").about("List Skill Revisions").long_about("List Skill Revisions (GET /api/v1/skills/{skill_id}/revisions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions list --skill SKILL_ID").arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("dispatch").about("Dispatch Schedule").long_about("Dispatch Schedule (POST /api/v1/schedules/{schedule_id}/dispatch). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules dispatch SCHEDULE_ID --idempotency-key IDEMPOTENCY_KEY --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_319() -> Command {
-    Command::new("create").about("Create Skill Revision").long_about("A package whose manifest equals the default revision's creates nothing and returns that revision. (POST /api/v1/skills/{skill_id}/revisions). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions create --skill SKILL_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("duplicate").about("Duplicate Schedule").long_about("Duplicate Schedule (POST /api/v1/schedules/{schedule_id}/duplicate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules duplicate SCHEDULE_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_320() -> Command {
-    Command::new("get").about("Get Skill Revision").long_about("Get Skill Revision (GET /api/v1/skills/{skill_id}/revisions/{revision_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions get REVISION_ID --skill SKILL_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("revision_id")).arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("enable").about("Enable Schedule").long_about("Enable Schedule (POST /api/v1/schedules/{schedule_id}/enable). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules enable SCHEDULE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_321() -> Command {
-    Command::new("set_default").about("Set Default Skill Revision").long_about("Set Default Skill Revision (POST /api/v1/skills/{skill_id}/revisions/{revision_id}/set-default). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions set_default REVISION_ID --skill SKILL_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("revision_id")).arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("pause").about("Pause Schedule").long_about("Pause Schedule (POST /api/v1/schedules/{schedule_id}/pause). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules pause SCHEDULE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("schedule_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_445() -> Command {
-    let mut node = Command::new("content")
+fn group_449() -> Command {
+    let mut node = Command::new("occurrences")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_322());
-    node
-}
-fn operation_322() -> Command {
-    Command::new("get").about("Read Skill Archive").long_about("The revision's package as a zip archive. (GET /api/v1/skills/{skill_id}/revisions/{revision_id}/content). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions content get --skill SKILL_ID --revision REVISION_ID --output FILE").arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("revision_id").long("revision").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_447() -> Command {
-    let mut node = Command::new("files")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_323());
     node
 }
-fn operation_323() -> Command {
-    Command::new("get").about("Read Skill File").long_about("One package file, by the path the revision's manifest lists. (GET /api/v1/skills/{skill_id}/revisions/{revision_id}/files/{path}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions files get --skill SKILL_ID --revision REVISION_ID --path PATH --output FILE").arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("revision_id").long("revision").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_322() -> Command {
+    Command::new("list").about("List Schedule Occurrences").long_about("List Schedule Occurrences (GET /api/v1/schedules/{schedule_id}/occurrences). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules occurrences list --schedule SCHEDULE_ID").arg(Arg::new("schedule_id").long("schedule").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("status").long("status")).arg(Arg::new("trigger").long("trigger")).arg(Arg::new("created_after").long("created-after")).arg(Arg::new("created_before").long("created-before")).arg(Arg::new("unfinished").long("unfinished")).arg(Arg::new("include").long("include")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_449() -> Command {
-    let mut node = Command::new("storage")
+fn operation_323() -> Command {
+    Command::new("get").about("Get Schedule Occurrence").long_about("Get Schedule Occurrence (GET /api/v1/schedules/{schedule_id}/occurrences/{occurrence_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules occurrences get OCCURRENCE_ID --schedule SCHEDULE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("occurrence_id")).arg(Arg::new("schedule_id").long("schedule").required_unless_present_any(["schema", "example"])).arg(Arg::new("include").long("include")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_452() -> Command {
+    let mut node = Command::new("status")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_324());
     node
 }
 fn operation_324() -> Command {
-    Command::new("get").about("Get Workspace Storage").long_about("Summarize this workspace's asset and staged upload bytes by creator. (GET /api/v1/storage). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli storage get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Schedule Status").long_about("Get Schedule Status (GET /api/v1/schedules/{schedule_id}/status). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli schedules status get --schedule SCHEDULE_ID").arg(Arg::new("schedule_id").long("schedule").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_451() -> Command {
-    let mut node = Command::new("subscriptions")
+fn group_454() -> Command {
+    let mut node = Command::new("sessions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_325());
     node = node.subcommand(operation_326());
     node = node.subcommand(operation_327());
     node = node.subcommand(operation_328());
-    node = node.subcommand(operation_329());
-    node = node.subcommand(group_457());
+    node = node.subcommand(group_459());
+    node = node.subcommand(group_461());
+    node = node.subcommand(group_463());
     node
 }
 fn operation_325() -> Command {
-    Command::new("list").about("List Subscriptions").long_about("List Subscriptions (GET /api/v1/subscriptions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Sessions").long_about("List Sessions (GET /api/v1/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions list").arg(Arg::new("view").long("view")).arg(Arg::new("title").long("title")).arg(Arg::new("event_target").long("event-target")).arg(Arg::new("text_query").long("text-query")).arg(Arg::new("q").long("q")).arg(Arg::new("application").long("application")).arg(Arg::new("app_id").long("app-id")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("status").long("status").action(ArgAction::Append)).arg(Arg::new("trigger").long("trigger").action(ArgAction::Append)).arg(Arg::new("updated_after").long("updated-after")).arg(Arg::new("updated_before").long("updated-before")).arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("sort").long("sort").value_parser(["updated_at", "runs", "cost"])).arg(Arg::new("direction").long("direction").value_parser(["asc", "desc"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_326() -> Command {
-    Command::new("create").about("Create Subscription").long_about("The response is the only time the signing secret is returned. (POST /api/v1/subscriptions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Session").long_about("Create Session (POST /api/v1/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_327() -> Command {
-    Command::new("delete").about("Delete Subscription").long_about("Delete Subscription (DELETE /api/v1/subscriptions/{subscription_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions delete SUBSCRIPTION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("subscription_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Session").long_about("Get Session (GET /api/v1/sessions/{session_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions get SESSION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("session_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_328() -> Command {
-    Command::new("get").about("Get Subscription").long_about("Get Subscription (GET /api/v1/subscriptions/{subscription_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions get SUBSCRIPTION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("subscription_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Session").long_about("Update Session (PATCH /api/v1/sessions/{session_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions update SESSION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("session_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_459() -> Command {
+    let mut node = Command::new("message-authors")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_329());
+    node
 }
 fn operation_329() -> Command {
-    Command::new("update").about("Update Subscription").long_about("Update Subscription (PATCH /api/v1/subscriptions/{subscription_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions update SUBSCRIPTION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("subscription_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Get Message Authors").long_about("Get message senders' current display names, emails, account kinds, status and avatar URLs.\n\nSupply the session ID and 1 to 100 entry IDs from the thread inbox. Requires workspace read permission;\nonly message entries in that session are returned. This is not an arbitrary user or member-directory lookup.\nUse returned names to identify senders in answers; retain IDs when needed for precise references. (GET /api/v1/sessions/{session_id}/message-authors). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions message-authors list --session SESSION_ID --entry-id ENTRY_ID").arg(Arg::new("session_id").long("session").required_unless_present_any(["schema", "example"])).arg(Arg::new("entry_id").long("entry-id").required_unless_present_any(["schema", "example"]).action(ArgAction::Append)).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_457() -> Command {
-    let mut node = Command::new("deliveries")
+fn group_461() -> Command {
+    let mut node = Command::new("stream")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_330());
-    node = node.subcommand(operation_331());
     node
 }
 fn operation_330() -> Command {
-    Command::new("list").about("List Deliveries").long_about("List Deliveries (GET /api/v1/subscriptions/{subscription_id}/deliveries). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions deliveries list --subscription SUBSCRIPTION_ID").arg(Arg::new("subscription_id").long("subscription").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Session Stream").long_about("The session's threads and the live output of their runs over SSE: `thread`, `items`, `delta` and `gap`\nframes, plus `schedule` and `occurrence` state scoped to this session. Every connection starts from a snapshot. (GET /api/v1/sessions/{session_id}/stream). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions stream get --session SESSION_ID --output FILE").arg(Arg::new("session_id").long("session").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_463() -> Command {
+    let mut node = Command::new("threads")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_331());
+    node
 }
 fn operation_331() -> Command {
-    Command::new("redeliver").about("Redeliver").long_about("Redeliver (POST /api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}/redeliver). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions deliveries redeliver DELIVERY_ID --subscription SUBSCRIPTION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("delivery_id")).arg(Arg::new("subscription_id").long("subscription").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Session Threads").long_about("Lightweight Session navigation, oldest first, with stable per-origin positions and parent references. (GET /api/v1/sessions/{session_id}/threads). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli sessions threads list --session SESSION_ID").arg(Arg::new("session_id").long("session").required_unless_present_any(["schema", "example"])).arg(Arg::new("origin").long("origin").action(ArgAction::Append)).arg(Arg::new("thread_id").long("thread-id").action(ArgAction::Append)).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_460() -> Command {
-    let mut node = Command::new("threads")
+fn group_465() -> Command {
+    let mut node = Command::new("skills")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_332());
@@ -4365,652 +4560,663 @@ fn group_460() -> Command {
     node = node.subcommand(operation_334());
     node = node.subcommand(operation_335());
     node = node.subcommand(operation_336());
-    node = node.subcommand(group_466());
-    node = node.subcommand(group_469());
+    node = node.subcommand(operation_337());
+    node = node.subcommand(operation_338());
+    node = node.subcommand(operation_339());
     node = node.subcommand(group_474());
-    node = node.subcommand(group_482());
-    node = node.subcommand(group_487());
-    node = node.subcommand(group_489());
-    node = node.subcommand(group_492());
-    node = node.subcommand(group_494());
     node
 }
 fn operation_332() -> Command {
-    Command::new("list").about("List Threads").long_about("List Threads (GET /api/v1/threads). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads list").arg(Arg::new("view").long("view")).arg(Arg::new("q").long("q")).arg(Arg::new("event_target").long("event-target")).arg(Arg::new("session_id").long("session-id")).arg(Arg::new("occurrence_id").long("occurrence-id")).arg(Arg::new("origin").long("origin").action(ArgAction::Append)).arg(Arg::new("origin_run_id").long("origin-run-id")).arg(Arg::new("text_query").long("text-query")).arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Skills").long_about("Skills of the workspace. `q` matches the name or description, ignoring case; `source` the kind of\nsource the default revision was read from; `archived` keeps only archived skills, or only open ones. (GET /api/v1/skills). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills list").arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("q").long("q")).arg(Arg::new("source").long("source").value_parser(["upload", "github"])).arg(Arg::new("archived").long("archived")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_333() -> Command {
-    Command::new("create").about("Create Thread").long_about("Create a thread (and its session unless one is named) with its first message. (POST /api/v1/threads). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads create --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Skill").long_about("Create Skill (POST /api/v1/skills). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_334() -> Command {
-    Command::new("get").about("Get Thread").long_about("Get Thread (GET /api/v1/threads/{thread_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads get THREAD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("thread_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("validate").about("Validate Skill").long_about("The manifest the package would give a new skill or revision, checked as creation checks it; nothing is\nstored. (POST /api/v1/skills/validate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills validate --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_335() -> Command {
-    Command::new("update").about("Update Thread").long_about("Update Thread (PATCH /api/v1/threads/{thread_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads update THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("thread_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Skill").long_about("Get Skill (GET /api/v1/skills/{skill_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills get SKILL_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_336() -> Command {
-    Command::new("archive").about("Archive Thread").long_about("Archive Thread (POST /api/v1/threads/{thread_id}/archive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads archive THREAD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("thread_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_466() -> Command {
-    let mut node = Command::new("browser")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_337());
-    node = node.subcommand(operation_338());
-    node
+    Command::new("update").about("Update Skill").long_about("Name, description and labels; an archived skill changes only by unarchiving. (PATCH /api/v1/skills/{skill_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills update SKILL_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_337() -> Command {
-    Command::new("get").about("Get Binding").long_about("Get Binding (GET /api/v1/threads/{thread_id}/browser). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads browser get --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("archive").about("Archive Skill").long_about("Archived skills keep their revisions readable and pinned; they refuse new revisions and new pins. (POST /api/v1/skills/{skill_id}/archive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills archive SKILL_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_338() -> Command {
-    Command::new("replace").about("Bind Browser").long_about("Bind Browser (PUT /api/v1/threads/{thread_id}/browser). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads browser replace --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("duplicate").about("Duplicate Skill").long_about("Duplicate Skill (POST /api/v1/skills/{skill_id}/duplicate). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills duplicate SKILL_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_469() -> Command {
-    let mut node = Command::new("environments")
+fn operation_339() -> Command {
+    Command::new("unarchive").about("Unarchive Skill").long_about("Unarchive Skill (POST /api/v1/skills/{skill_id}/unarchive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills unarchive SKILL_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("skill_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_474() -> Command {
+    let mut node = Command::new("revisions")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_339());
     node = node.subcommand(operation_340());
     node = node.subcommand(operation_341());
     node = node.subcommand(operation_342());
+    node = node.subcommand(operation_343());
+    node = node.subcommand(group_479());
+    node = node.subcommand(group_481());
     node
-}
-fn operation_339() -> Command {
-    Command::new("list").about("List Environment Mounts").long_about("List Environment Mounts (GET /api/v1/threads/{thread_id}/environments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_340() -> Command {
-    Command::new("create").about("Add Environment Mount").long_about("Add Environment Mount (POST /api/v1/threads/{thread_id}/environments). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments create --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Skill Revisions").long_about("List Skill Revisions (GET /api/v1/skills/{skill_id}/revisions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions list --skill SKILL_ID").arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_341() -> Command {
-    Command::new("delete").about("Remove Environment Mount").long_about("Remove Environment Mount (DELETE /api/v1/threads/{thread_id}/environments/{name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments delete NAME --thread THREAD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Skill Revision").long_about("A package whose manifest equals the default revision's creates nothing and returns that revision. (POST /api/v1/skills/{skill_id}/revisions). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions create --skill SKILL_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_342() -> Command {
-    Command::new("update").about("Update Environment Mount").long_about("Update Environment Mount (PATCH /api/v1/threads/{thread_id}/environments/{name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments update NAME --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_474() -> Command {
-    let mut node = Command::new("inbox")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_343());
-    node = node.subcommand(operation_344());
-    node = node.subcommand(group_477());
-    node = node.subcommand(operation_346());
-    node = node.subcommand(operation_347());
-    node = node.subcommand(operation_348());
-    node
+    Command::new("get").about("Get Skill Revision").long_about("Get Skill Revision (GET /api/v1/skills/{skill_id}/revisions/{revision_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions get REVISION_ID --skill SKILL_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("revision_id")).arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_343() -> Command {
-    Command::new("list").about("List Inbox").long_about("In inbox order. (GET /api/v1/threads/{thread_id}/inbox). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("status").long("status").action(ArgAction::Append)).arg(Arg::new("view").long("view")).arg(Arg::new("kind").long("kind").value_parser(["message", "child_result", "child_message"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("set_default").about("Set Default Skill Revision").long_about("Set Default Skill Revision (POST /api/v1/skills/{skill_id}/revisions/{revision_id}/set-default). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions set_default REVISION_ID --skill SKILL_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("revision_id")).arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_479() -> Command {
+    let mut node = Command::new("content")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_344());
+    node
 }
 fn operation_344() -> Command {
-    Command::new("create").about("Submit Message").long_about("Append a message; it starts a run at once when the thread can accept it, or steers the active run. (POST /api/v1/threads/{thread_id}/inbox). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox create --thread THREAD_ID --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Read Skill Archive").long_about("The revision's package as a zip archive. (GET /api/v1/skills/{skill_id}/revisions/{revision_id}/content). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions content get --skill SKILL_ID --revision REVISION_ID --output FILE").arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("revision_id").long("revision").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_477() -> Command {
-    let mut node = Command::new("order")
+fn group_481() -> Command {
+    let mut node = Command::new("files")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_345());
     node
 }
 fn operation_345() -> Command {
-    Command::new("replace").about("Reorder Inbox").long_about("Reorder Inbox (PUT /api/v1/threads/{thread_id}/inbox/order). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox order replace --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Read Skill File").long_about("One package file, by the path the revision's manifest lists. (GET /api/v1/skills/{skill_id}/revisions/{revision_id}/files/{path}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli skills revisions files get --skill SKILL_ID --revision REVISION_ID --path PATH --output FILE").arg(Arg::new("skill_id").long("skill").required_unless_present_any(["schema", "example"])).arg(Arg::new("revision_id").long("revision").required_unless_present_any(["schema", "example"])).arg(Arg::new("path").long("path").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_346() -> Command {
-    Command::new("delete").about("Withdraw Entry").long_about("Withdraw a pending entry; its tombstone keeps the request key. (DELETE /api/v1/threads/{thread_id}/inbox/{entry_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox delete ENTRY_ID --thread THREAD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("entry_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_347() -> Command {
-    Command::new("get").about("Get Inbox Entry").long_about("One entry and its disposition; edits name the thread's ETag. (GET /api/v1/threads/{thread_id}/inbox/{entry_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox get ENTRY_ID --thread THREAD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("entry_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view")).arg(Arg::new("section").long("section").value_parser(["input", "options", "failure"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_348() -> Command {
-    Command::new("update").about("Edit Entry").long_about("Edit Entry (PATCH /api/v1/threads/{thread_id}/inbox/{entry_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox update ENTRY_ID --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("entry_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_482() -> Command {
-    let mut node = Command::new("memories")
+fn group_483() -> Command {
+    let mut node = Command::new("storage")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_346());
+    node
+}
+fn operation_346() -> Command {
+    Command::new("get").about("Get Workspace Storage").long_about("Summarize this workspace's asset and staged upload bytes by creator. (GET /api/v1/storage). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli storage get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_485() -> Command {
+    let mut node = Command::new("subscriptions")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_347());
+    node = node.subcommand(operation_348());
     node = node.subcommand(operation_349());
     node = node.subcommand(operation_350());
     node = node.subcommand(operation_351());
-    node = node.subcommand(operation_352());
+    node = node.subcommand(group_491());
     node
+}
+fn operation_347() -> Command {
+    Command::new("list").about("List Subscriptions").long_about("List Subscriptions (GET /api/v1/subscriptions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_348() -> Command {
+    Command::new("create").about("Create Subscription").long_about("The response is the only time the signing secret is returned. (POST /api/v1/subscriptions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_349() -> Command {
-    Command::new("list").about("List Memory Mounts").long_about("List Memory Mounts (GET /api/v1/threads/{thread_id}/memories). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads memories list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete Subscription").long_about("Delete Subscription (DELETE /api/v1/subscriptions/{subscription_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions delete SUBSCRIPTION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("subscription_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_350() -> Command {
-    Command::new("create").about("Add Memory Mount").long_about("Add Memory Mount (POST /api/v1/threads/{thread_id}/memories). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads memories create --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Subscription").long_about("Get Subscription (GET /api/v1/subscriptions/{subscription_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions get SUBSCRIPTION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("subscription_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_351() -> Command {
-    Command::new("delete").about("Remove Memory Mount").long_about("Remove Memory Mount (DELETE /api/v1/threads/{thread_id}/memories/{name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads memories delete NAME --thread THREAD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Subscription").long_about("Update Subscription (PATCH /api/v1/subscriptions/{subscription_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions update SUBSCRIPTION_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("subscription_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_491() -> Command {
+    let mut node = Command::new("deliveries")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_352());
+    node = node.subcommand(operation_353());
+    node = node.subcommand(operation_354());
+    node
 }
 fn operation_352() -> Command {
-    Command::new("update").about("Update Memory Mount").long_about("Update Memory Mount (PATCH /api/v1/threads/{thread_id}/memories/{name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads memories update NAME --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_487() -> Command {
-    let mut node = Command::new("runs")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_353());
-    node
+    Command::new("list").about("List Deliveries").long_about("List Deliveries (GET /api/v1/subscriptions/{subscription_id}/deliveries). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions deliveries list --subscription SUBSCRIPTION_ID").arg(Arg::new("subscription_id").long("subscription").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_353() -> Command {
-    Command::new("list").about("List Thread Runs").long_about("Page chronological history from an anchor, or rank all Thread runs by a recorded metric. (GET /api/v1/threads/{thread_id}/runs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads runs list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("anchor").long("anchor")).arg(Arg::new("sort").long("sort").value_parser(["cost", "calls", "duration"])).arg(Arg::new("direction").long("direction").value_parser(["asc", "desc"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_489() -> Command {
-    let mut node = Command::new("session-bindings")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_354());
-    node = node.subcommand(operation_355());
-    node
+    Command::new("get").about("Get Delivery").long_about("Read one delivery belonging to this subscription. (GET /api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions deliveries get DELIVERY_ID --subscription SUBSCRIPTION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("delivery_id")).arg(Arg::new("subscription_id").long("subscription").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_354() -> Command {
-    Command::new("get").about("Get Session Binding").long_about("Get Session Binding (GET /api/v1/threads/{thread_id}/session-bindings/{environment_id}/{name}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads session-bindings get NAME --thread THREAD_ID --environment ENVIRONMENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("redeliver").about("Redeliver").long_about("Queue one dead delivery for retry with the same delivery ID. (POST /api/v1/subscriptions/{subscription_id}/deliveries/{delivery_id}/redeliver). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli subscriptions deliveries redeliver DELIVERY_ID --subscription SUBSCRIPTION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("delivery_id")).arg(Arg::new("subscription_id").long("subscription").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_355() -> Command {
-    Command::new("replace").about("Update Session Binding").long_about("Update Session Binding (PUT /api/v1/threads/{thread_id}/session-bindings/{environment_id}/{name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads session-bindings replace NAME --thread THREAD_ID --environment ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_492() -> Command {
-    let mut node = Command::new("stream")
+fn group_495() -> Command {
+    let mut node = Command::new("threads")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_355());
     node = node.subcommand(operation_356());
-    node
-}
-fn operation_356() -> Command {
-    Command::new("get").about("Thread Stream").long_about("Live output of one thread's runs over SSE: `delta` and `boundary` frames with `changed`, `reset`, `gap`.\nResumes from `Last-Event-ID` or a run's `position`; the session stream suits clients that do not track them. (GET /api/v1/threads/{thread_id}/stream). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads stream get --thread THREAD_ID --output FILE").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("run").long("run")).arg(Arg::new("position").long("position")).arg(Arg::new("last_event_id").long("last-event-id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_494() -> Command {
-    let mut node = Command::new("tool-executions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_357());
     node = node.subcommand(operation_358());
     node = node.subcommand(operation_359());
-    node = node.subcommand(operation_360());
-    node = node.subcommand(group_499());
     node = node.subcommand(group_501());
+    node = node.subcommand(group_504());
+    node = node.subcommand(group_511());
+    node = node.subcommand(group_519());
+    node = node.subcommand(group_524());
+    node = node.subcommand(group_526());
+    node = node.subcommand(group_529());
+    node = node.subcommand(group_531());
     node
 }
+fn operation_355() -> Command {
+    Command::new("list").about("List Threads").long_about("List Threads (GET /api/v1/threads). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads list").arg(Arg::new("view").long("view")).arg(Arg::new("q").long("q")).arg(Arg::new("event_target").long("event-target")).arg(Arg::new("session_id").long("session-id")).arg(Arg::new("occurrence_id").long("occurrence-id")).arg(Arg::new("origin").long("origin").action(ArgAction::Append)).arg(Arg::new("origin_run_id").long("origin-run-id")).arg(Arg::new("text_query").long("text-query")).arg(Arg::new("label").long("label").action(ArgAction::Append)).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_356() -> Command {
+    Command::new("create").about("Create Thread").long_about("Create a thread (and its session unless one is named) with its first message. (POST /api/v1/threads). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads create --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_357() -> Command {
-    Command::new("list").about("List Tool Executions").long_about("List Tool Executions (GET /api/v1/threads/{thread_id}/tool-executions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("active").long("active")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("kind").long("kind")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Thread").long_about("Get Thread (GET /api/v1/threads/{thread_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads get THREAD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("thread_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_358() -> Command {
-    Command::new("get").about("Get Tool Execution").long_about("Get Tool Execution (GET /api/v1/threads/{thread_id}/tool-executions/{execution_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions get EXECUTION_ID --thread THREAD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("execution_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Thread").long_about("Update Thread (PATCH /api/v1/threads/{thread_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads update THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("thread_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_359() -> Command {
-    Command::new("cancel").about("Cancel Tool Execution").long_about("Cancel Tool Execution (POST /api/v1/threads/{thread_id}/tool-executions/{execution_id}/cancel). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions cancel EXECUTION_ID --thread THREAD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("execution_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("archive").about("Archive Thread").long_about("Archive Thread (POST /api/v1/threads/{thread_id}/archive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads archive THREAD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("thread_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_360() -> Command {
-    Command::new("respond").about("Respond To Tool Execution").long_about("Settle an external tool execution and queue its result for the conversation. (POST /api/v1/threads/{thread_id}/tool-executions/{execution_id}/respond). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions respond EXECUTION_ID --thread THREAD_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("execution_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_499() -> Command {
-    let mut node = Command::new("observation")
+fn group_501() -> Command {
+    let mut node = Command::new("browsers")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_360());
     node = node.subcommand(operation_361());
     node
 }
-fn operation_361() -> Command {
-    Command::new("get").about("Observe Tool Execution").long_about("Observe Tool Execution (GET /api/v1/threads/{thread_id}/tool-executions/{execution_id}/observation). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions observation get --thread THREAD_ID --execution EXECUTION_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("execution_id").long("execution").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_360() -> Command {
+    Command::new("list").about("Get Browser Bindings").long_about("List desired browser bindings in default-first order. (GET /api/v1/threads/{thread_id}/browsers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads browsers list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_501() -> Command {
-    let mut node = Command::new("result")
+fn operation_361() -> Command {
+    Command::new("replace").about("Replace Browser Bindings").long_about("Replace all desired browser bindings, with the default first. (PUT /api/v1/threads/{thread_id}/browsers). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads browsers replace --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_504() -> Command {
+    let mut node = Command::new("environments")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_362());
+    node = node.subcommand(operation_363());
+    node = node.subcommand(operation_364());
+    node = node.subcommand(operation_365());
+    node = node.subcommand(group_509());
     node
 }
 fn operation_362() -> Command {
-    Command::new("get").about("Get Tool Execution Result").long_about("Get Tool Execution Result (GET /api/v1/threads/{thread_id}/tool-executions/{execution_id}/result). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions result get --thread THREAD_ID --execution EXECUTION_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("execution_id").long("execution").required_unless_present_any(["schema", "example"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_503() -> Command {
-    let mut node = Command::new("toolsets")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_363());
-    node = node.subcommand(group_505());
-    node = node.subcommand(group_507());
-    node
+    Command::new("list").about("List Environment Mounts").long_about("List Environment Mounts (GET /api/v1/threads/{thread_id}/environments). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_363() -> Command {
-    Command::new("list").about("List Toolsets").long_about("List Toolsets (GET /api/v1/toolsets). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli toolsets list").arg(Arg::new("connection_ids").long("connection-ids").action(ArgAction::Append)).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_505() -> Command {
-    let mut node = Command::new("definitions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_364());
-    node
+    Command::new("create").about("Add Environment Mount").long_about("Add Environment Mount (POST /api/v1/threads/{thread_id}/environments). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments create --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_364() -> Command {
-    Command::new("list").about("Define Toolsets").long_about("Read up to five exact definitions. Oversized values provide a versioned fragment reference. (GET /api/v1/toolsets/definitions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli toolsets definitions list --name NAME").arg(Arg::new("name").long("name").required_unless_present_any(["schema", "example"]).action(ArgAction::Append)).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_507() -> Command {
-    let mut node = Command::new("index")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_365());
-    node
+    Command::new("delete").about("Remove Environment Mount").long_about("Remove Environment Mount (DELETE /api/v1/threads/{thread_id}/environments/{mount_name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments delete MOUNT_NAME --thread THREAD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("mount_name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_365() -> Command {
-    Command::new("list").about("Index Toolsets").long_about("Search full names and descriptions; definitions are read separately by exact name. (GET /api/v1/toolsets/index). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli toolsets index list").arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Environment Mount").long_about("Update Environment Mount (PATCH /api/v1/threads/{thread_id}/environments/{mount_name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments update MOUNT_NAME --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("mount_name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn group_509() -> Command {
-    let mut node = Command::new("trace-backend")
+    let mut node = Command::new("files")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_366());
     node
 }
 fn operation_366() -> Command {
-    Command::new("get").about("Get Trace Backend").long_about("The backend trace queries read, and how far back they find a trace. (GET /api/v1/trace-backend). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli trace-backend get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Access Mounted Files").long_about("Access Mounted Files (POST /api/v1/threads/{thread_id}/environments/{mount_name}/files). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads environments files create --thread THREAD_ID --mount-name MOUNT_NAME --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("mount_name").long("mount-name").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn group_511() -> Command {
-    let mut node = Command::new("traces")
+    let mut node = Command::new("inbox")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_367());
-    node = node.subcommand(group_513());
-    node = node.subcommand(operation_369());
-    node = node.subcommand(group_516());
-    node
-}
-fn operation_367() -> Command {
-    Command::new("list").about("List Traces").long_about("Trace root spans, one per attempt. A cursor keeps the window of the first page. (GET /api/v1/traces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces list").arg(Arg::new("session_id").long("session-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("attribute").long("attribute").action(ArgAction::Append)).arg(Arg::new("started_after").long("started-after")).arg(Arg::new("started_before").long("started-before")).arg(Arg::new("view").long("view")).arg(Arg::new("status").long("status").value_parser(["ok", "error"])).arg(Arg::new("kind").long("kind")).arg(Arg::new("tool_name").long("tool-name")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_513() -> Command {
-    let mut node = Command::new("search")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_368());
-    node
-}
-fn operation_368() -> Command {
-    Command::new("list").about("Search Traces").long_about("Rank and filter the entire root-start window before paging. Costs sum reported span costs, not billing.\n\nProviders execute each query without a result cache; pages may reflect updates between requests.\nKeyset cursors bind the ordering, filters and last sort value with trace/span IDs.\nIncomplete queries fail without a partial rank. (GET /api/v1/traces/search). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces search list --started-after STARTED_AFTER --started-before STARTED_BEFORE").arg(Arg::new("session_id").long("session-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("attribute").long("attribute").action(ArgAction::Append)).arg(Arg::new("started_after").long("started-after").required_unless_present_any(["schema", "example"])).arg(Arg::new("started_before").long("started-before").required_unless_present_any(["schema", "example"])).arg(Arg::new("order_by").long("order-by").value_parser(["started", "duration", "cost"])).arg(Arg::new("direction").long("direction").value_parser(["asc", "desc"])).arg(Arg::new("min_duration_seconds").long("min-duration-seconds")).arg(Arg::new("max_duration_seconds").long("max-duration-seconds")).arg(Arg::new("min_cost_usd").long("min-cost-usd")).arg(Arg::new("max_cost_usd").long("max-cost-usd")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_369() -> Command {
-    Command::new("get").about("Get Trace").long_about("The trace's root span. (GET /api/v1/traces/{trace_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces get TRACE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trace_id")).arg(Arg::new("view").long("view")).arg(Arg::new("section").long("section").value_parser(["input", "output", "attributes", "resource_attributes", "events", "links", "usage"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_516() -> Command {
-    let mut node = Command::new("spans")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
+    node = node.subcommand(group_514());
     node = node.subcommand(operation_370());
     node = node.subcommand(operation_371());
-    node = node.subcommand(group_519());
-    node
-}
-fn operation_370() -> Command {
-    Command::new("list").about("List Trace Spans").long_about("The trace's spans. (GET /api/v1/traces/{trace_id}/spans). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces spans list --trace TRACE_ID").arg(Arg::new("trace_id").long("trace").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view").value_parser(["detailed", "compact", "overview"])).arg(Arg::new("status").long("status").value_parser(["ok", "error"])).arg(Arg::new("kind").long("kind")).arg(Arg::new("tool_name").long("tool-name")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_371() -> Command {
-    Command::new("get").about("Get Trace Span").long_about("One complete observation, including redacted input, output and diagnostic metadata. (GET /api/v1/traces/{trace_id}/spans/{span_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces spans get SPAN_ID --trace TRACE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("span_id")).arg(Arg::new("trace_id").long("trace").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_519() -> Command {
-    let mut node = Command::new("content")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_372());
     node
 }
-fn operation_372() -> Command {
-    Command::new("list").about("Read Span Content").long_about("Read a fragment of one span's content. The backend is queried for that span alone; items is empty when the\ntrace has no such span. Continue fragments with version and next_offset. (GET /api/v1/traces/{trace_id}/spans/{span_id}/content). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces spans content list --trace TRACE_ID --span SPAN_ID").arg(Arg::new("trace_id").long("trace").required_unless_present_any(["schema", "example"])).arg(Arg::new("span_id").long("span").required_unless_present_any(["schema", "example"])).arg(Arg::new("section").long("section").value_parser(["all", "input", "output", "attributes", "resource_attributes", "events", "links", "usage"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_367() -> Command {
+    Command::new("list").about("List Inbox").long_about("In inbox order. (GET /api/v1/threads/{thread_id}/inbox). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("status").long("status").action(ArgAction::Append)).arg(Arg::new("view").long("view")).arg(Arg::new("kind").long("kind")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_521() -> Command {
-    let mut node = Command::new("uploads")
+fn operation_368() -> Command {
+    Command::new("create").about("Submit Message").long_about("Append a message; it starts a run at once when the thread can accept it, or steers the active run. (POST /api/v1/threads/{thread_id}/inbox). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox create --thread THREAD_ID --idempotency-key IDEMPOTENCY_KEY --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_514() -> Command {
+    let mut node = Command::new("order")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_369());
+    node
+}
+fn operation_369() -> Command {
+    Command::new("replace").about("Reorder Inbox").long_about("Reorder Inbox (PUT /api/v1/threads/{thread_id}/inbox/order). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox order replace --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_370() -> Command {
+    Command::new("delete").about("Withdraw Entry").long_about("Withdraw a pending entry; its tombstone keeps the request key. (DELETE /api/v1/threads/{thread_id}/inbox/{entry_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox delete ENTRY_ID --thread THREAD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("entry_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_371() -> Command {
+    Command::new("get").about("Get Inbox Entry").long_about("One entry and its disposition; edits name the thread's ETag. (GET /api/v1/threads/{thread_id}/inbox/{entry_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox get ENTRY_ID --thread THREAD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("entry_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view")).arg(Arg::new("section").long("section").value_parser(["input", "options", "failure"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_372() -> Command {
+    Command::new("update").about("Edit Entry").long_about("Edit Entry (PATCH /api/v1/threads/{thread_id}/inbox/{entry_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads inbox update ENTRY_ID --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("entry_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_519() -> Command {
+    let mut node = Command::new("memories")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_373());
-    node
-}
-fn operation_373() -> Command {
-    Command::new("create").about("Create Upload").long_about("Repeating a request with the same `Idempotency-Key` and bytes returns the same upload. (POST /api/v1/uploads). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli uploads create --idempotency-key IDEMPOTENCY_KEY --file FILE --content-type MIME").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("file").long("file").required_unless_present_any(["schema", "example"]).help("File path or - for stdin")).arg(Arg::new("file_name").long("file-name")).arg(Arg::new("content_type").long("content-type").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_523() -> Command {
-    let mut node = Command::new("usage")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_374());
-    node = node.subcommand(group_525());
-    node = node.subcommand(group_527());
-    node = node.subcommand(group_529());
-    node = node.subcommand(group_531());
-    node = node.subcommand(group_533());
-    node = node.subcommand(group_535());
-    node = node.subcommand(group_538());
-    node = node.subcommand(group_540());
-    node
-}
-fn operation_374() -> Command {
-    Command::new("get").about("Summarize Usage").long_about("Summarize Usage (GET /api/v1/usage). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage get").arg(Arg::new("run_id").long("run-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("session_id").long("session-id")).arg(Arg::new("ingested_after").long("ingested-after")).arg(Arg::new("ingested_before").long("ingested-before")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_525() -> Command {
-    let mut node = Command::new("agents")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_375());
-    node
-}
-fn operation_375() -> Command {
-    Command::new("list").about("Usage Agents").long_about("Usage Agents (GET /api/v1/usage/agents). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage agents list --start START --end END").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_527() -> Command {
-    let mut node = Command::new("context")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_376());
     node
 }
-fn operation_376() -> Command {
-    Command::new("get").about("Context Usage").long_about("Context Usage (GET /api/v1/usage/context). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage context get").arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("record_id").long("record-id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_373() -> Command {
+    Command::new("list").about("List Memory Mounts").long_about("List Memory Mounts (GET /api/v1/threads/{thread_id}/memories). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads memories list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_529() -> Command {
-    let mut node = Command::new("members")
+fn operation_374() -> Command {
+    Command::new("create").about("Add Memory Mount").long_about("Add Memory Mount (POST /api/v1/threads/{thread_id}/memories). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads memories create --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_375() -> Command {
+    Command::new("delete").about("Remove Memory Mount").long_about("Remove Memory Mount (DELETE /api/v1/threads/{thread_id}/memories/{name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads memories delete NAME --thread THREAD_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_376() -> Command {
+    Command::new("update").about("Update Memory Mount").long_about("Update Memory Mount (PATCH /api/v1/threads/{thread_id}/memories/{name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads memories update NAME --thread THREAD_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_524() -> Command {
+    let mut node = Command::new("runs")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_377());
     node
 }
 fn operation_377() -> Command {
-    Command::new("list").about("List Usage Members").long_about("List Usage Members (GET /api/v1/usage/members). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage members list --start START --end END").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Thread Runs").long_about("Page chronological history from an anchor, or rank all Thread runs by a recorded metric. (GET /api/v1/threads/{thread_id}/runs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads runs list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("anchor").long("anchor")).arg(Arg::new("sort").long("sort").value_parser(["cost", "calls", "duration"])).arg(Arg::new("direction").long("direction").value_parser(["asc", "desc"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_531() -> Command {
-    let mut node = Command::new("models")
+fn group_526() -> Command {
+    let mut node = Command::new("session-bindings")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_378());
-    node
-}
-fn operation_378() -> Command {
-    Command::new("list").about("Usage Models").long_about("Usage Models (GET /api/v1/usage/models). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage models list --start START --end END").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_533() -> Command {
-    let mut node = Command::new("overview")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
     node = node.subcommand(operation_379());
     node
 }
+fn operation_378() -> Command {
+    Command::new("get").about("Get Session Binding").long_about("Get Session Binding (GET /api/v1/threads/{thread_id}/session-bindings/{environment_id}/{name}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads session-bindings get NAME --thread THREAD_ID --environment ENVIRONMENT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
 fn operation_379() -> Command {
-    Command::new("get").about("Usage Overview").long_about("Usage Overview (GET /api/v1/usage/overview). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage overview get --start START --end END").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("group_by").long("group-by").value_parser(["agents", "models"])).arg(Arg::new("metric").long("metric").value_parser(["cost", "tokens"])).arg(Arg::new("timezone").long("timezone")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Update Session Binding").long_about("Update Session Binding (PUT /api/v1/threads/{thread_id}/session-bindings/{environment_id}/{name}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads session-bindings replace NAME --thread THREAD_ID --environment ENVIRONMENT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("name")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("environment_id").long("environment").required_unless_present_any(["schema", "example"])).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_535() -> Command {
-    let mut node = Command::new("records")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(group_536());
-    node
-}
-fn group_536() -> Command {
-    let mut node = Command::new("metrics")
+fn group_529() -> Command {
+    let mut node = Command::new("stream")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_380());
     node
 }
 fn operation_380() -> Command {
-    Command::new("get").about("Model Request Metrics").long_about("Model Request Metrics (GET /api/v1/usage/records/{record_id}/metrics). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage records metrics get --record RECORD_ID").arg(Arg::new("record_id").long("record").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Thread Stream").long_about("Live output of one thread's runs over SSE: `delta` and `boundary` frames with `changed`, `reset`, `gap`.\nResumes from `Last-Event-ID` or a run's `position`; the session stream suits clients that do not track them. (GET /api/v1/threads/{thread_id}/stream). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads stream get --thread THREAD_ID --output FILE").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("run").long("run")).arg(Arg::new("position").long("position")).arg(Arg::new("last_event_id").long("last-event-id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_538() -> Command {
-    let mut node = Command::new("runs")
+fn group_531() -> Command {
+    let mut node = Command::new("tool-executions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_381());
+    node = node.subcommand(operation_382());
+    node = node.subcommand(operation_383());
+    node = node.subcommand(operation_384());
+    node = node.subcommand(group_536());
+    node = node.subcommand(group_538());
     node
 }
 fn operation_381() -> Command {
-    Command::new("list").about("List Run Usage").long_about("One page of Run usage; Run numbers include all Runs in each Thread, including those without usage. (GET /api/v1/usage/runs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage runs list").arg(Arg::new("run_id").long("run-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("session_id").long("session-id")).arg(Arg::new("ingested_after").long("ingested-after")).arg(Arg::new("ingested_before").long("ingested-before")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_540() -> Command {
-    let mut node = Command::new("sessions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_382());
-    node
+    Command::new("list").about("List Tool Executions").long_about("List Tool Executions (GET /api/v1/threads/{thread_id}/tool-executions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions list --thread THREAD_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("active").long("active")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("kind").long("kind")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_382() -> Command {
-    Command::new("list").about("List Session Usage").long_about("Sessions ranked by recorded cost for one Agent within the selected window. (GET /api/v1/usage/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage sessions list --start START --end END --agent-id AGENT_ID").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("agent_id").long("agent-id").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_542() -> Command {
-    let mut node = Command::new("users")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(group_543());
-    node = node.subcommand(group_560());
-    node
-}
-fn group_543() -> Command {
-    let mut node = Command::new("me")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_383());
-    node = node.subcommand(operation_384());
-    node = node.subcommand(operation_385());
-    node = node.subcommand(operation_386());
-    node = node.subcommand(group_548());
-    node = node.subcommand(group_550());
-    node = node.subcommand(group_553());
-    node = node.subcommand(group_557());
-    node
+    Command::new("get").about("Get Tool Execution").long_about("Get Tool Execution (GET /api/v1/threads/{thread_id}/tool-executions/{execution_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions get EXECUTION_ID --thread THREAD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("execution_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_383() -> Command {
-    Command::new("get").about("Get Profile").long_about("Get Profile (GET /api/v1/users/me). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me get").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("cancel").about("Cancel Tool Execution").long_about("Cancel Tool Execution (POST /api/v1/threads/{thread_id}/tool-executions/{execution_id}/cancel). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions cancel EXECUTION_ID --thread THREAD_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("execution_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_384() -> Command {
-    Command::new("update").about("Update Profile").long_about("Update Profile (PATCH /api/v1/users/me). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me update --if-match IF_MATCH --body @request.json").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("respond").about("Respond To Tool Execution").long_about("Settle an external tool execution and queue its result for the conversation. (POST /api/v1/threads/{thread_id}/tool-executions/{execution_id}/respond). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions respond EXECUTION_ID --thread THREAD_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("execution_id")).arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_536() -> Command {
+    let mut node = Command::new("observation")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_385());
+    node
 }
 fn operation_385() -> Command {
-    Command::new("disable").about("Disable Account").long_about("Disable the caller's own account, proven by the current password; no route enables it again. (POST /api/v1/users/me/disable). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me disable --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Observe Tool Execution").long_about("Observe Tool Execution (GET /api/v1/threads/{thread_id}/tool-executions/{execution_id}/observation). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions observation get --thread THREAD_ID --execution EXECUTION_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("execution_id").long("execution").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_538() -> Command {
+    let mut node = Command::new("result")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_386());
+    node
 }
 fn operation_386() -> Command {
-    Command::new("password").about("Change Password").long_about("Change Password (POST /api/v1/users/me/password). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me password --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Tool Execution Result").long_about("Get Tool Execution Result (GET /api/v1/threads/{thread_id}/tool-executions/{execution_id}/result). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli threads tool-executions result get --thread THREAD_ID --execution EXECUTION_ID").arg(Arg::new("thread_id").long("thread").required_unless_present_any(["schema", "example"])).arg(Arg::new("execution_id").long("execution").required_unless_present_any(["schema", "example"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_548() -> Command {
-    let mut node = Command::new("audit-events")
+fn group_540() -> Command {
+    let mut node = Command::new("toolsets")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_387());
+    node = node.subcommand(group_542());
+    node = node.subcommand(group_544());
     node
 }
 fn operation_387() -> Command {
-    Command::new("list").about("List Account Audit Events").long_about("The caller's own trail, account-wide events included; requires a login session. (GET /api/v1/users/me/audit-events). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me audit-events list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Toolsets").long_about("List Toolsets (GET /api/v1/toolsets). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli toolsets list").arg(Arg::new("connection_ids").long("connection-ids").action(ArgAction::Append)).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_550() -> Command {
-    let mut node = Command::new("avatar")
+fn group_542() -> Command {
+    let mut node = Command::new("definitions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_388());
-    node = node.subcommand(operation_389());
     node
 }
 fn operation_388() -> Command {
-    Command::new("delete").about("Delete User Avatar").long_about("Delete User Avatar (DELETE /api/v1/users/me/avatar). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me avatar delete --if-match IF_MATCH").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Define Toolsets").long_about("Read up to five exact definitions. Oversized values provide a versioned fragment reference. (GET /api/v1/toolsets/definitions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli toolsets definitions list --name NAME").arg(Arg::new("name").long("name").required_unless_present_any(["schema", "example"]).action(ArgAction::Append)).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_544() -> Command {
+    let mut node = Command::new("index")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_389());
+    node
 }
 fn operation_389() -> Command {
-    Command::new("replace").about("Put User Avatar").long_about("Put User Avatar (PUT /api/v1/users/me/avatar). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me avatar replace --if-match IF_MATCH --content-type CONTENT_TYPE --file FILE").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("content_type").long("content-type").required_unless_present_any(["schema", "example"])).arg(Arg::new("file").long("file").required_unless_present_any(["schema", "example"]).help("File path or - for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Index Toolsets").long_about("Search full names and descriptions; definitions are read separately by exact name. (GET /api/v1/toolsets/index). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli toolsets index list").arg(Arg::new("query").long("query")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_553() -> Command {
-    let mut node = Command::new("keys")
+fn group_546() -> Command {
+    let mut node = Command::new("trace-backend")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_390());
-    node = node.subcommand(operation_391());
-    node = node.subcommand(operation_392());
     node
 }
 fn operation_390() -> Command {
-    Command::new("list").about("List User Keys").long_about("List User Keys (GET /api/v1/users/me/keys). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me keys list").arg(Arg::new("workspace_id").long("filter-workspace")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Trace Backend").long_about("The backend trace queries read, and how far back they find a trace. (GET /api/v1/trace-backend). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli trace-backend get").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_548() -> Command {
+    let mut node = Command::new("traces")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_391());
+    node = node.subcommand(group_550());
+    node = node.subcommand(operation_393());
+    node = node.subcommand(group_553());
+    node
 }
 fn operation_391() -> Command {
-    Command::new("create").about("Create User Key").long_about("Needs a login session: an API key never issues keys, so a leaked key cannot outlive its revocation. (POST /api/v1/users/me/keys). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me keys create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Traces").long_about("Trace root spans, one per attempt. A cursor keeps the window of the first page. (GET /api/v1/traces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces list").arg(Arg::new("session_id").long("session-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("attribute").long("attribute").action(ArgAction::Append)).arg(Arg::new("started_after").long("started-after")).arg(Arg::new("started_before").long("started-before")).arg(Arg::new("view").long("view")).arg(Arg::new("status").long("status").value_parser(["ok", "error"])).arg(Arg::new("kind").long("kind")).arg(Arg::new("tool_name").long("tool-name")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_550() -> Command {
+    let mut node = Command::new("search")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_392());
+    node
 }
 fn operation_392() -> Command {
-    Command::new("delete").about("Revoke User Key").long_about("Revoke User Key (DELETE /api/v1/users/me/keys/{key_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me keys delete KEY_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_557() -> Command {
-    let mut node = Command::new("login-sessions")
-        .subcommand_required(true)
-        .arg_required_else_help(true);
-    node = node.subcommand(operation_393());
-    node = node.subcommand(operation_394());
-    node
+    Command::new("list").about("Search Traces").long_about("Rank and filter the entire root-start window before paging. Costs sum reported span costs, not billing.\n\nProviders execute each query without a result cache; pages may reflect updates between requests.\nKeyset cursors bind the ordering, filters and last sort value with trace/span IDs.\nIncomplete queries fail without a partial rank. (GET /api/v1/traces/search). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces search list --started-after STARTED_AFTER --started-before STARTED_BEFORE").arg(Arg::new("session_id").long("session-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("agent_id").long("agent-id")).arg(Arg::new("attribute").long("attribute").action(ArgAction::Append)).arg(Arg::new("started_after").long("started-after").required_unless_present_any(["schema", "example"])).arg(Arg::new("started_before").long("started-before").required_unless_present_any(["schema", "example"])).arg(Arg::new("order_by").long("order-by").value_parser(["started", "duration", "cost"])).arg(Arg::new("direction").long("direction").value_parser(["asc", "desc"])).arg(Arg::new("min_duration_seconds").long("min-duration-seconds")).arg(Arg::new("max_duration_seconds").long("max-duration-seconds")).arg(Arg::new("min_cost_usd").long("min-cost-usd")).arg(Arg::new("max_cost_usd").long("max-cost-usd")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_393() -> Command {
-    Command::new("list").about("List Login Sessions").long_about("List Login Sessions (GET /api/v1/users/me/login-sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me login-sessions list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Trace").long_about("The trace's root span. (GET /api/v1/traces/{trace_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces get TRACE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("trace_id")).arg(Arg::new("view").long("view")).arg(Arg::new("section").long("section").value_parser(["input", "output", "attributes", "resource_attributes", "events", "links", "usage"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_394() -> Command {
-    Command::new("delete").about("Revoke Login Session").long_about("Revoke Login Session (DELETE /api/v1/users/me/login-sessions/{session_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me login-sessions delete SESSION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("session_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_560() -> Command {
-    let mut node = Command::new("avatar")
+fn group_553() -> Command {
+    let mut node = Command::new("spans")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_394());
     node = node.subcommand(operation_395());
+    node = node.subcommand(group_556());
     node
 }
-fn operation_395() -> Command {
-    Command::new("get").about("Get User Avatar").long_about("Get User Avatar (GET /api/v1/users/{user_id}/avatar). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users avatar get --user USER_ID --output FILE").arg(Arg::new("user_id").long("user").required_unless_present_any(["schema", "example"])).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_394() -> Command {
+    Command::new("list").about("List Trace Spans").long_about("The trace's spans. (GET /api/v1/traces/{trace_id}/spans). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces spans list --trace TRACE_ID").arg(Arg::new("trace_id").long("trace").required_unless_present_any(["schema", "example"])).arg(Arg::new("view").long("view").value_parser(["detailed", "compact", "overview"])).arg(Arg::new("status").long("status").value_parser(["ok", "error"])).arg(Arg::new("kind").long("kind")).arg(Arg::new("tool_name").long("tool-name")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_562() -> Command {
-    let mut node = Command::new("web-providers")
+fn operation_395() -> Command {
+    Command::new("get").about("Get Trace Span").long_about("One complete observation, including redacted input, output and diagnostic metadata. (GET /api/v1/traces/{trace_id}/spans/{span_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces spans get SPAN_ID --trace TRACE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("span_id")).arg(Arg::new("trace_id").long("trace").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_556() -> Command {
+    let mut node = Command::new("content")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_396());
-    node = node.subcommand(operation_397());
-    node = node.subcommand(operation_398());
-    node = node.subcommand(operation_399());
-    node = node.subcommand(operation_400());
-    node = node.subcommand(operation_401());
     node
 }
 fn operation_396() -> Command {
-    Command::new("list").about("List web providers").long_about("List web providers (GET /api/v1/web-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Read Span Content").long_about("Read a fragment of one span's content. Continue fragments with version and next_offset. (GET /api/v1/traces/{trace_id}/spans/{span_id}/content). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli traces spans content get --trace TRACE_ID --span SPAN_ID").arg(Arg::new("trace_id").long("trace").required_unless_present_any(["schema", "example"])).arg(Arg::new("span_id").long("span").required_unless_present_any(["schema", "example"])).arg(Arg::new("section").long("section").value_parser(["all", "input", "output", "attributes", "resource_attributes", "events", "links", "usage"])).arg(Arg::new("offset").long("offset").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 0) { Ok(s.to_owned()) } else { Err("expected integer >= 0".into()) } }))).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("version").long("version")).arg(Arg::new("query").long("query")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_558() -> Command {
+    let mut node = Command::new("uploads")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_397());
+    node
 }
 fn operation_397() -> Command {
-    Command::new("create").about("Create web provider").long_about("Create web provider (POST /api/v1/web-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create Upload").long_about("Repeating a request with the same `Idempotency-Key` and bytes returns the same upload. (POST /api/v1/uploads). Use --schema for the offline request schema. Supply a caller-owned idempotency key; an uncertain outcome needs readback.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli uploads create --idempotency-key IDEMPOTENCY_KEY --file FILE --content-type MIME").arg(Arg::new("idempotency_key").long("idempotency-key").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("file").long("file").required_unless_present_any(["schema", "example"]).help("File path or - for stdin")).arg(Arg::new("file_name").long("file-name")).arg(Arg::new("content_type").long("content-type").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_560() -> Command {
+    let mut node = Command::new("usage")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_398());
+    node = node.subcommand(group_562());
+    node = node.subcommand(group_564());
+    node = node.subcommand(group_566());
+    node = node.subcommand(group_568());
+    node = node.subcommand(group_570());
+    node = node.subcommand(group_572());
+    node = node.subcommand(group_575());
+    node = node.subcommand(group_577());
+    node
 }
 fn operation_398() -> Command {
-    Command::new("delete").about("Delete Web Provider").long_about("Delete Web Provider (DELETE /api/v1/web-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Summarize Usage").long_about("Summarize Usage (GET /api/v1/usage). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage get").arg(Arg::new("run_id").long("run-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("session_id").long("session-id")).arg(Arg::new("ingested_after").long("ingested-after")).arg(Arg::new("ingested_before").long("ingested-before")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_562() -> Command {
+    let mut node = Command::new("agents")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_399());
+    node
 }
 fn operation_399() -> Command {
-    Command::new("get").about("Get web provider").long_about("Get web provider (GET /api/v1/web-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Usage Agents").long_about("Usage Agents (GET /api/v1/usage/agents). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage agents list --start START --end END").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_564() -> Command {
+    let mut node = Command::new("context")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_400());
+    node
 }
 fn operation_400() -> Command {
-    Command::new("update").about("Update web provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/web-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Context Usage").long_about("Context Usage (GET /api/v1/usage/context). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage context get").arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("run_id").long("run-id")).arg(Arg::new("record_id").long("record-id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_566() -> Command {
+    let mut node = Command::new("members")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_401());
+    node
 }
 fn operation_401() -> Command {
-    Command::new("test").about("Test web provider").long_about("Test web provider (POST /api/v1/web-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Usage Members").long_about("List Usage Members (GET /api/v1/usage/members). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage members list --start START --end END").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_569() -> Command {
-    let mut node = Command::new("workspaces")
+fn group_568() -> Command {
+    let mut node = Command::new("models")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_402());
-    node = node.subcommand(operation_403());
-    node = node.subcommand(operation_404());
-    node = node.subcommand(group_573());
     node
 }
 fn operation_402() -> Command {
-    Command::new("list").about("List Workspaces").long_about("List Workspaces (GET /api/v1/workspaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli workspaces list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("Usage Models").long_about("Usage Models (GET /api/v1/usage/models). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage models list --start START --end END").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_403() -> Command {
-    Command::new("get").about("Get Workspace").long_about("Get Workspace (GET /api/v1/workspaces/{workspace_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli workspaces get WORKSPACE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("workspace_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn operation_404() -> Command {
-    Command::new("update").about("Update Workspace").long_about("Update Workspace (PATCH /api/v1/workspaces/{workspace_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli workspaces update WORKSPACE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("workspace_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
-fn group_573() -> Command {
-    let mut node = Command::new("invitations")
+fn group_570() -> Command {
+    let mut node = Command::new("overview")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_414());
-    node = node.subcommand(operation_415());
-    node = node.subcommand(operation_416());
-    node = node.subcommand(operation_417());
+    node = node.subcommand(operation_403());
     node
 }
-fn operation_414() -> Command {
-    Command::new("list").about("List Workspace Invitations").long_about("List Workspace Invitations (GET /api/v1/workspaces/{workspace_id}/invitations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID workspaces invitations list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_403() -> Command {
+    Command::new("get").about("Usage Overview").long_about("Usage Overview (GET /api/v1/usage/overview). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage overview get --start START --end END").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("group_by").long("group-by").value_parser(["agents", "models"])).arg(Arg::new("metric").long("metric").value_parser(["cost", "tokens"])).arg(Arg::new("timezone").long("timezone")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_415() -> Command {
-    Command::new("create").about("Create Workspace Invitation").long_about("Create Workspace Invitation (POST /api/v1/workspaces/{workspace_id}/invitations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID workspaces invitations create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn group_572() -> Command {
+    let mut node = Command::new("records")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(group_573());
+    node
 }
-fn operation_416() -> Command {
-    Command::new("resend").about("Resend Workspace Invitation").long_about("Resend Workspace Invitation (POST /api/v1/workspaces/{workspace_id}/invitations/{invitation_id}/resend). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID workspaces invitations resend INVITATION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn group_573() -> Command {
+    let mut node = Command::new("metrics")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_404());
+    node
 }
-fn operation_417() -> Command {
-    Command::new("revoke").about("Revoke Workspace Invitation").long_about("Revoke Workspace Invitation (POST /api/v1/workspaces/{workspace_id}/invitations/{invitation_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID workspaces invitations revoke INVITATION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+fn operation_404() -> Command {
+    Command::new("get").about("Model Request Metrics").long_about("Model Request Metrics (GET /api/v1/usage/records/{record_id}/metrics). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage records metrics get --record RECORD_ID").arg(Arg::new("record_id").long("record").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_575() -> Command {
+    let mut node = Command::new("runs")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_405());
+    node
 }
 fn operation_405() -> Command {
-    Command::new("archive").about("Archive Workspace").long_about("Archive Workspace (POST /api/v1/workspaces/{workspace_id}/archive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID archive --if-match IF_MATCH").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Run Usage").long_about("One page of Run usage; Run numbers include all Runs in each Thread, including those without usage. (GET /api/v1/usage/runs). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage runs list").arg(Arg::new("run_id").long("run-id")).arg(Arg::new("thread_id").long("thread-id")).arg(Arg::new("session_id").long("session-id")).arg(Arg::new("ingested_after").long("ingested-after")).arg(Arg::new("ingested_before").long("ingested-before")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_579() -> Command {
-    let mut node = Command::new("audit-events")
+fn group_577() -> Command {
+    let mut node = Command::new("sessions")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_406());
     node
 }
 fn operation_406() -> Command {
-    Command::new("list").about("List Workspace Audit Events").long_about("List Workspace Audit Events (GET /api/v1/workspaces/{workspace_id}/audit-events). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID audit-events list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List Session Usage").long_about("Sessions ranked by recorded cost for one Agent within the selected window. (GET /api/v1/usage/sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli usage sessions list --start START --end END --agent-id AGENT_ID").arg(Arg::new("start").long("start").required_unless_present_any(["schema", "example"])).arg(Arg::new("end").long("end").required_unless_present_any(["schema", "example"])).arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("agent_id").long("agent-id").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_581() -> Command {
-    let mut node = Command::new("grants")
+fn group_579() -> Command {
+    let mut node = Command::new("users")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(group_580());
+    node = node.subcommand(group_597());
+    node
+}
+fn group_580() -> Command {
+    let mut node = Command::new("me")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_407());
     node = node.subcommand(operation_408());
     node = node.subcommand(operation_409());
     node = node.subcommand(operation_410());
+    node = node.subcommand(group_585());
+    node = node.subcommand(group_587());
+    node = node.subcommand(group_590());
+    node = node.subcommand(group_594());
     node
 }
 fn operation_407() -> Command {
-    Command::new("list").about("List Workspace Grants").long_about("List Workspace Grants (GET /api/v1/workspaces/{workspace_id}/grants). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID grants list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get Profile").long_about("Get Profile (GET /api/v1/users/me). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me get").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_408() -> Command {
-    Command::new("create").about("Create Workspace Grant").long_about("Create Workspace Grant (POST /api/v1/workspaces/{workspace_id}/grants). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID grants create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update Profile").long_about("Update Profile (PATCH /api/v1/users/me). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me update --if-match IF_MATCH --body @request.json").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_409() -> Command {
-    Command::new("delete").about("Delete Workspace Grant").long_about("Delete Workspace Grant (DELETE /api/v1/workspaces/{workspace_id}/grants/{grant_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID grants delete GRANT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("grant_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("disable").about("Disable Account").long_about("Disable the caller's own account, proven by the current password; no route enables it again. (POST /api/v1/users/me/disable). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me disable --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_410() -> Command {
-    Command::new("update").about("Change Workspace Grant").long_about("The grant is replaced: the result carries its new ID. (PATCH /api/v1/workspaces/{workspace_id}/grants/{grant_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID grants update GRANT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("grant_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("password").about("Change Password").long_about("Change Password (POST /api/v1/users/me/password). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me password --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_586() -> Command {
-    let mut node = Command::new("icon")
+fn group_585() -> Command {
+    let mut node = Command::new("audit-events")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_411());
+    node
+}
+fn operation_411() -> Command {
+    Command::new("list").about("List Account Audit Events").long_about("The caller's own trail, account-wide events included; requires a login session. (GET /api/v1/users/me/audit-events). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me audit-events list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_587() -> Command {
+    let mut node = Command::new("avatar")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_412());
     node = node.subcommand(operation_413());
     node
 }
-fn operation_411() -> Command {
-    Command::new("delete").about("Delete Workspace Icon").long_about("Delete Workspace Icon (DELETE /api/v1/workspaces/{workspace_id}/icon). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID icon delete --if-match IF_MATCH").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
 fn operation_412() -> Command {
-    Command::new("get").about("Get Workspace Icon").long_about("Get Workspace Icon (GET /api/v1/workspaces/{workspace_id}/icon). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID icon get --output FILE").arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete User Avatar").long_about("Delete User Avatar (DELETE /api/v1/users/me/avatar). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me avatar delete --if-match IF_MATCH").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_413() -> Command {
-    Command::new("replace").about("Put Workspace Icon").long_about("Put Workspace Icon (PUT /api/v1/workspaces/{workspace_id}/icon). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID icon replace --if-match IF_MATCH --content-type CONTENT_TYPE --file FILE").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("content_type").long("content-type").required_unless_present_any(["schema", "example"])).arg(Arg::new("file").long("file").required_unless_present_any(["schema", "example"]).help("File path or - for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("replace").about("Put User Avatar").long_about("Put User Avatar (PUT /api/v1/users/me/avatar). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me avatar replace --if-match IF_MATCH --content-type CONTENT_TYPE --file FILE").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("content_type").long("content-type").required_unless_present_any(["schema", "example"])).arg(Arg::new("file").long("file").required_unless_present_any(["schema", "example"]).help("File path or - for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn group_590() -> Command {
     let mut node = Command::new("keys")
         .subcommand_required(true)
         .arg_required_else_help(true);
+    node = node.subcommand(operation_414());
+    node = node.subcommand(operation_415());
+    node = node.subcommand(operation_416());
+    node
+}
+fn operation_414() -> Command {
+    Command::new("list").about("List User Keys").long_about("List User Keys (GET /api/v1/users/me/keys). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me keys list").arg(Arg::new("workspace_id").long("filter-workspace")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_415() -> Command {
+    Command::new("create").about("Create User Key").long_about("Needs a login session: an API key never issues keys, so a leaked key cannot outlive its revocation. (POST /api/v1/users/me/keys). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me keys create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_416() -> Command {
+    Command::new("delete").about("Revoke User Key").long_about("Revoke User Key (DELETE /api/v1/users/me/keys/{key_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me keys delete KEY_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_594() -> Command {
+    let mut node = Command::new("login-sessions")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_417());
     node = node.subcommand(operation_418());
+    node
+}
+fn operation_417() -> Command {
+    Command::new("list").about("List Login Sessions").long_about("List Login Sessions (GET /api/v1/users/me/login-sessions). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me login-sessions list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_418() -> Command {
+    Command::new("delete").about("Revoke Login Session").long_about("Revoke Login Session (DELETE /api/v1/users/me/login-sessions/{session_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users me login-sessions delete SESSION_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("session_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_597() -> Command {
+    let mut node = Command::new("avatar")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
     node = node.subcommand(operation_419());
     node
 }
-fn operation_418() -> Command {
-    Command::new("list").about("List Workspace Keys").long_about("List Workspace Keys (GET /api/v1/workspaces/{workspace_id}/keys). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID keys list").arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
-}
 fn operation_419() -> Command {
-    Command::new("delete").about("Revoke Workspace Key").long_about("Revoke Workspace Key (DELETE /api/v1/workspaces/{workspace_id}/keys/{key_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID keys delete KEY_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get User Avatar").long_about("Get User Avatar (GET /api/v1/users/{user_id}/avatar). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli users avatar get --user USER_ID --output FILE").arg(Arg::new("user_id").long("user").required_unless_present_any(["schema", "example"])).arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_593() -> Command {
-    let mut node = Command::new("service-accounts")
+fn group_599() -> Command {
+    let mut node = Command::new("web-providers")
         .subcommand_required(true)
         .arg_required_else_help(true);
     node = node.subcommand(operation_420());
@@ -5018,56 +5224,209 @@ fn group_593() -> Command {
     node = node.subcommand(operation_422());
     node = node.subcommand(operation_423());
     node = node.subcommand(operation_424());
-    node = node.subcommand(group_599());
+    node = node.subcommand(operation_425());
     node
 }
 fn operation_420() -> Command {
-    Command::new("list").about("List Service Accounts").long_about("List Service Accounts (GET /api/v1/workspaces/{workspace_id}/service-accounts). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("list").about("List web providers").long_about("List web providers (GET /api/v1/web-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_421() -> Command {
-    Command::new("create").about("Create Service Account").long_about("Create Service Account (POST /api/v1/workspaces/{workspace_id}/service-accounts). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("create").about("Create web provider").long_about("Create web provider (POST /api/v1/web-providers). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers create --body @request.json").arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_422() -> Command {
-    Command::new("delete").about("Delete Service Account").long_about("Delete Service Account (DELETE /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts delete ACCOUNT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("account_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("delete").about("Delete Web Provider").long_about("Delete Web Provider (DELETE /api/v1/web-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers delete PROVIDER_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_423() -> Command {
-    Command::new("get").about("Get Service Account").long_about("Get Service Account (GET /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts get ACCOUNT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("account_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("get").about("Get web provider").long_about("Get web provider (GET /api/v1/web-providers/{provider_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers get PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 fn operation_424() -> Command {
-    Command::new("update").about("Update Service Account").long_about("Update Service Account (PATCH /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts update ACCOUNT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("account_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+    Command::new("update").about("Update web provider").long_about("Omitted credentials and extra headers keep their saved values, including when `config` changes. (PATCH /api/v1/web-providers/{provider_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers update PROVIDER_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_599() -> Command {
+fn operation_425() -> Command {
+    Command::new("test").about("Test web provider").long_about("Test web provider (POST /api/v1/web-providers/{provider_id}/test). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli web-providers test PROVIDER_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("provider_id")).arg(Arg::new("x_workspace_id").long("x-workspace-id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_606() -> Command {
+    let mut node = Command::new("workspaces")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_426());
+    node = node.subcommand(operation_427());
+    node = node.subcommand(operation_428());
+    node = node.subcommand(group_610());
+    node
+}
+fn operation_426() -> Command {
+    Command::new("list").about("List Workspaces").long_about("List Workspaces (GET /api/v1/workspaces). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli workspaces list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_427() -> Command {
+    Command::new("get").about("Get Workspace").long_about("Get Workspace (GET /api/v1/workspaces/{workspace_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli workspaces get WORKSPACE_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("workspace_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_428() -> Command {
+    Command::new("update").about("Update Workspace").long_about("Update Workspace (PATCH /api/v1/workspaces/{workspace_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli workspaces update WORKSPACE_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("workspace_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_610() -> Command {
+    let mut node = Command::new("invitations")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_438());
+    node = node.subcommand(operation_439());
+    node = node.subcommand(operation_440());
+    node = node.subcommand(operation_441());
+    node
+}
+fn operation_438() -> Command {
+    Command::new("list").about("List Workspace Invitations").long_about("List Workspace Invitations (GET /api/v1/workspaces/{workspace_id}/invitations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID workspaces invitations list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_439() -> Command {
+    Command::new("create").about("Create Workspace Invitation").long_about("Create Workspace Invitation (POST /api/v1/workspaces/{workspace_id}/invitations). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID workspaces invitations create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_440() -> Command {
+    Command::new("resend").about("Resend Workspace Invitation").long_about("Resend Workspace Invitation (POST /api/v1/workspaces/{workspace_id}/invitations/{invitation_id}/resend). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID workspaces invitations resend INVITATION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_441() -> Command {
+    Command::new("revoke").about("Revoke Workspace Invitation").long_about("Revoke Workspace Invitation (POST /api/v1/workspaces/{workspace_id}/invitations/{invitation_id}/revoke). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID workspaces invitations revoke INVITATION_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("invitation_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_429() -> Command {
+    Command::new("archive").about("Archive Workspace").long_about("Archive Workspace (POST /api/v1/workspaces/{workspace_id}/archive). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID archive --if-match IF_MATCH").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_616() -> Command {
+    let mut node = Command::new("audit-events")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_430());
+    node
+}
+fn operation_430() -> Command {
+    Command::new("list").about("List Workspace Audit Events").long_about("List Workspace Audit Events (GET /api/v1/workspaces/{workspace_id}/audit-events). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID audit-events list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_618() -> Command {
+    let mut node = Command::new("grants")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_431());
+    node = node.subcommand(operation_432());
+    node = node.subcommand(operation_433());
+    node = node.subcommand(operation_434());
+    node
+}
+fn operation_431() -> Command {
+    Command::new("list").about("List Workspace Grants").long_about("List Workspace Grants (GET /api/v1/workspaces/{workspace_id}/grants). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID grants list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_432() -> Command {
+    Command::new("create").about("Create Workspace Grant").long_about("Create Workspace Grant (POST /api/v1/workspaces/{workspace_id}/grants). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID grants create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_433() -> Command {
+    Command::new("delete").about("Delete Workspace Grant").long_about("Delete Workspace Grant (DELETE /api/v1/workspaces/{workspace_id}/grants/{grant_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID grants delete GRANT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("grant_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_434() -> Command {
+    Command::new("update").about("Change Workspace Grant").long_about("The grant is replaced: the result carries its new ID. (PATCH /api/v1/workspaces/{workspace_id}/grants/{grant_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID grants update GRANT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("grant_id")).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_623() -> Command {
+    let mut node = Command::new("icon")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_435());
+    node = node.subcommand(operation_436());
+    node = node.subcommand(operation_437());
+    node
+}
+fn operation_435() -> Command {
+    Command::new("delete").about("Delete Workspace Icon").long_about("Delete Workspace Icon (DELETE /api/v1/workspaces/{workspace_id}/icon). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID icon delete --if-match IF_MATCH").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_436() -> Command {
+    Command::new("get").about("Get Workspace Icon").long_about("Get Workspace Icon (GET /api/v1/workspaces/{workspace_id}/icon). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID icon get --output FILE").arg(Arg::new("output").long("output").help("File path or - for stdout (required for binary content)")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_437() -> Command {
+    Command::new("replace").about("Put Workspace Icon").long_about("Put Workspace Icon (PUT /api/v1/workspaces/{workspace_id}/icon). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID icon replace --if-match IF_MATCH --content-type CONTENT_TYPE --file FILE").arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("content_type").long("content-type").required_unless_present_any(["schema", "example"])).arg(Arg::new("file").long("file").required_unless_present_any(["schema", "example"]).help("File path or - for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_627() -> Command {
     let mut node = Command::new("keys")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_425());
-    node = node.subcommand(operation_426());
+    node = node.subcommand(operation_445());
+    node = node.subcommand(operation_446());
     node
 }
-fn operation_425() -> Command {
+fn operation_445() -> Command {
+    Command::new("list").about("List Workspace Keys").long_about("List Workspace Keys (GET /api/v1/workspaces/{workspace_id}/keys). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID keys list").arg(Arg::new("principal_id").long("principal-id")).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_446() -> Command {
+    Command::new("delete").about("Revoke Workspace Key").long_about("Revoke Workspace Key (DELETE /api/v1/workspaces/{workspace_id}/keys/{key_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID keys delete KEY_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("key_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_630() -> Command {
+    let mut node = Command::new("service-accounts")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_447());
+    node = node.subcommand(operation_448());
+    node = node.subcommand(operation_449());
+    node = node.subcommand(operation_450());
+    node = node.subcommand(operation_451());
+    node = node.subcommand(group_636());
+    node = node.subcommand(group_639());
+    node
+}
+fn operation_447() -> Command {
+    Command::new("list").about("List Service Accounts").long_about("List Service Accounts (GET /api/v1/workspaces/{workspace_id}/service-accounts). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts list").arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_448() -> Command {
+    Command::new("create").about("Create Service Account").long_about("Create Service Account (POST /api/v1/workspaces/{workspace_id}/service-accounts). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts create --body @request.json").arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_449() -> Command {
+    Command::new("delete").about("Delete Service Account").long_about("Delete Service Account (DELETE /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts delete ACCOUNT_ID --if-match IF_MATCH").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("account_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_450() -> Command {
+    Command::new("get").about("Get Service Account").long_about("Get Service Account (GET /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts get ACCOUNT_ID").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("account_id")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_451() -> Command {
+    Command::new("update").about("Update Service Account").long_about("Update Service Account (PATCH /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}). Use --schema for the offline request schema. Pass the target ETag explicitly; stale writes fail without automatic replay.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts update ACCOUNT_ID --if-match IF_MATCH --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("account_id")).arg(Arg::new("if_match").long("if-match").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_636() -> Command {
+    let mut node = Command::new("connections")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_452());
+    node = node.subcommand(operation_453());
+    node
+}
+fn operation_452() -> Command {
+    Command::new("list").about("List Service Account Connections").long_about("List the workspace connections and their direct access for this service account. (GET /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts connections list --account ACCOUNT_ID").arg(Arg::new("account_id").long("account").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("ready_only").long("ready-only")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn operation_453() -> Command {
+    Command::new("replace").about("Set Service Account Connection Access").long_about("Allow or revoke direct calls to the tools exposed by one connection. (PUT /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/connections/{connection_id}). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts connections replace CONNECTION_ID --account ACCOUNT_ID --body @request.json").arg(Arg::new("id").required_unless_present_any(["schema", "example"]).help("connection_id")).arg(Arg::new("account_id").long("account").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
+}
+fn group_639() -> Command {
+    let mut node = Command::new("keys")
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    node = node.subcommand(operation_454());
+    node = node.subcommand(operation_455());
+    node
+}
+fn operation_454() -> Command {
     Command::new("list").about("List Service Account Keys").long_about("List Service Account Keys (GET /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/keys). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts keys list --account ACCOUNT_ID").arg(Arg::new("account_id").long("account").required_unless_present_any(["schema", "example"])).arg(Arg::new("limit").long("limit").value_parser(clap::builder::ValueParser::new(|s: &str| -> Result<String,String> { if s.parse::<i64>().is_ok_and(|n| n >= 1) { Ok(s.to_owned()) } else { Err("expected integer >= 1".into()) } }))).arg(Arg::new("cursor").long("cursor")).arg(Arg::new("all").long("all").action(ArgAction::SetTrue).help("Fetch all cursor pages; output pages array")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn operation_426() -> Command {
+fn operation_455() -> Command {
     Command::new("create").about("Create Service Account Key").long_about("Needs a login session: an API key never issues keys, so a leaked key cannot outlive its revocation. (POST /api/v1/workspaces/{workspace_id}/service-accounts/{account_id}/keys). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli --workspace WORKSPACE_ID service-accounts keys create --account ACCOUNT_ID --body @request.json").arg(Arg::new("account_id").long("account").required_unless_present_any(["schema", "example"])).arg(Arg::new("body").long("body").required_unless_present_any(["schema", "example"]).help("JSON, @file or @- for stdin")).arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_602() -> Command {
+fn group_642() -> Command {
     let mut node = Command::new("healthz")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_427());
+    node = node.subcommand(operation_456());
     node
 }
-fn operation_427() -> Command {
+fn operation_456() -> Command {
     Command::new("get").about("Health").long_about("Health (GET /healthz). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli healthz get").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
-fn group_604() -> Command {
+fn group_644() -> Command {
     let mut node = Command::new("readyz")
         .subcommand_required(true)
         .arg_required_else_help(true);
-    node = node.subcommand(operation_428());
+    node = node.subcommand(operation_457());
     node
 }
-fn operation_428() -> Command {
+fn operation_457() -> Command {
     Command::new("get").about("Ready").long_about("Ready while started and the database holds a usable schema. Redis only speeds work up, so losing it\nis reported as degraded rather than taking the replica out of service. (GET /readyz). Use --schema for the offline request schema.\n\nExample template (replace uppercase placeholders and provide your own request body):\n  a13n-service-cli readyz get").arg(Arg::new("schema").long("schema").action(ArgAction::SetTrue)).arg(Arg::new("example").long("example").action(ArgAction::SetTrue))
 }
 pub fn commands() -> Command {
@@ -5512,14 +5871,13 @@ fn dispatch_20<'a>(
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
-        let options = AssetDeleteOptions {
-            if_match: required(matches, "if_match")?.to_owned(),
+        let options = AssetGetOptions {
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
         };
         let response = raw::resources(client)
             .assets()
             .at(required(matches, "id")?)
-            .delete(options)
+            .get(options)
             .await?;
         output::response(response, config).await
     })
@@ -5530,13 +5888,14 @@ fn dispatch_21<'a>(
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
-        let options = AssetGetOptions {
+        let options = AssetRetireOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
         };
         let response = raw::resources(client)
             .assets()
             .at(required(matches, "id")?)
-            .get(options)
+            .retire(options)
             .await?;
         output::response(response, config).await
     })
@@ -5874,6 +6233,27 @@ fn dispatch_41<'a>(
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(41, &value)?;
+        let body: models::GeometryChange = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let options = BrowserGeometryOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .browsers()
+            .at(required(matches, "id")?)
+            .geometry(&body, options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_42<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
         let options = BrowserHandbackOptions {
             if_match: required(matches, "if_match")?.to_owned(),
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
@@ -5886,7 +6266,7 @@ fn dispatch_41<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_42<'a>(
+fn dispatch_43<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -5903,7 +6283,7 @@ fn dispatch_42<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_43<'a>(
+fn dispatch_44<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -5921,14 +6301,14 @@ fn dispatch_43<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_44<'a>(
+fn dispatch_45<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(44, &value)?;
+        input::validate(45, &value)?;
         let body: models::RenewControl = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = BrowserRenewOptions {
@@ -5942,7 +6322,7 @@ fn dispatch_44<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_45<'a>(
+fn dispatch_46<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -5960,15 +6340,15 @@ fn dispatch_45<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_46<'a>(
+fn dispatch_47<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(46, &value)?;
-        let body: models::A13nServiceRunsBrowsersSchemasTakeover = serde_json::from_value(value)
+        input::validate(47, &value)?;
+        let body: Option<models::BrowserTakeover> = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = BrowserTakeoverOptions {
             if_match: required(matches, "if_match")?.to_owned(),
@@ -5982,7 +6362,7 @@ fn dispatch_46<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_47<'a>(
+fn dispatch_48<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -5999,7 +6379,7 @@ fn dispatch_47<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_48<'a>(
+fn dispatch_49<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6015,7 +6395,7 @@ fn dispatch_48<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_49<'a>(
+fn dispatch_50<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6032,7 +6412,7 @@ fn dispatch_49<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_50<'a>(
+fn dispatch_51<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     _config: &'a Effective,
@@ -6051,14 +6431,14 @@ fn dispatch_50<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_51<'a>(
+fn dispatch_52<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(51, &value)?;
+        input::validate(52, &value)?;
         let body: models::Registration = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ClientEnvironmentsCreateOptions {
@@ -6071,14 +6451,14 @@ fn dispatch_51<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_52<'a>(
+fn dispatch_53<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(52, &value)?;
+        input::validate(53, &value)?;
         let body: models::ConnectionRequest = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ClientEnvironmentsConnectOptions {
@@ -6091,7 +6471,7 @@ fn dispatch_52<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_53<'a>(
+fn dispatch_54<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6108,7 +6488,7 @@ fn dispatch_53<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_54<'a>(
+fn dispatch_55<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6126,14 +6506,14 @@ fn dispatch_54<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_55<'a>(
+fn dispatch_56<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(55, &value)?;
+        input::validate(56, &value)?;
         let body: models::PairingApproval = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ClientEnvironmentsPairingApproveOptions {
@@ -6148,7 +6528,7 @@ fn dispatch_55<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_56<'a>(
+fn dispatch_57<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6166,14 +6546,14 @@ fn dispatch_56<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_57<'a>(
+fn dispatch_58<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(57, &value)?;
+        input::validate(58, &value)?;
         let body: models::DeviceClaim = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -6185,14 +6565,14 @@ fn dispatch_57<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_58<'a>(
+fn dispatch_59<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(58, &value)?;
+        input::validate(59, &value)?;
         let body: models::Recognition = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -6204,7 +6584,7 @@ fn dispatch_58<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_59<'a>(
+fn dispatch_60<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6221,7 +6601,7 @@ fn dispatch_59<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_60<'a>(
+fn dispatch_61<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6239,7 +6619,7 @@ fn dispatch_60<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_61<'a>(
+fn dispatch_62<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6257,14 +6637,14 @@ fn dispatch_61<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_62<'a>(
+fn dispatch_63<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(62, &value)?;
+        input::validate(63, &value)?;
         let body: models::StatusChange = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ClientEnvironmentStatusUpdateOptions {
@@ -6280,30 +6660,42 @@ fn dispatch_62<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_63<'a>(
-    matches: &'a ArgMatches,
-    client: &'a Client,
-    config: &'a Effective,
-) -> Invocation<'a> {
-    Box::pin(async move {
-        let options = CloudflareDeploymentsListOptions {
-            x_workspace_id: input::optional(matches, "x_workspace_id")?,
-        };
-        let response = raw::resources(client)
-            .cloudflare_deployments()
-            .list(options)
-            .await?;
-        output::response(response, config).await
-    })
-}
 fn dispatch_64<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
+        let options = CloudflareDeploymentsListOptions {
+            limit: input::optional(matches, "limit")?,
+            cursor: input::optional(matches, "cursor")?,
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        if matches.get_flag("all") {
+            output::pages(
+                raw::resources(client)
+                    .cloudflare_deployments()
+                    .pages(options),
+                config,
+            )
+            .await
+        } else {
+            let response = raw::resources(client)
+                .cloudflare_deployments()
+                .list(options)
+                .await?;
+            output::response(response, config).await
+        }
+    })
+}
+fn dispatch_65<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(64, &value)?;
+        input::validate(65, &value)?;
         let body: models::DeploymentCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = CloudflareDeploymentsCreateOptions {
@@ -6316,7 +6708,7 @@ fn dispatch_64<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_65<'a>(
+fn dispatch_66<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6333,7 +6725,7 @@ fn dispatch_65<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_66<'a>(
+fn dispatch_67<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6351,7 +6743,7 @@ fn dispatch_66<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_67<'a>(
+fn dispatch_68<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6369,14 +6761,14 @@ fn dispatch_67<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_68<'a>(
+fn dispatch_69<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(68, &value)?;
+        input::validate(69, &value)?;
         let body: models::DeploymentRetry = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = CloudflareDeploymentRetryOptions {
@@ -6391,14 +6783,14 @@ fn dispatch_68<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_69<'a>(
+fn dispatch_70<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(69, &value)?;
+        input::validate(70, &value)?;
         let body: models::DeploymentUpgrade = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = CloudflareDeploymentUpgradeOptions {
@@ -6413,7 +6805,7 @@ fn dispatch_69<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_70<'a>(
+fn dispatch_71<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6422,6 +6814,7 @@ fn dispatch_70<'a>(
         let options = ConnectionsListOptions {
             limit: input::optional(matches, "limit")?,
             cursor: input::optional(matches, "cursor")?,
+            archive_view: input::optional(matches, "archive_view")?,
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
         };
         if matches.get_flag("all") {
@@ -6432,14 +6825,14 @@ fn dispatch_70<'a>(
         }
     })
 }
-fn dispatch_71<'a>(
+fn dispatch_72<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(71, &value)?;
+        input::validate(72, &value)?;
         let body: models::ConnectionCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ConnectionsCreateOptions {
@@ -6452,7 +6845,7 @@ fn dispatch_71<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_72<'a>(
+fn dispatch_73<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6473,7 +6866,7 @@ fn dispatch_72<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_73<'a>(
+fn dispatch_74<'a>(
     _matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6487,7 +6880,7 @@ fn dispatch_73<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_74<'a>(
+fn dispatch_75<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6504,14 +6897,14 @@ fn dispatch_74<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_75<'a>(
+fn dispatch_76<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(75, &value)?;
+        input::validate(76, &value)?;
         let body: models::ConnectionUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ConnectionUpdateOptions {
@@ -6526,14 +6919,14 @@ fn dispatch_75<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_76<'a>(
+fn dispatch_77<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(76, &value)?;
+        input::validate(77, &value)?;
         let body: models::AuthorizationRequest = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ConnectionAuthorizeOptions {
@@ -6548,7 +6941,7 @@ fn dispatch_76<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_77<'a>(
+fn dispatch_78<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6566,7 +6959,7 @@ fn dispatch_77<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_78<'a>(
+fn dispatch_79<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6583,7 +6976,7 @@ fn dispatch_78<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_79<'a>(
+fn dispatch_80<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6601,7 +6994,7 @@ fn dispatch_79<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_80<'a>(
+fn dispatch_81<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6625,7 +7018,7 @@ fn dispatch_80<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_81<'a>(
+fn dispatch_82<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6660,7 +7053,30 @@ fn dispatch_81<'a>(
         }
     })
 }
-fn dispatch_82<'a>(
+fn dispatch_83<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(83, &value)?;
+        let body: models::DirectArguments = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let options = ConnectionToolExecuteOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .connections()
+            .at(required(matches, "connection_id")?)
+            .tools()
+            .at(required(matches, "id")?)
+            .execute(&body, options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_84<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6687,7 +7103,7 @@ fn dispatch_82<'a>(
         }
     })
 }
-fn dispatch_83<'a>(
+fn dispatch_85<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6704,7 +7120,7 @@ fn dispatch_83<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_84<'a>(
+fn dispatch_86<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6722,7 +7138,7 @@ fn dispatch_84<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_85<'a>(
+fn dispatch_87<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6748,14 +7164,14 @@ fn dispatch_85<'a>(
         }
     })
 }
-fn dispatch_86<'a>(
+fn dispatch_88<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(86, &value)?;
+        input::validate(88, &value)?;
         let body: models::ProviderCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ConnectorProvidersCreateOptions {
@@ -6768,7 +7184,7 @@ fn dispatch_86<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_87<'a>(
+fn dispatch_89<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6786,7 +7202,7 @@ fn dispatch_87<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_88<'a>(
+fn dispatch_90<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6803,14 +7219,14 @@ fn dispatch_88<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_89<'a>(
+fn dispatch_91<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(89, &value)?;
+        input::validate(91, &value)?;
         let body: models::ProviderUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ConnectorProviderUpdateOptions {
@@ -6825,7 +7241,7 @@ fn dispatch_89<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_90<'a>(
+fn dispatch_92<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6842,7 +7258,7 @@ fn dispatch_90<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_91<'a>(
+fn dispatch_93<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6876,7 +7292,7 @@ fn dispatch_91<'a>(
         }
     })
 }
-fn dispatch_92<'a>(
+fn dispatch_94<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6895,7 +7311,7 @@ fn dispatch_92<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_93<'a>(
+fn dispatch_95<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6915,7 +7331,7 @@ fn dispatch_93<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_94<'a>(
+fn dispatch_96<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6941,7 +7357,7 @@ fn dispatch_94<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_95<'a>(
+fn dispatch_97<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -6980,7 +7396,7 @@ fn dispatch_95<'a>(
         }
     })
 }
-fn dispatch_96<'a>(
+fn dispatch_98<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7001,7 +7417,7 @@ fn dispatch_96<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_97<'a>(
+fn dispatch_99<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7022,7 +7438,26 @@ fn dispatch_97<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_98<'a>(
+fn dispatch_100<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = ConnectorProviderEventWebhookDeleteOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .connector_providers()
+            .at(required(matches, "provider_id")?)
+            .event_webhook()
+            .delete(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_101<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7040,7 +7475,7 @@ fn dispatch_98<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_99<'a>(
+fn dispatch_102<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7060,7 +7495,7 @@ fn dispatch_99<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_100<'a>(
+fn dispatch_103<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7087,14 +7522,14 @@ fn dispatch_100<'a>(
         }
     })
 }
-fn dispatch_101<'a>(
+fn dispatch_104<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(101, &value)?;
+        input::validate(104, &value)?;
         let body: models::TriggerCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ConnectorTriggersCreateOptions {
@@ -7108,7 +7543,7 @@ fn dispatch_101<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_102<'a>(
+fn dispatch_105<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7125,14 +7560,14 @@ fn dispatch_102<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_103<'a>(
+fn dispatch_106<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(103, &value)?;
+        input::validate(106, &value)?;
         let body: models::TriggerUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ConnectorTriggerUpdateOptions {
@@ -7147,26 +7582,79 @@ fn dispatch_103<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_104<'a>(
+fn dispatch_107<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
-        let options = ConnectorTriggerCommandCreateOptions {
+        let options = ConnectorTriggerEnableOptions {
             if_match: required(matches, "if_match")?.to_owned(),
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
         };
         let response = raw::resources(client)
             .connector_triggers()
-            .at(required(matches, "trigger_id")?)
-            .at(input::option(required(matches, "id")?)?)
-            .create(options)
+            .at(required(matches, "id")?)
+            .enable(options)
             .await?;
         output::response(response, config).await
     })
 }
-fn dispatch_105<'a>(
+fn dispatch_108<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = ConnectorTriggerPauseOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .connector_triggers()
+            .at(required(matches, "id")?)
+            .pause(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_109<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = ConnectorTriggerReconcileOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .connector_triggers()
+            .at(required(matches, "id")?)
+            .reconcile(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_110<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = ConnectorTriggerRetireOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .connector_triggers()
+            .at(required(matches, "id")?)
+            .retire(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_111<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7185,14 +7673,14 @@ fn dispatch_105<'a>(
         }
     })
 }
-fn dispatch_106<'a>(
+fn dispatch_112<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(106, &value)?;
+        input::validate(112, &value)?;
         let body: models::DeviceCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = DevicesCreateOptions {
@@ -7205,7 +7693,7 @@ fn dispatch_106<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_107<'a>(
+fn dispatch_113<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7223,7 +7711,7 @@ fn dispatch_107<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_108<'a>(
+fn dispatch_114<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7240,14 +7728,14 @@ fn dispatch_108<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_109<'a>(
+fn dispatch_115<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(109, &value)?;
+        input::validate(115, &value)?;
         let body: models::DeviceUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = DeviceUpdateOptions {
@@ -7262,7 +7750,7 @@ fn dispatch_109<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_110<'a>(
+fn dispatch_116<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7280,14 +7768,14 @@ fn dispatch_110<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_111<'a>(
+fn dispatch_117<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(111, &value)?;
+        input::validate(117, &value)?;
         let body: models::EnvironmentQuery = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = DeviceMetricsQueryOptions {
@@ -7302,7 +7790,7 @@ fn dispatch_111<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_112<'a>(
+fn dispatch_118<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7329,14 +7817,14 @@ fn dispatch_112<'a>(
         }
     })
 }
-fn dispatch_113<'a>(
+fn dispatch_119<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(113, &value)?;
+        input::validate(119, &value)?;
         let body: models::CredentialCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EgressCredentialsCreateOptions {
@@ -7349,7 +7837,7 @@ fn dispatch_113<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_114<'a>(
+fn dispatch_120<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7366,14 +7854,14 @@ fn dispatch_114<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_115<'a>(
+fn dispatch_121<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(115, &value)?;
+        input::validate(121, &value)?;
         let body: models::CredentialUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EgressCredentialUpdateOptions {
@@ -7388,7 +7876,7 @@ fn dispatch_115<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_116<'a>(
+fn dispatch_122<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7406,7 +7894,7 @@ fn dispatch_116<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_117<'a>(
+fn dispatch_123<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7423,7 +7911,7 @@ fn dispatch_117<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_118<'a>(
+fn dispatch_124<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7455,14 +7943,14 @@ fn dispatch_118<'a>(
         }
     })
 }
-fn dispatch_119<'a>(
+fn dispatch_125<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(119, &value)?;
+        input::validate(125, &value)?;
         let body: models::CredentialRotation = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EgressCredentialValueReplaceOptions {
@@ -7478,14 +7966,14 @@ fn dispatch_119<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_120<'a>(
+fn dispatch_126<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(120, &value)?;
+        input::validate(126, &value)?;
         let body: models::VercelOptionsRequest = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentProviderOptionsVercelOptions {
@@ -7498,7 +7986,7 @@ fn dispatch_120<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_121<'a>(
+fn dispatch_127<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7526,14 +8014,14 @@ fn dispatch_121<'a>(
         }
     })
 }
-fn dispatch_122<'a>(
+fn dispatch_128<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(122, &value)?;
+        input::validate(128, &value)?;
         let body: models::ProviderCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentProvidersCreateOptions {
@@ -7546,7 +8034,7 @@ fn dispatch_122<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_123<'a>(
+fn dispatch_129<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7564,7 +8052,7 @@ fn dispatch_123<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_124<'a>(
+fn dispatch_130<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7581,14 +8069,14 @@ fn dispatch_124<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_125<'a>(
+fn dispatch_131<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(125, &value)?;
+        input::validate(131, &value)?;
         let body: models::ProviderUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentProviderUpdateOptions {
@@ -7603,7 +8091,7 @@ fn dispatch_125<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_126<'a>(
+fn dispatch_132<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7620,7 +8108,7 @@ fn dispatch_126<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_127<'a>(
+fn dispatch_133<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7638,7 +8126,7 @@ fn dispatch_127<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_128<'a>(
+fn dispatch_134<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7667,14 +8155,14 @@ fn dispatch_128<'a>(
         }
     })
 }
-fn dispatch_129<'a>(
+fn dispatch_135<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(129, &value)?;
+        input::validate(135, &value)?;
         let body: models::TemplateCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentTemplatesCreateOptions {
@@ -7687,7 +8175,7 @@ fn dispatch_129<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_130<'a>(
+fn dispatch_136<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7704,14 +8192,14 @@ fn dispatch_130<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_131<'a>(
+fn dispatch_137<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(131, &value)?;
+        input::validate(137, &value)?;
         let body: models::TemplateUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentTemplateUpdateOptions {
@@ -7726,14 +8214,14 @@ fn dispatch_131<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_132<'a>(
+fn dispatch_138<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(132, &value)?;
+        input::validate(138, &value)?;
         let body: models::TemplateDuplicate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentTemplateDuplicateOptions {
@@ -7747,7 +8235,7 @@ fn dispatch_132<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_133<'a>(
+fn dispatch_139<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7768,14 +8256,14 @@ fn dispatch_133<'a>(
         }
     })
 }
-fn dispatch_134<'a>(
+fn dispatch_140<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(134, &value)?;
+        input::validate(140, &value)?;
         let body: models::Body = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentsCreateOptions {
@@ -7788,7 +8276,7 @@ fn dispatch_134<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_135<'a>(
+fn dispatch_141<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7806,7 +8294,7 @@ fn dispatch_135<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_136<'a>(
+fn dispatch_142<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7823,14 +8311,14 @@ fn dispatch_136<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_137<'a>(
+fn dispatch_143<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(137, &value)?;
+        input::validate(143, &value)?;
         let body: models::EnvironmentUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentUpdateOptions {
@@ -7845,14 +8333,14 @@ fn dispatch_137<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_138<'a>(
+fn dispatch_144<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(138, &value)?;
+        input::validate(144, &value)?;
         let body: models::OpenViewer = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentDesktopViewerOptions {
@@ -7866,7 +8354,7 @@ fn dispatch_138<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_139<'a>(
+fn dispatch_145<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7884,7 +8372,7 @@ fn dispatch_139<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_140<'a>(
+fn dispatch_146<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7902,7 +8390,7 @@ fn dispatch_140<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_141<'a>(
+fn dispatch_147<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7920,7 +8408,7 @@ fn dispatch_141<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_142<'a>(
+fn dispatch_148<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7938,7 +8426,7 @@ fn dispatch_142<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_143<'a>(
+fn dispatch_149<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7956,7 +8444,7 @@ fn dispatch_143<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_144<'a>(
+fn dispatch_150<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -7988,14 +8476,14 @@ fn dispatch_144<'a>(
         }
     })
 }
-fn dispatch_145<'a>(
+fn dispatch_151<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(145, &value)?;
+        input::validate(151, &value)?;
         let body: models::DebugHold = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentDebugHoldReplaceOptions {
@@ -8011,7 +8499,7 @@ fn dispatch_145<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_146<'a>(
+fn dispatch_152<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8029,7 +8517,7 @@ fn dispatch_146<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_147<'a>(
+fn dispatch_153<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8048,14 +8536,14 @@ fn dispatch_147<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_148<'a>(
+fn dispatch_154<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(148, &value)?;
+        input::validate(154, &value)?;
         let body: models::Renew = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentDesktopControlRenewOptions {
@@ -8070,17 +8558,16 @@ fn dispatch_148<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_149<'a>(
+fn dispatch_155<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(149, &value)?;
-        let body: models::A13nServiceRunsEnvironmentsDesktopSchemasTakeover =
-            serde_json::from_value(value)
-                .map_err(|_| CliError::input("request body does not match --schema"))?;
+        input::validate(155, &value)?;
+        let body: models::DesktopTakeover = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentDesktopControlTakeoverOptions {
             if_match: required(matches, "if_match")?.to_owned(),
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
@@ -8094,7 +8581,7 @@ fn dispatch_149<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_150<'a>(
+fn dispatch_156<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     _config: &'a Effective,
@@ -8112,7 +8599,29 @@ fn dispatch_150<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_151<'a>(
+fn dispatch_157<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(157, &value)?;
+        let body: models::Body1 = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let options = EnvironmentFilesCreateOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .environments()
+            .at(required(matches, "environment_id")?)
+            .files()
+            .create(&body, options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_158<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8131,7 +8640,7 @@ fn dispatch_151<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_152<'a>(
+fn dispatch_159<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8153,14 +8662,14 @@ fn dispatch_152<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_153<'a>(
+fn dispatch_160<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(153, &value)?;
+        input::validate(160, &value)?;
         let body: models::Selection = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentMetricsBindingReplaceOptions {
@@ -8176,14 +8685,14 @@ fn dispatch_153<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_154<'a>(
+fn dispatch_161<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(154, &value)?;
+        input::validate(161, &value)?;
         let body: models::EnvironmentQuery = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EnvironmentMetricsQueryOptions {
@@ -8198,7 +8707,7 @@ fn dispatch_154<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_155<'a>(
+fn dispatch_162<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8217,7 +8726,7 @@ fn dispatch_155<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_156<'a>(
+fn dispatch_163<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8243,14 +8752,14 @@ fn dispatch_156<'a>(
         }
     })
 }
-fn dispatch_157<'a>(
+fn dispatch_164<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(157, &value)?;
+        input::validate(164, &value)?;
         let body: models::AnalysisCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = FindingAnalysesCreateOptions {
@@ -8264,7 +8773,95 @@ fn dispatch_157<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_158<'a>(
+fn dispatch_165<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = FindingAnalyseGetOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .finding_analyses()
+            .at(required(matches, "id")?)
+            .get(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_166<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = FindingAutomationGetOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .finding_automation()
+            .get(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_167<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(167, &value)?;
+        let body: models::AutomationPolicy = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let options = FindingAutomationReplaceOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .finding_automation()
+            .replace(&body, options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_168<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = FindingAutomationRunOptions {
+            idempotency_key: required(matches, "idempotency_key")?.to_owned(),
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .finding_automation()
+            .run(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_169<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = FindingAutomationStatusGetOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .finding_automation()
+            .status()
+            .get(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_170<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8288,14 +8885,14 @@ fn dispatch_158<'a>(
         }
     })
 }
-fn dispatch_159<'a>(
+fn dispatch_171<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(159, &value)?;
+        input::validate(171, &value)?;
         let body: models::FindingCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = FindingsCreateOptions {
@@ -8308,7 +8905,7 @@ fn dispatch_159<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_160<'a>(
+fn dispatch_172<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8325,14 +8922,14 @@ fn dispatch_160<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_161<'a>(
+fn dispatch_173<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(161, &value)?;
+        input::validate(173, &value)?;
         let body: models::FindingUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = FindingUpdateOptions {
@@ -8347,14 +8944,46 @@ fn dispatch_161<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_162<'a>(
+fn dispatch_174<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = FindingRecurrencesListOptions {
+            limit: input::optional(matches, "limit")?,
+            cursor: input::optional(matches, "cursor")?,
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        if matches.get_flag("all") {
+            output::pages(
+                raw::resources(client)
+                    .findings()
+                    .at(required(matches, "finding_id")?)
+                    .recurrences()
+                    .pages(options),
+                config,
+            )
+            .await
+        } else {
+            let response = raw::resources(client)
+                .findings()
+                .at(required(matches, "finding_id")?)
+                .recurrences()
+                .list(options)
+                .await?;
+            output::response(response, config).await
+        }
+    })
+}
+fn dispatch_175<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(162, &value)?;
+        input::validate(175, &value)?;
         let body: models::InvitationAccept = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -8365,7 +8994,43 @@ fn dispatch_162<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_163<'a>(
+fn dispatch_176<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(176, &value)?;
+        let body: models::InviteLinkRedeem = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let response = raw::resources(client)
+            .invite_links()
+            .at(required(matches, "id")?)
+            .redeem(&body)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_177<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(177, &value)?;
+        let body: models::InviteLinkRegister = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let response = raw::resources(client)
+            .invite_links()
+            .at(required(matches, "id")?)
+            .register(&body)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_178<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8384,7 +9049,7 @@ fn dispatch_163<'a>(
         }
     })
 }
-fn dispatch_164<'a>(
+fn dispatch_179<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8400,14 +9065,14 @@ fn dispatch_164<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_165<'a>(
+fn dispatch_180<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(165, &value)?;
+        input::validate(180, &value)?;
         let body: models::MediaUnderstandingSelection = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MediaUnderstandingDefaultsReplaceOptions {
@@ -8421,7 +9086,7 @@ fn dispatch_165<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_166<'a>(
+fn dispatch_181<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8443,14 +9108,14 @@ fn dispatch_166<'a>(
         }
     })
 }
-fn dispatch_167<'a>(
+fn dispatch_182<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(167, &value)?;
+        input::validate(182, &value)?;
         let body: models::MemoryCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoriesCreateOptions {
@@ -8463,7 +9128,7 @@ fn dispatch_167<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_168<'a>(
+fn dispatch_183<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8480,7 +9145,7 @@ fn dispatch_168<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_169<'a>(
+fn dispatch_184<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8498,7 +9163,7 @@ fn dispatch_169<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_170<'a>(
+fn dispatch_185<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8515,14 +9180,14 @@ fn dispatch_170<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_171<'a>(
+fn dispatch_186<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(171, &value)?;
+        input::validate(186, &value)?;
         let body: models::MemoryUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryUpdateOptions {
@@ -8537,7 +9202,7 @@ fn dispatch_171<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_172<'a>(
+fn dispatch_187<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8570,14 +9235,14 @@ fn dispatch_172<'a>(
         }
     })
 }
-fn dispatch_173<'a>(
+fn dispatch_188<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(173, &value)?;
+        input::validate(188, &value)?;
         let body: models::MemoryFileCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryFilesCreateOptions {
@@ -8592,14 +9257,14 @@ fn dispatch_173<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_174<'a>(
+fn dispatch_189<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(174, &value)?;
+        input::validate(189, &value)?;
         let body: models::MemoryFileMove = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryFilesMoveOptions {
@@ -8615,7 +9280,7 @@ fn dispatch_174<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_175<'a>(
+fn dispatch_190<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8635,7 +9300,7 @@ fn dispatch_175<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_176<'a>(
+fn dispatch_191<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8654,14 +9319,14 @@ fn dispatch_176<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_177<'a>(
+fn dispatch_192<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(177, &value)?;
+        input::validate(192, &value)?;
         let body: models::MemoryFileReplace = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryFileReplaceOptions {
@@ -8678,7 +9343,7 @@ fn dispatch_177<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_178<'a>(
+fn dispatch_193<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8696,14 +9361,14 @@ fn dispatch_178<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_179<'a>(
+fn dispatch_194<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(179, &value)?;
+        input::validate(194, &value)?;
         let body: models::OrganizationPolicy = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryOrganizationStatusReplaceOptions {
@@ -8719,7 +9384,7 @@ fn dispatch_179<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_180<'a>(
+fn dispatch_195<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8751,14 +9416,14 @@ fn dispatch_180<'a>(
         }
     })
 }
-fn dispatch_181<'a>(
+fn dispatch_196<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(181, &value)?;
+        input::validate(196, &value)?;
         let body: models::MemoryRecordText = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryRecordsCreateOptions {
@@ -8773,14 +9438,14 @@ fn dispatch_181<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_182<'a>(
+fn dispatch_197<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(182, &value)?;
+        input::validate(197, &value)?;
         let body: models::MemoryRecordSearch = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryRecordsSearchOptions {
@@ -8795,7 +9460,7 @@ fn dispatch_182<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_183<'a>(
+fn dispatch_198<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8814,14 +9479,14 @@ fn dispatch_183<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_184<'a>(
+fn dispatch_199<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(184, &value)?;
+        input::validate(199, &value)?;
         let body: models::MemoryRecordText = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryRecordReplaceOptions {
@@ -8837,7 +9502,7 @@ fn dispatch_184<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_185<'a>(
+fn dispatch_200<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8856,7 +9521,7 @@ fn dispatch_185<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_186<'a>(
+fn dispatch_201<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8890,7 +9555,7 @@ fn dispatch_186<'a>(
         }
     })
 }
-fn dispatch_187<'a>(
+fn dispatch_202<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8911,7 +9576,7 @@ fn dispatch_187<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_188<'a>(
+fn dispatch_203<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8933,7 +9598,7 @@ fn dispatch_188<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_189<'a>(
+fn dispatch_204<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8959,14 +9624,14 @@ fn dispatch_189<'a>(
         }
     })
 }
-fn dispatch_190<'a>(
+fn dispatch_205<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(190, &value)?;
+        input::validate(205, &value)?;
         let body: models::OrganizationRequest = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryOrganizationsCreateOptions {
@@ -8979,7 +9644,7 @@ fn dispatch_190<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_191<'a>(
+fn dispatch_206<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -8996,7 +9661,7 @@ fn dispatch_191<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_192<'a>(
+fn dispatch_207<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9014,14 +9679,14 @@ fn dispatch_192<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_193<'a>(
+fn dispatch_208<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(193, &value)?;
+        input::validate(208, &value)?;
         let body: models::CandidateApply = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryOrganizationCandidateApplyOptions {
@@ -9036,7 +9701,7 @@ fn dispatch_193<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_194<'a>(
+fn dispatch_209<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9054,7 +9719,7 @@ fn dispatch_194<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_195<'a>(
+fn dispatch_210<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9074,7 +9739,7 @@ fn dispatch_195<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_196<'a>(
+fn dispatch_211<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9095,7 +9760,7 @@ fn dispatch_196<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_197<'a>(
+fn dispatch_212<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9116,7 +9781,7 @@ fn dispatch_197<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_198<'a>(
+fn dispatch_213<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9142,14 +9807,14 @@ fn dispatch_198<'a>(
         }
     })
 }
-fn dispatch_199<'a>(
+fn dispatch_214<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(199, &value)?;
+        input::validate(214, &value)?;
         let body: models::ProviderCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryProvidersCreateOptions {
@@ -9162,7 +9827,7 @@ fn dispatch_199<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_200<'a>(
+fn dispatch_215<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9180,7 +9845,7 @@ fn dispatch_200<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_201<'a>(
+fn dispatch_216<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9197,14 +9862,14 @@ fn dispatch_201<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_202<'a>(
+fn dispatch_217<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(202, &value)?;
+        input::validate(217, &value)?;
         let body: models::ProviderUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemoryProviderUpdateOptions {
@@ -9219,7 +9884,7 @@ fn dispatch_202<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_203<'a>(
+fn dispatch_218<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9236,7 +9901,7 @@ fn dispatch_203<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_204<'a>(
+fn dispatch_219<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9262,14 +9927,14 @@ fn dispatch_204<'a>(
         }
     })
 }
-fn dispatch_205<'a>(
+fn dispatch_220<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(205, &value)?;
+        input::validate(220, &value)?;
         let body: models::MemorySpaceCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemorySpacesCreateOptions {
@@ -9282,7 +9947,7 @@ fn dispatch_205<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_206<'a>(
+fn dispatch_221<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9300,7 +9965,7 @@ fn dispatch_206<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_207<'a>(
+fn dispatch_222<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9317,14 +9982,14 @@ fn dispatch_207<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_208<'a>(
+fn dispatch_223<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(208, &value)?;
+        input::validate(223, &value)?;
         let body: models::MemorySpaceUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MemorySpaceUpdateOptions {
@@ -9339,7 +10004,7 @@ fn dispatch_208<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_209<'a>(
+fn dispatch_224<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9357,7 +10022,7 @@ fn dispatch_209<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_210<'a>(
+fn dispatch_225<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9389,7 +10054,7 @@ fn dispatch_210<'a>(
         }
     })
 }
-fn dispatch_211<'a>(
+fn dispatch_226<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9407,7 +10072,7 @@ fn dispatch_211<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_212<'a>(
+fn dispatch_227<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9439,7 +10104,7 @@ fn dispatch_212<'a>(
         }
     })
 }
-fn dispatch_213<'a>(
+fn dispatch_228<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9465,14 +10130,14 @@ fn dispatch_213<'a>(
         }
     })
 }
-fn dispatch_214<'a>(
+fn dispatch_229<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(214, &value)?;
+        input::validate(229, &value)?;
         let body: models::DashboardCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MetricsDashboardsCreateOptions {
@@ -9485,7 +10150,7 @@ fn dispatch_214<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_215<'a>(
+fn dispatch_230<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9502,7 +10167,7 @@ fn dispatch_215<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_216<'a>(
+fn dispatch_231<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9520,7 +10185,7 @@ fn dispatch_216<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_217<'a>(
+fn dispatch_232<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9537,14 +10202,14 @@ fn dispatch_217<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_218<'a>(
+fn dispatch_233<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(218, &value)?;
+        input::validate(233, &value)?;
         let body: models::DashboardUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MetricsDashboardUpdateOptions {
@@ -9559,7 +10224,7 @@ fn dispatch_218<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_219<'a>(
+fn dispatch_234<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9585,14 +10250,14 @@ fn dispatch_219<'a>(
         }
     })
 }
-fn dispatch_220<'a>(
+fn dispatch_235<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(220, &value)?;
+        input::validate(235, &value)?;
         let body: models::DataSourceCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MetricsDataSourcesCreateOptions {
@@ -9605,7 +10270,7 @@ fn dispatch_220<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_221<'a>(
+fn dispatch_236<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9622,7 +10287,7 @@ fn dispatch_221<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_222<'a>(
+fn dispatch_237<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9639,7 +10304,7 @@ fn dispatch_222<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_223<'a>(
+fn dispatch_238<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9657,7 +10322,7 @@ fn dispatch_223<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_224<'a>(
+fn dispatch_239<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9674,14 +10339,14 @@ fn dispatch_224<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_225<'a>(
+fn dispatch_240<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(225, &value)?;
+        input::validate(240, &value)?;
         let body: models::DataSourceUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MetricsDataSourceUpdateOptions {
@@ -9696,15 +10361,15 @@ fn dispatch_225<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_226<'a>(
+fn dispatch_241<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(226, &value)?;
-        let body: models::Body1 = serde_json::from_value(value)
+        input::validate(241, &value)?;
+        let body: models::Body2 = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = MetricsDataSourceQueryOptions {
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
@@ -9717,7 +10382,7 @@ fn dispatch_226<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_227<'a>(
+fn dispatch_242<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9740,7 +10405,7 @@ fn dispatch_227<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_228<'a>(
+fn dispatch_243<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9766,14 +10431,14 @@ fn dispatch_228<'a>(
         }
     })
 }
-fn dispatch_229<'a>(
+fn dispatch_244<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(229, &value)?;
+        input::validate(244, &value)?;
         let body: models::ProviderCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ModelProvidersCreateOptions {
@@ -9786,7 +10451,7 @@ fn dispatch_229<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_230<'a>(
+fn dispatch_245<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9804,7 +10469,7 @@ fn dispatch_230<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_231<'a>(
+fn dispatch_246<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9821,14 +10486,14 @@ fn dispatch_231<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_232<'a>(
+fn dispatch_247<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(232, &value)?;
+        input::validate(247, &value)?;
         let body: models::ProviderUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ModelProviderUpdateOptions {
@@ -9843,14 +10508,14 @@ fn dispatch_232<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_233<'a>(
+fn dispatch_248<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(233, &value)?;
+        input::validate(248, &value)?;
         let body: models::ProviderAuthorizationRequest = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ModelProviderAuthorizeOptions {
@@ -9864,7 +10529,7 @@ fn dispatch_233<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_234<'a>(
+fn dispatch_249<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9881,7 +10546,7 @@ fn dispatch_234<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_235<'a>(
+fn dispatch_250<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9899,7 +10564,7 @@ fn dispatch_235<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_236<'a>(
+fn dispatch_251<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9917,14 +10582,14 @@ fn dispatch_236<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_237<'a>(
+fn dispatch_252<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(237, &value)?;
+        input::validate(252, &value)?;
         let body: models::AuthorizationCallback = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ModelProviderAuthorizationCallbackOptions {
@@ -9939,7 +10604,27 @@ fn dispatch_237<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_238<'a>(
+fn dispatch_253<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = ModelProviderCatalogPricingGetOptions {
+            model_name: required(matches, "model_name")?.to_owned(),
+            model_api: input::optional(matches, "model_api")?,
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .model_providers()
+            .at(required(matches, "provider_id")?)
+            .catalog_pricing()
+            .get(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_254<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9957,7 +10642,7 @@ fn dispatch_238<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_239<'a>(
+fn dispatch_255<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -9966,6 +10651,7 @@ fn dispatch_239<'a>(
         let options = ModelsListOptions {
             limit: input::optional(matches, "limit")?,
             cursor: input::optional(matches, "cursor")?,
+            include_pricing_status: input::optional(matches, "include_pricing_status")?,
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
         };
         if matches.get_flag("all") {
@@ -9976,14 +10662,14 @@ fn dispatch_239<'a>(
         }
     })
 }
-fn dispatch_240<'a>(
+fn dispatch_256<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(240, &value)?;
+        input::validate(256, &value)?;
         let body: models::ModelCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ModelsCreateOptions {
@@ -9996,7 +10682,7 @@ fn dispatch_240<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_241<'a>(
+fn dispatch_257<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10013,14 +10699,14 @@ fn dispatch_241<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_242<'a>(
+fn dispatch_258<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(242, &value)?;
+        input::validate(258, &value)?;
         let body: models::ModelUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ModelUpdateOptions {
@@ -10035,14 +10721,14 @@ fn dispatch_242<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_243<'a>(
+fn dispatch_259<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(243, &value)?;
+        input::validate(259, &value)?;
         let body: models::ModelDuplicate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ModelDuplicateOptions {
@@ -10056,7 +10742,25 @@ fn dispatch_243<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_244<'a>(
+fn dispatch_260<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = ModelPricingGetOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .models()
+            .at(required(matches, "key")?)
+            .pricing()
+            .get(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_261<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10078,7 +10782,7 @@ fn dispatch_244<'a>(
         }
     })
 }
-fn dispatch_245<'a>(
+fn dispatch_262<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10092,14 +10796,14 @@ fn dispatch_245<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_246<'a>(
+fn dispatch_263<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(246, &value)?;
+        input::validate(263, &value)?;
         let body: models::OrganizationUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = OrganizationUpdateOptions {
@@ -10113,7 +10817,7 @@ fn dispatch_246<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_247<'a>(
+fn dispatch_264<'a>(
     _matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10128,14 +10832,36 @@ fn dispatch_247<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_248<'a>(
+fn dispatch_265<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(248, &value)?;
+        input::validate(265, &value)?;
+        let body: models::AppThemeUpdate = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let options = OrganizationAppPluginsUpdateOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+        };
+        let response = raw::resources(client)
+            .organizations()
+            .at(config.required("organization_id")?)
+            .app_plugins()
+            .update(&body, options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_266<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(266, &value)?;
         let body: models::AppUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = OrganizationAppPluginReplaceOptions {
@@ -10151,7 +10877,7 @@ fn dispatch_248<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_249<'a>(
+fn dispatch_267<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10182,7 +10908,7 @@ fn dispatch_249<'a>(
         }
     })
 }
-fn dispatch_250<'a>(
+fn dispatch_268<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10213,14 +10939,14 @@ fn dispatch_250<'a>(
         }
     })
 }
-fn dispatch_251<'a>(
+fn dispatch_269<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(251, &value)?;
+        input::validate(269, &value)?;
         let body: models::GrantCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -10232,7 +10958,7 @@ fn dispatch_251<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_252<'a>(
+fn dispatch_270<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10248,14 +10974,14 @@ fn dispatch_252<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_253<'a>(
+fn dispatch_271<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(253, &value)?;
+        input::validate(271, &value)?;
         let body: models::GrantUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -10268,7 +10994,7 @@ fn dispatch_253<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_254<'a>(
+fn dispatch_272<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10286,7 +11012,7 @@ fn dispatch_254<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_255<'a>(
+fn dispatch_273<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10301,7 +11027,7 @@ fn dispatch_255<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_256<'a>(
+fn dispatch_274<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10321,7 +11047,7 @@ fn dispatch_256<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_257<'a>(
+fn dispatch_275<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10352,14 +11078,14 @@ fn dispatch_257<'a>(
         }
     })
 }
-fn dispatch_258<'a>(
+fn dispatch_276<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(258, &value)?;
+        input::validate(276, &value)?;
         let body: models::InvitationCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -10371,7 +11097,7 @@ fn dispatch_258<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_259<'a>(
+fn dispatch_277<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10390,7 +11116,7 @@ fn dispatch_259<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_260<'a>(
+fn dispatch_278<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10409,7 +11135,76 @@ fn dispatch_260<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_261<'a>(
+fn dispatch_279<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = OrganizationInviteLinksListOptions {
+            limit: input::optional(matches, "limit")?,
+            cursor: input::optional(matches, "cursor")?,
+        };
+        if matches.get_flag("all") {
+            output::pages(
+                raw::resources(client)
+                    .organizations()
+                    .at(config.required("organization_id")?)
+                    .invite_links()
+                    .pages(options),
+                config,
+            )
+            .await
+        } else {
+            let response = raw::resources(client)
+                .organizations()
+                .at(config.required("organization_id")?)
+                .invite_links()
+                .list(options)
+                .await?;
+            output::response(response, config).await
+        }
+    })
+}
+fn dispatch_280<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(280, &value)?;
+        let body: models::InviteLinkCreate = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let response = raw::resources(client)
+            .organizations()
+            .at(config.required("organization_id")?)
+            .invite_links()
+            .create(&body)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_281<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = OrganizationInviteLinkRevokeOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+        };
+        let response = raw::resources(client)
+            .organizations()
+            .at(config.required("organization_id")?)
+            .invite_links()
+            .at(required(matches, "id")?)
+            .revoke(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_282<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10441,7 +11236,7 @@ fn dispatch_261<'a>(
         }
     })
 }
-fn dispatch_262<'a>(
+fn dispatch_283<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10457,7 +11252,7 @@ fn dispatch_262<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_263<'a>(
+fn dispatch_284<'a>(
     _matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10472,7 +11267,7 @@ fn dispatch_263<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_264<'a>(
+fn dispatch_285<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10503,14 +11298,14 @@ fn dispatch_264<'a>(
         }
     })
 }
-fn dispatch_265<'a>(
+fn dispatch_286<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(265, &value)?;
+        input::validate(286, &value)?;
         let body: models::WorkspaceCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -10522,7 +11317,7 @@ fn dispatch_265<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_266<'a>(
+fn dispatch_287<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10535,7 +11330,7 @@ fn dispatch_266<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_267<'a>(
+fn dispatch_288<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10549,7 +11344,7 @@ fn dispatch_267<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_268<'a>(
+fn dispatch_289<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10567,14 +11362,14 @@ fn dispatch_268<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_269<'a>(
+fn dispatch_290<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(269, &value)?;
+        input::validate(290, &value)?;
         let body: models::RealtimeSessionCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = RealtimeSessionsCreateOptions {
@@ -10588,7 +11383,7 @@ fn dispatch_269<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_270<'a>(
+fn dispatch_291<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10603,6 +11398,9 @@ fn dispatch_270<'a>(
             status: input::optional(matches, "status")?,
             created_after: input::optional(matches, "created_after")?,
             created_before: input::optional(matches, "created_before")?,
+            sealed_after: input::optional(matches, "sealed_after")?,
+            sealed_before: input::optional(matches, "sealed_before")?,
+            agent_revision_id: input::optional(matches, "agent_revision_id")?,
             limit: input::optional(matches, "limit")?,
             cursor: input::optional(matches, "cursor")?,
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
@@ -10615,7 +11413,25 @@ fn dispatch_270<'a>(
         }
     })
 }
-fn dispatch_271<'a>(
+fn dispatch_292<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = RunsSummaryGetOptions {
+            sealed_after: input::option(required(matches, "sealed_after")?)?,
+            sealed_before: input::optional(matches, "sealed_before")?,
+            agent_id: input::optional(matches, "agent_id")?,
+            agent_revision_id: input::optional(matches, "agent_revision_id")?,
+            session_ids: input::many(matches, "session_ids")?,
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client).runs().summary().get(options).await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_293<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10638,14 +11454,14 @@ fn dispatch_271<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_272<'a>(
+fn dispatch_294<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(272, &value)?;
+        input::validate(294, &value)?;
         let body: models::RunLabels = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = RunUpdateOptions {
@@ -10660,7 +11476,7 @@ fn dispatch_272<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_273<'a>(
+fn dispatch_295<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10677,14 +11493,14 @@ fn dispatch_273<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_274<'a>(
+fn dispatch_296<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(274, &value)?;
+        input::validate(296, &value)?;
         let body: models::Fork = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = RunForkOptions {
@@ -10699,14 +11515,14 @@ fn dispatch_274<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_275<'a>(
+fn dispatch_297<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(275, &value)?;
+        input::validate(297, &value)?;
         let body: models::Resume = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = RunResumeOptions {
@@ -10721,7 +11537,7 @@ fn dispatch_275<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_276<'a>(
+fn dispatch_298<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10746,7 +11562,7 @@ fn dispatch_276<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_277<'a>(
+fn dispatch_299<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10765,14 +11581,14 @@ fn dispatch_277<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_278<'a>(
+fn dispatch_300<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(278, &value)?;
+        input::validate(300, &value)?;
         let body: models::AppResourceRead = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = RunAppResourcesReadOptions {
@@ -10789,14 +11605,14 @@ fn dispatch_278<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_279<'a>(
+fn dispatch_301<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(279, &value)?;
+        input::validate(301, &value)?;
         let body: models::AppToolCall = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = RunAppToolsCallOptions {
@@ -10813,7 +11629,7 @@ fn dispatch_279<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_280<'a>(
+fn dispatch_302<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10831,7 +11647,7 @@ fn dispatch_280<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_281<'a>(
+fn dispatch_303<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10850,7 +11666,7 @@ fn dispatch_281<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_282<'a>(
+fn dispatch_304<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10890,7 +11706,7 @@ fn dispatch_282<'a>(
         }
     })
 }
-fn dispatch_283<'a>(
+fn dispatch_305<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10914,7 +11730,7 @@ fn dispatch_283<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_284<'a>(
+fn dispatch_306<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     _config: &'a Effective,
@@ -10933,7 +11749,7 @@ fn dispatch_284<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_285<'a>(
+fn dispatch_307<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10958,7 +11774,7 @@ fn dispatch_285<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_286<'a>(
+fn dispatch_308<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -10984,7 +11800,7 @@ fn dispatch_286<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_287<'a>(
+fn dispatch_309<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11016,7 +11832,7 @@ fn dispatch_287<'a>(
         }
     })
 }
-fn dispatch_288<'a>(
+fn dispatch_310<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11034,14 +11850,14 @@ fn dispatch_288<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_289<'a>(
+fn dispatch_311<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(289, &value)?;
+        input::validate(311, &value)?;
         let body: models::McpInputResponse = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = RunMcpInputResponseOptions {
@@ -11057,7 +11873,7 @@ fn dispatch_289<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_290<'a>(
+fn dispatch_312<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11082,14 +11898,14 @@ fn dispatch_290<'a>(
         }
     })
 }
-fn dispatch_291<'a>(
+fn dispatch_313<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(291, &value)?;
+        input::validate(313, &value)?;
         let body: models::ScheduleCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SchedulesCreateOptions {
@@ -11103,14 +11919,14 @@ fn dispatch_291<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_292<'a>(
+fn dispatch_314<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(292, &value)?;
+        input::validate(314, &value)?;
         let body: models::SchedulePreviewRequest = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SchedulesPreviewOptions {
@@ -11123,25 +11939,7 @@ fn dispatch_292<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_293<'a>(
-    matches: &'a ArgMatches,
-    client: &'a Client,
-    config: &'a Effective,
-) -> Invocation<'a> {
-    Box::pin(async move {
-        let options = ScheduleDeleteOptions {
-            if_match: required(matches, "if_match")?.to_owned(),
-            x_workspace_id: input::optional(matches, "x_workspace_id")?,
-        };
-        let response = raw::resources(client)
-            .schedules()
-            .at(required(matches, "id")?)
-            .delete(options)
-            .await?;
-        output::response(response, config).await
-    })
-}
-fn dispatch_294<'a>(
+fn dispatch_315<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11158,14 +11956,14 @@ fn dispatch_294<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_295<'a>(
+fn dispatch_316<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(295, &value)?;
+        input::validate(316, &value)?;
         let body: models::ScheduleUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ScheduleUpdateOptions {
@@ -11180,14 +11978,32 @@ fn dispatch_295<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_296<'a>(
+fn dispatch_317<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = ScheduleArchiveOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .schedules()
+            .at(required(matches, "id")?)
+            .archive(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_318<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(296, &value)?;
+        input::validate(318, &value)?;
         let body: serde_json::Value = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ScheduleDispatchOptions {
@@ -11203,14 +12019,14 @@ fn dispatch_296<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_297<'a>(
+fn dispatch_319<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(297, &value)?;
+        input::validate(319, &value)?;
         let body: models::ScheduleDuplicate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ScheduleDuplicateOptions {
@@ -11224,14 +12040,14 @@ fn dispatch_297<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_298<'a>(
+fn dispatch_320<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(298, &value)?;
+        input::validate(320, &value)?;
         let body: serde_json::Value = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ScheduleEnableOptions {
@@ -11246,14 +12062,14 @@ fn dispatch_298<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_299<'a>(
+fn dispatch_321<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(299, &value)?;
+        input::validate(321, &value)?;
         let body: serde_json::Value = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SchedulePauseOptions {
@@ -11268,7 +12084,7 @@ fn dispatch_299<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_300<'a>(
+fn dispatch_322<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11306,7 +12122,7 @@ fn dispatch_300<'a>(
         }
     })
 }
-fn dispatch_301<'a>(
+fn dispatch_323<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11326,7 +12142,7 @@ fn dispatch_301<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_302<'a>(
+fn dispatch_324<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11344,7 +12160,7 @@ fn dispatch_302<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_303<'a>(
+fn dispatch_325<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11378,14 +12194,14 @@ fn dispatch_303<'a>(
         }
     })
 }
-fn dispatch_304<'a>(
+fn dispatch_326<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(304, &value)?;
+        input::validate(326, &value)?;
         let body: models::SessionCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SessionsCreateOptions {
@@ -11398,7 +12214,7 @@ fn dispatch_304<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_305<'a>(
+fn dispatch_327<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11415,14 +12231,14 @@ fn dispatch_305<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_306<'a>(
+fn dispatch_328<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(306, &value)?;
+        input::validate(328, &value)?;
         let body: models::SessionUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SessionUpdateOptions {
@@ -11437,7 +12253,7 @@ fn dispatch_306<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_307<'a>(
+fn dispatch_329<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11457,7 +12273,7 @@ fn dispatch_307<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_308<'a>(
+fn dispatch_330<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     _config: &'a Effective,
@@ -11475,7 +12291,7 @@ fn dispatch_308<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_309<'a>(
+fn dispatch_331<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11509,7 +12325,7 @@ fn dispatch_309<'a>(
         }
     })
 }
-fn dispatch_310<'a>(
+fn dispatch_332<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11532,14 +12348,14 @@ fn dispatch_310<'a>(
         }
     })
 }
-fn dispatch_311<'a>(
+fn dispatch_333<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(311, &value)?;
+        input::validate(333, &value)?;
         let body: models::SkillCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SkillsCreateOptions {
@@ -11552,14 +12368,14 @@ fn dispatch_311<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_312<'a>(
+fn dispatch_334<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(312, &value)?;
+        input::validate(334, &value)?;
         let body: models::SkillValidate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SkillsValidateOptions {
@@ -11572,7 +12388,7 @@ fn dispatch_312<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_313<'a>(
+fn dispatch_335<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11589,14 +12405,14 @@ fn dispatch_313<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_314<'a>(
+fn dispatch_336<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(314, &value)?;
+        input::validate(336, &value)?;
         let body: models::SkillUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SkillUpdateOptions {
@@ -11611,7 +12427,7 @@ fn dispatch_314<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_315<'a>(
+fn dispatch_337<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11629,14 +12445,14 @@ fn dispatch_315<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_316<'a>(
+fn dispatch_338<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(316, &value)?;
+        input::validate(338, &value)?;
         let body: models::SkillDuplicate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SkillDuplicateOptions {
@@ -11650,7 +12466,7 @@ fn dispatch_316<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_317<'a>(
+fn dispatch_339<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11668,7 +12484,7 @@ fn dispatch_317<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_318<'a>(
+fn dispatch_340<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11700,14 +12516,14 @@ fn dispatch_318<'a>(
         }
     })
 }
-fn dispatch_319<'a>(
+fn dispatch_341<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(319, &value)?;
+        input::validate(341, &value)?;
         let body: models::SkillRevisionCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SkillRevisionsCreateOptions {
@@ -11723,7 +12539,7 @@ fn dispatch_319<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_320<'a>(
+fn dispatch_342<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11742,7 +12558,7 @@ fn dispatch_320<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_321<'a>(
+fn dispatch_343<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11762,7 +12578,7 @@ fn dispatch_321<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_322<'a>(
+fn dispatch_344<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     _config: &'a Effective,
@@ -11782,7 +12598,7 @@ fn dispatch_322<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_323<'a>(
+fn dispatch_345<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     _config: &'a Effective,
@@ -11803,7 +12619,7 @@ fn dispatch_323<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_324<'a>(
+fn dispatch_346<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11816,7 +12632,7 @@ fn dispatch_324<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_325<'a>(
+fn dispatch_347<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11839,14 +12655,14 @@ fn dispatch_325<'a>(
         }
     })
 }
-fn dispatch_326<'a>(
+fn dispatch_348<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(326, &value)?;
+        input::validate(348, &value)?;
         let body: models::SubscriptionCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SubscriptionsCreateOptions {
@@ -11859,7 +12675,7 @@ fn dispatch_326<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_327<'a>(
+fn dispatch_349<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11877,7 +12693,7 @@ fn dispatch_327<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_328<'a>(
+fn dispatch_350<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11894,14 +12710,14 @@ fn dispatch_328<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_329<'a>(
+fn dispatch_351<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(329, &value)?;
+        input::validate(351, &value)?;
         let body: models::SubscriptionUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = SubscriptionUpdateOptions {
@@ -11916,7 +12732,7 @@ fn dispatch_329<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_330<'a>(
+fn dispatch_352<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11948,7 +12764,26 @@ fn dispatch_330<'a>(
         }
     })
 }
-fn dispatch_331<'a>(
+fn dispatch_353<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = SubscriptionDeliveryGetOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .subscriptions()
+            .at(required(matches, "subscription_id")?)
+            .deliveries()
+            .at(required(matches, "id")?)
+            .get(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_354<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11967,7 +12802,7 @@ fn dispatch_331<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_332<'a>(
+fn dispatch_355<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -11995,14 +12830,14 @@ fn dispatch_332<'a>(
         }
     })
 }
-fn dispatch_333<'a>(
+fn dispatch_356<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(333, &value)?;
+        input::validate(356, &value)?;
         let body: models::NewThread = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadsCreateOptions {
@@ -12016,7 +12851,7 @@ fn dispatch_333<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_334<'a>(
+fn dispatch_357<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12033,14 +12868,14 @@ fn dispatch_334<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_335<'a>(
+fn dispatch_358<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(335, &value)?;
+        input::validate(358, &value)?;
         let body: models::ThreadUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadUpdateOptions {
@@ -12055,7 +12890,7 @@ fn dispatch_335<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_336<'a>(
+fn dispatch_359<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12073,48 +12908,48 @@ fn dispatch_336<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_337<'a>(
+fn dispatch_360<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
-        let options = ThreadBrowserGetOptions {
+        let options = ThreadBrowsersListOptions {
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
         };
         let response = raw::resources(client)
             .threads()
             .at(required(matches, "thread_id")?)
-            .browser()
-            .get(options)
+            .browsers()
+            .list(options)
             .await?;
         output::response(response, config).await
     })
 }
-fn dispatch_338<'a>(
+fn dispatch_361<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(338, &value)?;
-        let body: Option<models::BrowserBinding> = serde_json::from_value(value)
+        input::validate(361, &value)?;
+        let body: models::BrowserBindingsUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
-        let options = ThreadBrowserReplaceOptions {
+        let options = ThreadBrowsersReplaceOptions {
             if_match: required(matches, "if_match")?.to_owned(),
             x_workspace_id: input::optional(matches, "x_workspace_id")?,
         };
         let response = raw::resources(client)
             .threads()
             .at(required(matches, "thread_id")?)
-            .browser()
+            .browsers()
             .replace(&body, options)
             .await?;
         output::response(response, config).await
     })
 }
-fn dispatch_339<'a>(
+fn dispatch_362<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12132,14 +12967,14 @@ fn dispatch_339<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_340<'a>(
+fn dispatch_363<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(340, &value)?;
+        input::validate(363, &value)?;
         let body: models::MountCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadEnvironmentsCreateOptions {
@@ -12155,7 +12990,7 @@ fn dispatch_340<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_341<'a>(
+fn dispatch_364<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12175,14 +13010,14 @@ fn dispatch_341<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_342<'a>(
+fn dispatch_365<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(342, &value)?;
+        input::validate(365, &value)?;
         let body: models::MountUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadEnvironmentUpdateOptions {
@@ -12199,7 +13034,31 @@ fn dispatch_342<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_343<'a>(
+fn dispatch_366<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(366, &value)?;
+        let body: models::Body1 = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let options = ThreadEnvironmentFilesCreateOptions {
+            x_workspace_id: input::optional(matches, "x_workspace_id")?,
+        };
+        let response = raw::resources(client)
+            .threads()
+            .at(required(matches, "thread_id")?)
+            .environments()
+            .at(required(matches, "mount_name")?)
+            .files()
+            .create(&body, options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_367<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12234,14 +13093,14 @@ fn dispatch_343<'a>(
         }
     })
 }
-fn dispatch_344<'a>(
+fn dispatch_368<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(344, &value)?;
+        input::validate(368, &value)?;
         let body: models::Message = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = InboxCreateOptions {
@@ -12257,14 +13116,14 @@ fn dispatch_344<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_345<'a>(
+fn dispatch_369<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(345, &value)?;
+        input::validate(369, &value)?;
         let body: models::InboxOrder = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadInboxOrderReplaceOptions {
@@ -12281,7 +13140,7 @@ fn dispatch_345<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_346<'a>(
+fn dispatch_370<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12301,7 +13160,7 @@ fn dispatch_346<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_347<'a>(
+fn dispatch_371<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12326,14 +13185,14 @@ fn dispatch_347<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_348<'a>(
+fn dispatch_372<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(348, &value)?;
+        input::validate(372, &value)?;
         let body: models::EntryUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = EntryUpdateOptions {
@@ -12350,7 +13209,7 @@ fn dispatch_348<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_349<'a>(
+fn dispatch_373<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12368,14 +13227,14 @@ fn dispatch_349<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_350<'a>(
+fn dispatch_374<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(350, &value)?;
+        input::validate(374, &value)?;
         let body: models::MemoryMount = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadMemoriesCreateOptions {
@@ -12391,7 +13250,7 @@ fn dispatch_350<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_351<'a>(
+fn dispatch_375<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12411,14 +13270,14 @@ fn dispatch_351<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_352<'a>(
+fn dispatch_376<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(352, &value)?;
+        input::validate(376, &value)?;
         let body: models::MemoryMountUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadMemoryUpdateOptions {
@@ -12435,7 +13294,7 @@ fn dispatch_352<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_353<'a>(
+fn dispatch_377<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12470,7 +13329,7 @@ fn dispatch_353<'a>(
         }
     })
 }
-fn dispatch_354<'a>(
+fn dispatch_378<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12490,14 +13349,14 @@ fn dispatch_354<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_355<'a>(
+fn dispatch_379<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(355, &value)?;
+        input::validate(379, &value)?;
         let body: models::SessionBindingUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadSessionBindingReplaceOptions {
@@ -12515,7 +13374,7 @@ fn dispatch_355<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_356<'a>(
+fn dispatch_380<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     _config: &'a Effective,
@@ -12536,7 +13395,7 @@ fn dispatch_356<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_357<'a>(
+fn dispatch_381<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12571,7 +13430,7 @@ fn dispatch_357<'a>(
         }
     })
 }
-fn dispatch_358<'a>(
+fn dispatch_382<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12590,7 +13449,7 @@ fn dispatch_358<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_359<'a>(
+fn dispatch_383<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12609,14 +13468,14 @@ fn dispatch_359<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_360<'a>(
+fn dispatch_384<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(360, &value)?;
+        input::validate(384, &value)?;
         let body: models::Response = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ThreadToolExecutionRespondOptions {
@@ -12632,7 +13491,7 @@ fn dispatch_360<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_361<'a>(
+fn dispatch_385<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12652,7 +13511,7 @@ fn dispatch_361<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_362<'a>(
+fn dispatch_386<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12675,7 +13534,7 @@ fn dispatch_362<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_363<'a>(
+fn dispatch_387<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12689,7 +13548,7 @@ fn dispatch_363<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_364<'a>(
+fn dispatch_388<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12711,7 +13570,7 @@ fn dispatch_364<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_365<'a>(
+fn dispatch_389<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12739,7 +13598,7 @@ fn dispatch_365<'a>(
         }
     })
 }
-fn dispatch_366<'a>(
+fn dispatch_390<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12752,7 +13611,7 @@ fn dispatch_366<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_367<'a>(
+fn dispatch_391<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12782,7 +13641,7 @@ fn dispatch_367<'a>(
         }
     })
 }
-fn dispatch_368<'a>(
+fn dispatch_392<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12822,7 +13681,7 @@ fn dispatch_368<'a>(
         }
     })
 }
-fn dispatch_369<'a>(
+fn dispatch_393<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12845,7 +13704,7 @@ fn dispatch_369<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_370<'a>(
+fn dispatch_394<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12881,7 +13740,7 @@ fn dispatch_370<'a>(
         }
     })
 }
-fn dispatch_371<'a>(
+fn dispatch_395<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12900,13 +13759,13 @@ fn dispatch_371<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_372<'a>(
+fn dispatch_396<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
-        let options = TraceSpanContentListOptions {
+        let options = TraceSpanContentGetOptions {
             section: input::optional(matches, "section")?,
             offset: input::optional(matches, "offset")?,
             limit: input::optional(matches, "limit")?,
@@ -12920,12 +13779,12 @@ fn dispatch_372<'a>(
             .spans()
             .at(required(matches, "span_id")?)
             .content()
-            .list(options)
+            .get(options)
             .await?;
         output::response(response, config).await
     })
 }
-fn dispatch_373<'a>(
+fn dispatch_397<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12943,7 +13802,7 @@ fn dispatch_373<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_374<'a>(
+fn dispatch_398<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12961,7 +13820,7 @@ fn dispatch_374<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_375<'a>(
+fn dispatch_399<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -12991,7 +13850,7 @@ fn dispatch_375<'a>(
         }
     })
 }
-fn dispatch_376<'a>(
+fn dispatch_400<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13011,7 +13870,7 @@ fn dispatch_376<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_377<'a>(
+fn dispatch_401<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13041,7 +13900,7 @@ fn dispatch_377<'a>(
         }
     })
 }
-fn dispatch_378<'a>(
+fn dispatch_402<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13071,7 +13930,7 @@ fn dispatch_378<'a>(
         }
     })
 }
-fn dispatch_379<'a>(
+fn dispatch_403<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13094,7 +13953,7 @@ fn dispatch_379<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_380<'a>(
+fn dispatch_404<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13113,7 +13972,7 @@ fn dispatch_380<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_381<'a>(
+fn dispatch_405<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13137,7 +13996,7 @@ fn dispatch_381<'a>(
         }
     })
 }
-fn dispatch_382<'a>(
+fn dispatch_406<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13168,7 +14027,7 @@ fn dispatch_382<'a>(
         }
     })
 }
-fn dispatch_383<'a>(
+fn dispatch_407<'a>(
     _matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13178,14 +14037,14 @@ fn dispatch_383<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_384<'a>(
+fn dispatch_408<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(384, &value)?;
+        input::validate(408, &value)?;
         let body: models::ProfileUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = UsersMeUpdateOptions {
@@ -13199,35 +14058,35 @@ fn dispatch_384<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_385<'a>(
+fn dispatch_409<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(385, &value)?;
+        input::validate(409, &value)?;
         let body: models::AccountDisable = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client).users().me().disable(&body).await?;
         output::response(response, config).await
     })
 }
-fn dispatch_386<'a>(
+fn dispatch_410<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(386, &value)?;
+        input::validate(410, &value)?;
         let body: models::PasswordChange = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client).users().me().password(&body).await?;
         output::response(response, config).await
     })
 }
-fn dispatch_387<'a>(
+fn dispatch_411<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13258,7 +14117,7 @@ fn dispatch_387<'a>(
         }
     })
 }
-fn dispatch_388<'a>(
+fn dispatch_412<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13276,7 +14135,7 @@ fn dispatch_388<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_389<'a>(
+fn dispatch_413<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13296,7 +14155,7 @@ fn dispatch_389<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_390<'a>(
+fn dispatch_414<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13324,14 +14183,14 @@ fn dispatch_390<'a>(
         }
     })
 }
-fn dispatch_391<'a>(
+fn dispatch_415<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(391, &value)?;
+        input::validate(415, &value)?;
         let body: models::UserKeyCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -13343,7 +14202,7 @@ fn dispatch_391<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_392<'a>(
+fn dispatch_416<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13362,7 +14221,7 @@ fn dispatch_392<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_393<'a>(
+fn dispatch_417<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13393,7 +14252,7 @@ fn dispatch_393<'a>(
         }
     })
 }
-fn dispatch_394<'a>(
+fn dispatch_418<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13409,7 +14268,7 @@ fn dispatch_394<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_395<'a>(
+fn dispatch_419<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     _config: &'a Effective,
@@ -13424,7 +14283,7 @@ fn dispatch_395<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_396<'a>(
+fn dispatch_420<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13447,14 +14306,14 @@ fn dispatch_396<'a>(
         }
     })
 }
-fn dispatch_397<'a>(
+fn dispatch_421<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(397, &value)?;
+        input::validate(421, &value)?;
         let body: models::ProviderCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = WebProvidersCreateOptions {
@@ -13467,7 +14326,7 @@ fn dispatch_397<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_398<'a>(
+fn dispatch_422<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13485,7 +14344,7 @@ fn dispatch_398<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_399<'a>(
+fn dispatch_423<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13502,14 +14361,14 @@ fn dispatch_399<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_400<'a>(
+fn dispatch_424<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(400, &value)?;
+        input::validate(424, &value)?;
         let body: models::ProviderUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = WebProviderUpdateOptions {
@@ -13524,7 +14383,7 @@ fn dispatch_400<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_401<'a>(
+fn dispatch_425<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13541,7 +14400,7 @@ fn dispatch_401<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_402<'a>(
+fn dispatch_426<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13559,7 +14418,7 @@ fn dispatch_402<'a>(
         }
     })
 }
-fn dispatch_403<'a>(
+fn dispatch_427<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13573,14 +14432,14 @@ fn dispatch_403<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_404<'a>(
+fn dispatch_428<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(404, &value)?;
+        input::validate(428, &value)?;
         let body: models::WorkspaceUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = WorkspaceUpdateOptions {
@@ -13594,7 +14453,7 @@ fn dispatch_404<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_405<'a>(
+fn dispatch_429<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13611,7 +14470,7 @@ fn dispatch_405<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_406<'a>(
+fn dispatch_430<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13642,7 +14501,7 @@ fn dispatch_406<'a>(
         }
     })
 }
-fn dispatch_407<'a>(
+fn dispatch_431<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13673,14 +14532,14 @@ fn dispatch_407<'a>(
         }
     })
 }
-fn dispatch_408<'a>(
+fn dispatch_432<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(408, &value)?;
+        input::validate(432, &value)?;
         let body: models::GrantCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -13692,7 +14551,7 @@ fn dispatch_408<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_409<'a>(
+fn dispatch_433<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13708,14 +14567,14 @@ fn dispatch_409<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_410<'a>(
+fn dispatch_434<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(410, &value)?;
+        input::validate(434, &value)?;
         let body: models::GrantUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -13728,7 +14587,7 @@ fn dispatch_410<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_411<'a>(
+fn dispatch_435<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13746,7 +14605,7 @@ fn dispatch_411<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_412<'a>(
+fn dispatch_436<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13761,7 +14620,7 @@ fn dispatch_412<'a>(
         output::binary(response, matches).await
     })
 }
-fn dispatch_413<'a>(
+fn dispatch_437<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13781,7 +14640,7 @@ fn dispatch_413<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_414<'a>(
+fn dispatch_438<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13812,14 +14671,14 @@ fn dispatch_414<'a>(
         }
     })
 }
-fn dispatch_415<'a>(
+fn dispatch_439<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(415, &value)?;
+        input::validate(439, &value)?;
         let body: models::InvitationCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -13831,7 +14690,7 @@ fn dispatch_415<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_416<'a>(
+fn dispatch_440<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13850,7 +14709,7 @@ fn dispatch_416<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_417<'a>(
+fn dispatch_441<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13869,7 +14728,76 @@ fn dispatch_417<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_418<'a>(
+fn dispatch_442<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = WorkspaceInviteLinksListOptions {
+            limit: input::optional(matches, "limit")?,
+            cursor: input::optional(matches, "cursor")?,
+        };
+        if matches.get_flag("all") {
+            output::pages(
+                raw::resources(client)
+                    .workspaces()
+                    .at(config.required("workspace_id")?)
+                    .invite_links()
+                    .pages(options),
+                config,
+            )
+            .await
+        } else {
+            let response = raw::resources(client)
+                .workspaces()
+                .at(config.required("workspace_id")?)
+                .invite_links()
+                .list(options)
+                .await?;
+            output::response(response, config).await
+        }
+    })
+}
+fn dispatch_443<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(443, &value)?;
+        let body: models::InviteLinkCreate = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let response = raw::resources(client)
+            .workspaces()
+            .at(config.required("workspace_id")?)
+            .invite_links()
+            .create(&body)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_444<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = WorkspaceInviteLinkRevokeOptions {
+            if_match: required(matches, "if_match")?.to_owned(),
+        };
+        let response = raw::resources(client)
+            .workspaces()
+            .at(config.required("workspace_id")?)
+            .invite_links()
+            .at(required(matches, "id")?)
+            .revoke(options)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_445<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13901,7 +14829,7 @@ fn dispatch_418<'a>(
         }
     })
 }
-fn dispatch_419<'a>(
+fn dispatch_446<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13920,7 +14848,7 @@ fn dispatch_419<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_420<'a>(
+fn dispatch_447<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13951,14 +14879,14 @@ fn dispatch_420<'a>(
         }
     })
 }
-fn dispatch_421<'a>(
+fn dispatch_448<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(421, &value)?;
+        input::validate(448, &value)?;
         let body: models::ServiceAccountCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -13970,7 +14898,7 @@ fn dispatch_421<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_422<'a>(
+fn dispatch_449<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -13989,7 +14917,7 @@ fn dispatch_422<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_423<'a>(
+fn dispatch_450<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -14005,14 +14933,14 @@ fn dispatch_423<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_424<'a>(
+fn dispatch_451<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(424, &value)?;
+        input::validate(451, &value)?;
         let body: models::ServiceAccountUpdate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let options = ServiceAccountUpdateOptions {
@@ -14028,7 +14956,65 @@ fn dispatch_424<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_425<'a>(
+fn dispatch_452<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let options = ServiceAccountConnectionsListOptions {
+            limit: input::optional(matches, "limit")?,
+            cursor: input::optional(matches, "cursor")?,
+            ready_only: input::optional(matches, "ready_only")?,
+        };
+        if matches.get_flag("all") {
+            output::pages(
+                raw::resources(client)
+                    .workspaces()
+                    .at(config.required("workspace_id")?)
+                    .service_accounts()
+                    .at(required(matches, "account_id")?)
+                    .connections()
+                    .pages(options),
+                config,
+            )
+            .await
+        } else {
+            let response = raw::resources(client)
+                .workspaces()
+                .at(config.required("workspace_id")?)
+                .service_accounts()
+                .at(required(matches, "account_id")?)
+                .connections()
+                .list(options)
+                .await?;
+            output::response(response, config).await
+        }
+    })
+}
+fn dispatch_453<'a>(
+    matches: &'a ArgMatches,
+    client: &'a Client,
+    config: &'a Effective,
+) -> Invocation<'a> {
+    Box::pin(async move {
+        let value = input::body(required(matches, "body")?).await?;
+        input::validate(453, &value)?;
+        let body: models::ConnectionAccessUpdate = serde_json::from_value(value)
+            .map_err(|_| CliError::input("request body does not match --schema"))?;
+        let response = raw::resources(client)
+            .workspaces()
+            .at(config.required("workspace_id")?)
+            .service_accounts()
+            .at(required(matches, "account_id")?)
+            .connections()
+            .at(required(matches, "id")?)
+            .replace(&body)
+            .await?;
+        output::response(response, config).await
+    })
+}
+fn dispatch_454<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -14063,14 +15049,14 @@ fn dispatch_425<'a>(
         }
     })
 }
-fn dispatch_426<'a>(
+fn dispatch_455<'a>(
     matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
 ) -> Invocation<'a> {
     Box::pin(async move {
         let value = input::body(required(matches, "body")?).await?;
-        input::validate(426, &value)?;
+        input::validate(455, &value)?;
         let body: models::KeyCreate = serde_json::from_value(value)
             .map_err(|_| CliError::input("request body does not match --schema"))?;
         let response = raw::resources(client)
@@ -14084,7 +15070,7 @@ fn dispatch_426<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_427<'a>(
+fn dispatch_456<'a>(
     _matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -14094,7 +15080,7 @@ fn dispatch_427<'a>(
         output::response(response, config).await
     })
 }
-fn dispatch_428<'a>(
+fn dispatch_457<'a>(
     _matches: &'a ArgMatches,
     client: &'a Client,
     config: &'a Effective,
@@ -14534,6 +15520,35 @@ const DISPATCH: &[Handler] = &[
     dispatch_426,
     dispatch_427,
     dispatch_428,
+    dispatch_429,
+    dispatch_430,
+    dispatch_431,
+    dispatch_432,
+    dispatch_433,
+    dispatch_434,
+    dispatch_435,
+    dispatch_436,
+    dispatch_437,
+    dispatch_438,
+    dispatch_439,
+    dispatch_440,
+    dispatch_441,
+    dispatch_442,
+    dispatch_443,
+    dispatch_444,
+    dispatch_445,
+    dispatch_446,
+    dispatch_447,
+    dispatch_448,
+    dispatch_449,
+    dispatch_450,
+    dispatch_451,
+    dispatch_452,
+    dispatch_453,
+    dispatch_454,
+    dispatch_455,
+    dispatch_456,
+    dispatch_457,
 ];
 pub async fn dispatch(
     index: usize,

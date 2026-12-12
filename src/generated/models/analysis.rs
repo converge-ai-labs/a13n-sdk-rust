@@ -16,6 +16,9 @@ pub struct Analysis {
     #[serde(rename = "agent_id", deserialize_with = "Option::deserialize")]
     pub agent_id: Option<String>,
 
+    #[serde(rename = "auto_reopen")]
+    pub auto_reopen: bool,
+
     #[serde(rename = "cited_trace_count")]
     pub cited_trace_count: i32,
 
@@ -25,11 +28,32 @@ pub struct Analysis {
     #[serde(rename = "finding_count")]
     pub finding_count: i32,
 
+    #[serde(rename = "focus_after", deserialize_with = "Option::deserialize")]
+    pub focus_after: Option<chrono::DateTime<chrono::FixedOffset>>,
+
+    #[serde(rename = "focus_before", deserialize_with = "Option::deserialize")]
+    pub focus_before: Option<chrono::DateTime<chrono::FixedOffset>>,
+
     #[serde(rename = "id")]
     pub id: String,
 
+    #[serde(rename = "instructions")]
+    pub instructions: String,
+
+    #[serde(rename = "presets")]
+    pub presets: Vec<models::Preset>,
+
+    #[serde(
+        rename = "previous_analysis_id",
+        deserialize_with = "Option::deserialize"
+    )]
+    pub previous_analysis_id: Option<String>,
+
     #[serde(rename = "read_trace_ids")]
     pub read_trace_ids: Vec<String>,
+
+    #[serde(rename = "recurrence_count")]
+    pub recurrence_count: i32,
 
     #[serde(rename = "run_id")]
     pub run_id: String,
@@ -37,52 +61,61 @@ pub struct Analysis {
     #[serde(rename = "run_status")]
     pub run_status: String,
 
-    #[serde(rename = "selected_traces")]
-    pub selected_traces: Vec<models::SelectedTrace>,
-
-    #[serde(rename = "selection")]
-    pub selection: Box<models::AnalysisCreate>,
-
-    #[serde(rename = "selection_truncated")]
-    pub selection_truncated: bool,
+    #[serde(rename = "scope")]
+    pub scope: Box<models::AnalysisScope>,
 
     #[serde(rename = "session_id")]
     pub session_id: String,
 
     #[serde(rename = "thread_id")]
     pub thread_id: String,
+
+    #[serde(rename = "trigger")]
+    pub trigger: models::AnalysisTrigger,
 }
 
 impl Analysis {
     pub fn new(
         agent_id: Option<String>,
+        auto_reopen: bool,
         cited_trace_count: i32,
         created_at: chrono::DateTime<chrono::FixedOffset>,
         finding_count: i32,
+        focus_after: Option<chrono::DateTime<chrono::FixedOffset>>,
+        focus_before: Option<chrono::DateTime<chrono::FixedOffset>>,
         id: String,
+        instructions: String,
+        presets: Vec<models::Preset>,
+        previous_analysis_id: Option<String>,
         read_trace_ids: Vec<String>,
+        recurrence_count: i32,
         run_id: String,
         run_status: String,
-        selected_traces: Vec<models::SelectedTrace>,
-        selection: models::AnalysisCreate,
-        selection_truncated: bool,
+        scope: models::AnalysisScope,
         session_id: String,
         thread_id: String,
+        trigger: models::AnalysisTrigger,
     ) -> Analysis {
         Analysis {
             agent_id,
+            auto_reopen,
             cited_trace_count,
             created_at,
             finding_count,
+            focus_after,
+            focus_before,
             id,
+            instructions,
+            presets,
+            previous_analysis_id,
             read_trace_ids,
+            recurrence_count,
             run_id,
             run_status,
-            selected_traces,
-            selection: Box::new(selection),
-            selection_truncated,
+            scope: Box::new(scope),
             session_id,
             thread_id,
+            trigger,
         }
     }
 }

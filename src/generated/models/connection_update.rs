@@ -13,12 +13,13 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ConnectionUpdate {
-    #[serde(
-        rename = "auth",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub auth: crate::Patch<models::ConnectionAuth>,
+    #[serde(default, deserialize_with = "deserialize_non_null_archived")]
+    #[serde(rename = "archived", skip_serializing_if = "Option::is_none")]
+    pub archived: Option<bool>,
+
+    #[serde(default, deserialize_with = "deserialize_non_null_auth")]
+    #[serde(rename = "auth", skip_serializing_if = "Option::is_none")]
+    pub auth: Option<models::ConnectionAuth>,
 
     #[serde(
         rename = "client_secret",
@@ -27,12 +28,9 @@ pub struct ConnectionUpdate {
     )]
     pub client_secret: crate::Patch<String>,
 
-    #[serde(
-        rename = "config",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub config: crate::Patch<Box<models::ConnectionConfig>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_config")]
+    #[serde(rename = "config", skip_serializing_if = "Option::is_none")]
+    pub config: Option<Box<models::ConnectionConfig>>,
 
     #[serde(
         rename = "credential",
@@ -41,30 +39,25 @@ pub struct ConnectionUpdate {
     )]
     pub credential: crate::Patch<Box<models::EnteredCredential>>,
 
-    #[serde(
-        rename = "enabled",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub enabled: crate::Patch<bool>,
+    #[serde(default, deserialize_with = "deserialize_non_null_enabled")]
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 impl ConnectionUpdate {
     pub fn new() -> ConnectionUpdate {
         ConnectionUpdate {
-            auth: crate::Patch::Omit,
+            archived: None,
+            auth: None,
             client_secret: crate::Patch::Omit,
-            config: crate::Patch::Omit,
+            config: None,
             credential: crate::Patch::Omit,
-            enabled: crate::Patch::Omit,
-            name: crate::Patch::Omit,
+            enabled: None,
+            name: None,
         }
     }
 }
@@ -72,4 +65,29 @@ impl std::fmt::Debug for ConnectionUpdate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("ConnectionUpdate { .. }")
     }
+}
+fn deserialize_non_null_archived<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_auth<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_config<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_enabled<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

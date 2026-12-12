@@ -18,10 +18,21 @@ pub struct DeploymentList {
 
     #[serde(rename = "items")]
     pub items: Vec<models::Deployment>,
+
+    #[serde(rename = "next_cursor", deserialize_with = "Option::deserialize")]
+    pub next_cursor: Option<String>,
 }
 
 impl DeploymentList {
-    pub fn new(available: bool, items: Vec<models::Deployment>) -> DeploymentList {
-        DeploymentList { available, items }
+    pub fn new(
+        available: bool,
+        items: Vec<models::Deployment>,
+        next_cursor: Option<String>,
+    ) -> DeploymentList {
+        DeploymentList {
+            available,
+            items,
+            next_cursor,
+        }
     }
 }

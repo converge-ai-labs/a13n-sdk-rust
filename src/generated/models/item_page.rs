@@ -36,7 +36,7 @@ pub struct ItemPage {
     pub next_before: Option<Option<i32>>,
 
     #[serde(rename = "run")]
-    pub run: Box<models::RunSummary>,
+    pub run: Box<models::RunCompact>,
 
     #[serde(rename = "view")]
     pub view: View,
@@ -46,7 +46,7 @@ impl ItemPage {
     pub fn new(
         complete: bool,
         items: Vec<models::ItemsInner>,
-        run: models::RunSummary,
+        run: models::RunCompact,
         view: View,
     ) -> ItemPage {
         ItemPage {

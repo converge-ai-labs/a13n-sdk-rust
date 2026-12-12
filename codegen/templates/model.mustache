@@ -175,10 +175,10 @@ impl<'de> Deserialize<'de> for {{classname}} {
     {{#vendorExtensions.x-rust-non-null}}#[serde(default, deserialize_with = "deserialize_non_null_{{{baseName}}}")]{{/vendorExtensions.x-rust-non-null}}
     {{#vendorExtensions.x-rust-bounded-integer}}#[serde(deserialize_with = "deserialize_bounded_{{{baseName}}}")]{{/vendorExtensions.x-rust-bounded-integer}}
     {{#vendorExtensions.x-rust-bounded-array}}#[serde(deserialize_with = "deserialize_array_{{{baseName}}}")]{{/vendorExtensions.x-rust-bounded-array}}
-    #[serde(rename = "{{{baseName}}}"{{#vendorExtensions.x-rust-patch}}, default, skip_serializing_if = "crate::Patch::is_omit"{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{^required}}{{#isNullable}}, default{{^isByteArray}}, with = "::serde_with::rust::double_option"{{/isByteArray}}{{/isNullable}}{{/required}}{{^required}}, skip_serializing_if = "Option::is_none"{{/required}}{{#required}}{{#isNullable}}, deserialize_with = "Option::deserialize"{{/isNullable}}{{/required}}{{/vendorExtensions.x-rust-patch}})]
+    #[serde(rename = "{{{baseName}}}"{{#vendorExtensions.x-rust-patch}}, default, skip_serializing_if = "crate::Patch::is_omit"{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{^required}}{{^vendorExtensions.x-rust-non-null}}{{#isNullable}}, default{{^isByteArray}}, with = "::serde_with::rust::double_option"{{/isByteArray}}{{/isNullable}}{{/vendorExtensions.x-rust-non-null}}{{/required}}{{^required}}, skip_serializing_if = "Option::is_none"{{/required}}{{#required}}{{#isNullable}}, deserialize_with = "Option::deserialize"{{/isNullable}}{{/required}}{{/vendorExtensions.x-rust-patch}})]
     pub {{{name}}}: {{!
     ### Option Start
-    }}{{#vendorExtensions.x-rust-patch}}crate::Patch<{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{#isNullable}}Option<{{/isNullable}}{{^required}}Option<{{/required}}{{/vendorExtensions.x-rust-patch}}{{!
+    }}{{#vendorExtensions.x-rust-patch}}crate::Patch<{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-non-null}}{{#isNullable}}Option<{{/isNullable}}{{/vendorExtensions.x-rust-non-null}}{{^required}}Option<{{/required}}{{/vendorExtensions.x-rust-patch}}{{!
     ### Enums
     }}{{#isEnum}}{{#isArray}}{{#uniqueItems}}std::collections::HashSet<{{/uniqueItems}}{{^uniqueItems}}Vec<{{/uniqueItems}}{{/isArray}}{{{enumName}}}{{#isArray}}>{{/isArray}}{{/isEnum}}{{!
     ### Non-Enums Start
@@ -190,7 +190,7 @@ impl<'de> Deserialize<'de> for {{classname}} {
     ### Non-Enums End
     }}{{/isEnum}}{{!
     ### Option End (and trailing comma)
-    }}{{#vendorExtensions.x-rust-patch}}>{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{#isNullable}}>{{/isNullable}}{{^required}}>{{/required}}{{/vendorExtensions.x-rust-patch}},
+    }}{{#vendorExtensions.x-rust-patch}}>{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-non-null}}{{#isNullable}}>{{/isNullable}}{{/vendorExtensions.x-rust-non-null}}{{^required}}>{{/required}}{{/vendorExtensions.x-rust-patch}},
 {{/vars}}
 }
 

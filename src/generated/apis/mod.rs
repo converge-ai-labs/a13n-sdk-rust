@@ -139,6 +139,7 @@ pub mod metrics_data_sources_api;
 pub mod models_api;
 pub mod monitoring_devices_api;
 pub mod providers_api;
+pub mod realtime_api;
 pub mod runs_api;
 pub mod schedules_api;
 pub mod skills_api;

@@ -13,6 +13,9 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Connection {
+    #[serde(rename = "archived")]
+    pub archived: bool,
+
     #[serde(rename = "auth")]
     pub auth: models::ConnectionAuth,
 
@@ -79,6 +82,7 @@ pub struct Connection {
 
 impl Connection {
     pub fn new(
+        archived: bool,
         auth: models::ConnectionAuth,
         authorization_pending: bool,
         client_secret_configured: bool,
@@ -101,6 +105,7 @@ impl Connection {
         workspace_id: String,
     ) -> Connection {
         Connection {
+            archived,
             auth,
             authorization_pending,
             client_secret_configured,

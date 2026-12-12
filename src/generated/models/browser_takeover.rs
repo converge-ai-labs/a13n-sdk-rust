@@ -12,7 +12,7 @@ use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
-pub struct A13nServiceRunsBrowsersSchemasTakeover {
+pub struct BrowserTakeover {
     #[serde(
         rename = "lease_seconds",
         default,
@@ -21,15 +21,20 @@ pub struct A13nServiceRunsBrowsersSchemasTakeover {
     )]
     pub lease_seconds: Option<Option<i32>>,
 
-    #[serde(rename = "thread_id")]
-    pub thread_id: String,
+    #[serde(
+        rename = "thread_id",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub thread_id: Option<Option<String>>,
 }
 
-impl A13nServiceRunsBrowsersSchemasTakeover {
-    pub fn new(thread_id: String) -> A13nServiceRunsBrowsersSchemasTakeover {
-        A13nServiceRunsBrowsersSchemasTakeover {
+impl BrowserTakeover {
+    pub fn new() -> BrowserTakeover {
+        BrowserTakeover {
             lease_seconds: None,
-            thread_id,
+            thread_id: None,
         }
     }
 }

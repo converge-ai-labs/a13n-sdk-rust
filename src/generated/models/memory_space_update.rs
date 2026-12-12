@@ -13,12 +13,9 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MemorySpaceUpdate {
-    #[serde(
-        rename = "always_load",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub always_load: crate::Patch<Vec<String>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_always_load")]
+    #[serde(rename = "always_load", skip_serializing_if = "Option::is_none")]
+    pub always_load: Option<Vec<String>>,
 
     #[serde(
         rename = "description",
@@ -27,52 +24,67 @@ pub struct MemorySpaceUpdate {
     )]
     pub description: crate::Patch<String>,
 
-    #[serde(
-        rename = "enabled",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub enabled: crate::Patch<bool>,
+    #[serde(default, deserialize_with = "deserialize_non_null_enabled")]
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
 
-    #[serde(
-        rename = "guidance",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub guidance: crate::Patch<Box<models::FileMemoryGuidance>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_guidance")]
+    #[serde(rename = "guidance", skip_serializing_if = "Option::is_none")]
+    pub guidance: Option<Box<models::FileMemoryGuidance>>,
 
-    #[serde(
-        rename = "labels",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub labels: crate::Patch<std::collections::HashMap<String, String>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_labels")]
+    #[serde(rename = "labels", skip_serializing_if = "Option::is_none")]
+    pub labels: Option<std::collections::HashMap<String, String>>,
 
-    #[serde(
-        rename = "name",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub name: crate::Patch<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_name")]
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 
-    #[serde(
-        rename = "organization",
-        default,
-        skip_serializing_if = "crate::Patch::is_omit"
-    )]
-    pub organization: crate::Patch<Box<models::OrganizationPolicy>>,
+    #[serde(default, deserialize_with = "deserialize_non_null_organization")]
+    #[serde(rename = "organization", skip_serializing_if = "Option::is_none")]
+    pub organization: Option<Box<models::OrganizationPolicy>>,
 }
 
 impl MemorySpaceUpdate {
     pub fn new() -> MemorySpaceUpdate {
         MemorySpaceUpdate {
-            always_load: crate::Patch::Omit,
+            always_load: None,
             description: crate::Patch::Omit,
-            enabled: crate::Patch::Omit,
-            guidance: crate::Patch::Omit,
-            labels: crate::Patch::Omit,
-            name: crate::Patch::Omit,
-            organization: crate::Patch::Omit,
+            enabled: None,
+            guidance: None,
+            labels: None,
+            name: None,
+            organization: None,
         }
     }
+}
+fn deserialize_non_null_always_load<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_enabled<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_guidance<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_labels<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_name<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_organization<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

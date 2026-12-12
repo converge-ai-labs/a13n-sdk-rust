@@ -11,9 +11,9 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// A13nServiceRunsBrowsersSchemasViewer : Sensitive, authorized control response; excluded from ordinary Browser reads.
+/// BrowserViewer : Sensitive, authorized control response; excluded from ordinary Browser reads.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct A13nServiceRunsBrowsersSchemasViewer {
+pub struct BrowserViewer {
     #[serde(rename = "episode")]
     pub episode: i32,
 
@@ -51,14 +51,14 @@ pub struct A13nServiceRunsBrowsersSchemasViewer {
     pub url: String,
 }
 
-impl A13nServiceRunsBrowsersSchemasViewer {
+impl BrowserViewer {
     /// Sensitive, authorized control response; excluded from ordinary Browser reads.
     pub fn new(
         episode: i32,
         expires_at: chrono::DateTime<chrono::FixedOffset>,
         url: String,
-    ) -> A13nServiceRunsBrowsersSchemasViewer {
-        A13nServiceRunsBrowsersSchemasViewer {
+    ) -> BrowserViewer {
+        BrowserViewer {
             episode,
             expires_at,
             generation: None,
@@ -69,9 +69,9 @@ impl A13nServiceRunsBrowsersSchemasViewer {
         }
     }
 }
-impl std::fmt::Debug for A13nServiceRunsBrowsersSchemasViewer {
+impl std::fmt::Debug for BrowserViewer {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("A13nServiceRunsBrowsersSchemasViewer { .. }")
+        f.write_str("BrowserViewer { .. }")
     }
 }
 ///
