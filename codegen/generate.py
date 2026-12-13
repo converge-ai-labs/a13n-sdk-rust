@@ -13,7 +13,8 @@ from pathlib import Path
 
 from cli import generate_cli
 from public_api import generate_model_exports, generate_public, validate_overlay
-from resources import generate_resources
+from resources import device_header, generate_resources
+from wire_tests import generate_wire_tests
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "codegen"
@@ -185,6 +186,24 @@ def prepare(document: dict) -> dict:
                 nullable = any(branch.get("type") == "null" for branch in prop.get("anyOf", []))
                 if field not in schema.get("required", []) and not nullable:
                     prop["x-rust-non-null"] = True
+        if name in {"DisplaySize", "ViewportSize"}:
+            # These anyOf arms have identical keys. Odd CSS viewport dimensions
+            # cannot deserialize as desktop display dimensions (even pixels).
+            for field in ("height", "width"):
+                prop = schema["properties"][field]
+                if "$ref" in prop:
+                    prop = dict(schemas[prop["$ref"].rsplit("/", 1)[-1]])
+                    schema["properties"][field] = prop
+                prop["x-rust-bounded-integer"] = True
+                prop["x-rust-minimum"] = math.ceil(prop["minimum"])
+                prop["x-rust-maximum"] = math.floor(prop["maximum"])
+                if "multipleOf" in prop:
+                    prop["x-rust-multiple"] = int(prop["multipleOf"])
+        if name in {"PriceComponent", "PriceTier"}:
+            schema["properties"]["price"]["description"] = (
+                "Use a decimal string (for example `0.000000123456789`) to preserve exact digits. "
+                "A JSON number uses binary floating-point in Rust."
+            )
         if name == "NewThread":
             schema["properties"]["message_history"]["x-rust-type"] = "Vec<serde_json::Map<String, serde_json::Value>>"
         if name == "RunView":
@@ -195,6 +214,18 @@ def prepare(document: dict) -> dict:
         if name == "RunMemoryMount":
             # Missing roots stays omitted; explicit null is not a valid roots array.
             schema["properties"]["roots"]["x-rust-non-null"] = True
+    for item in document.get("paths", {}).values():
+        for operation in item.values():
+            if not isinstance(operation, dict) or "operationId" not in operation:
+                continue
+            device = device_header(document, operation)
+            if device:
+                operation["x-rust-device-header"] = device
+            if any("csrf" in alternative for alternative in operation.get("security", document.get("security", []))):
+                operation["x-rust-csrf-header"] = document["components"]["securitySchemes"]["csrf"]["name"]
+            for parameter in operation.get("parameters", []):
+                if parameter["in"] == "header" and parameter["name"].lower() == "x-workspace-id":
+                    parameter["x-rust-workspace-header"] = True
     visit(document)
     if "RunStatus" in schemas:
         schemas["RunStatus"]["x-rust-unknown-enum"] = True
@@ -267,36 +298,181 @@ def with_session_models(document: dict, stream: dict) -> dict:
     return document
 
 
+# The wire types are losslessly represented by one Rust model. Choose the output
+# schema for input-only collection constraints and the input schema when the input
+# admits another wire representation (decimal numbers or nullable media overrides).
+def array_of(item: dict, **constraints: object) -> dict:
+    return {"type": "array", "items": item, **constraints}
+
+
+_STRING = {"type": "string"}
+_NULL = {"type": "null"}
+_STRING_LIST = array_of(_STRING)
+_UNIQUE_STRING_LIST = array_of(_STRING, uniqueItems=True)
+_DECIMAL = {"type": "string", "pattern": r"^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$"}
+_PRICE_INPUT = {"anyOf": [{"type": "number", "minimum": 0}, _DECIMAL]}
+_ACTION = {"$ref": "#/components/schemas/EnvironmentAction"}
+
+# Selected direction, exact normalized input shape, exact normalized output shape.
+DIRECTIONAL_FIELDS = {
+    ("DynamicSubagents", "allowed_models"): (
+        "output",
+        array_of({**_STRING, "pattern": r"^[a-z0-9][a-z0-9.-]{0,127}$"}, default=[], maxItems=128, uniqueItems=True),
+        _STRING_LIST,
+    ),
+    ("EnvironmentPermissionSet", "operations"): (
+        "output",
+        array_of(_ACTION, default=[], uniqueItems=True),
+        array_of(_ACTION),
+    ),
+    ("HarnessModelCharacteristics", "capabilities"): (
+        "output",
+        array_of({"$ref": "#/components/schemas/ModelCapability"}, uniqueItems=True),
+        _STRING_LIST,
+    ),
+    **{
+        ("MediaProfileOverride", f"supported_{media}_media_types"): (
+            "input",
+            {"anyOf": [_UNIQUE_STRING_LIST, _NULL]},
+            _STRING_LIST,
+        )
+        for media in ("audio", "document", "image", "video")
+    },
+    ("PriceComponent", "price"): ("input", _PRICE_INPUT, _DECIMAL),
+    ("PriceTier", "price"): ("input", _PRICE_INPUT, _DECIMAL),
+    ("RunConfiguration", "allowed_hosts"): (
+        "output",
+        {"anyOf": [_UNIQUE_STRING_LIST, _NULL]},
+        {"anyOf": [_STRING_LIST, _NULL]},
+    ),
+    ("UrlInputSupport", "video"): (
+        "output",
+        array_of({"$ref": "#/components/schemas/VideoUrlType"}, uniqueItems=True),
+        _STRING_LIST,
+    ),
+    ("UsageLimits", "cost_limit"): (
+        "input",
+        {"anyOf": [{"type": "number"}, _DECIMAL, _NULL]},
+        {"anyOf": [_DECIMAL, _NULL]},
+    ),
+}
+
+
+def walk(value: object):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from walk(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from walk(child)
+
+
+def validate_discriminators(document: dict) -> None:
+    schemas = document["components"]["schemas"]
+    for schema in walk(document):
+        if "discriminator" not in schema or "oneOf" not in schema:
+            continue
+        discriminator = schema["discriminator"]
+        mapping = discriminator["mapping"]
+        prop = discriminator["propertyName"]
+        branches = [branch.get("$ref") for branch in schema["oneOf"]]
+        if set(mapping.values()) != set(branches) or len(mapping) != len(branches):
+            raise ValueError(f"Discriminator {prop} has a mapping/oneOf mismatch: {mapping}, {branches}")
+        for tag, ref in mapping.items():
+            prefix, _, name = ref.rpartition("/")
+            if prefix != "#/components/schemas" or name not in schemas:
+                raise ValueError(f"Discriminator target does not exist: {ref}")
+            field = schemas[name].get("properties", {}).get(prop, {})
+            if field.get("const") != tag and field.get("enum") != [tag]:
+                raise ValueError(f"Discriminator target {name}.{prop} must equal {tag!r}")
+
+
+def wire_shape(value: object, ignored: tuple[str, ...] = ()) -> object:
+    if isinstance(value, dict):
+        return {
+            key: wire_shape(child, ignored)
+            for key, child in value.items()
+            if not key.startswith("x-rust-") and key not in ignored
+        }
+    if isinstance(value, list):
+        return [wire_shape(child, ignored) for child in value]
+    return value
+
+
+def validate_merged_names(document: dict) -> None:
+    def reject_directional(name: str) -> None:
+        if name.endswith(("-Input", "-Output")):
+            raise ValueError(f"Unmerged directional schema: {name}")
+
+    for name in document["components"]["schemas"]:
+        reject_directional(name)
+    for schema in walk(document):
+        reject_directional(schema.get("$ref", ""))
+        for ref in schema.get("discriminator", {}).get("mapping", {}).values():
+            reject_directional(ref)
+
+
 def merge_models(document: dict) -> dict:
     """Merge request/response views of the same type in generator inputs only."""
     schemas = document["components"]["schemas"]
     pairs = {name[:-6] for name in schemas if name.endswith("-Input") and name[:-6] + "-Output" in schemas}
     mapping = {f"{name}-{direction}": name for name in pairs for direction in ("Input", "Output")}
+
+    def rename(reference: str) -> str:
+        prefix, _, name = reference.rpartition("/")
+        return f"{prefix}/{mapping[name]}" if name in mapping else reference
+
+    for schema in walk(document):
+        if "$ref" in schema:
+            schema["$ref"] = rename(schema["$ref"])
+        discriminator = schema.get("discriminator", {})
+        if "mapping" in discriminator:
+            discriminator["mapping"] = {tag: rename(ref) for tag, ref in discriminator["mapping"].items()}
+
+    observed: set[tuple[str, str]] = set()
     for name in sorted(pairs):
         request, response = schemas.pop(name + "-Input"), schemas.pop(name + "-Output")
-        if response.get("properties", {}).keys() != request.get("properties", {}).keys() or response.get(
-            "required"
-        ) != request.get("required"):
-            raise ValueError(f"Cannot merge non-equivalent model pair: {name}")
+        # The named browser binding accepts an ID or an object and returns the object.
+        if name == "BrowserBindingInput":
+            binding = {"$ref": "#/components/schemas/BrowserBinding"}
+            object_id = {"type": "string", "pattern": r"^[a-z][a-z0-9]{1,7}_[0-9a-f]{20,32}$", "maxLength": 41}
+            if wire_shape(request) != {"anyOf": [object_id, binding]} or wire_shape(response) != binding:
+                raise ValueError("Unexpected browser binding input/output shapes")
+        else:
+            left = request.get("properties", {})
+            right = response.get("properties", {})
+            if left.keys() != right.keys() or any(
+                wire_shape(request.get(key)) != wire_shape(response.get(key))
+                for key in request.keys() | response.keys()
+                if key not in {"title", "properties"}
+            ):
+                raise ValueError(f"Cannot merge non-equivalent model pair: {name}")
+            for field in left:
+                if wire_shape(left[field]) == wire_shape(right[field]):
+                    continue
+                key = (name, field)
+                observed.add(key)
+                allowed = DIRECTIONAL_FIELDS.get(key)
+                if allowed is None:
+                    raise ValueError(f"Unexpected input/output divergence: {name}.{field}")
+                direction, request_shape, response_shape = allowed
+                metadata = ("title", "description")
+                if (
+                    wire_shape(left[field], metadata) != request_shape
+                    or wire_shape(right[field], metadata) != response_shape
+                ):
+                    raise ValueError(f"Unexpected allowlisted input/output shapes: {name}.{field}")
+                if direction == "output":
+                    left[field] = right[field]
         request["title"] = name
-        for field in ("allowed_models", "operations", "capabilities", "video", "allowed_hosts"):
-            if field in request.get("properties", {}) and request["properties"][field] != response["properties"][field]:
-                request["properties"][field] = response["properties"][field]
         schemas[name] = request
 
-    def substitute(value: object) -> None:
-        if isinstance(value, dict):
-            if "$ref" in value:
-                prefix, _, name = value["$ref"].rpartition("/")
-                if name in mapping:
-                    value["$ref"] = f"{prefix}/{mapping[name]}"
-            for child in value.values():
-                substitute(child)
-        elif isinstance(value, list):
-            for child in value:
-                substitute(child)
-
-    substitute(document)
+    validate_merged_names(document)
+    if observed != DIRECTIONAL_FIELDS.keys():
+        stale = ", ".join(f"{name}.{field}" for name, field in sorted(DIRECTIONAL_FIELDS.keys() - observed))
+        raise ValueError(f"Stale input/output divergence allowlist: {stale}")
+    validate_discriminators(document)
     patch_models = {
         item["patch"]["requestBody"]["content"]["application/json"]["schema"]["$ref"].rsplit("/", 1)[-1]
         for item in document["paths"].values()
@@ -375,11 +551,17 @@ def generate(document: dict, work: Path) -> Path:
     )
     shutil.copytree(raw / "src", output)
     (output / "lib.rs").rename(output / "mod.rs")
+    if "RunEnvironment" in document["components"]["schemas"]:
+        model = (output / "models/run_environment.rs").read_text()
+        if set(re.findall(r'Some\("([^"]+)"\)\s*=>', model)) != {"fresh", "existing", "none"}:
+            raise ValueError("RunEnvironment did not generate the wire discriminator values")
     for path in output.rglob("*.rs"):
         path.write_text(
             path.read_text()
-            .replace("crate::models", "crate::generated::models")
-            .replace("crate::apis", "crate::generated::apis")
+            .replace("crate::models::", "crate::generated::models::")
+            .replace("use crate::models;", "use crate::generated::models;")
+            .replace("crate::apis::", "crate::generated::apis::")
+            .replace("use crate::apis;", "use crate::generated::apis;")
             .replace("use crate::{", "use crate::generated::{")
         )
     run("rustfmt", "--edition", "2024", str(output / "mod.rs"))
@@ -417,12 +599,19 @@ def main() -> None:
     document = json.loads((ROOT / "contract/openapi.json").read_text())
     overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
     validate_overlay(document, overlay)
+    validate_discriminators(document)
+    raw_document = document
     document = project_operations(document, overlay)
     with tempfile.TemporaryDirectory(prefix="a13n-codegen-") as temp:
-        stream = json.loads((ROOT / "contract/session-stream.schema.json").read_text())
-        output = generate(merge_models(with_session_models(document, stream)), Path(temp))
+        streams = {
+            path.name: json.loads(path.read_text()) for path in sorted((ROOT / "contract").glob("*-stream.schema.json"))
+        }
+        output = generate(
+            merge_models(with_session_models(document, streams["session-stream.schema.json"])), Path(temp)
+        )
         nodes, tests = generate_resources(document, output)
         generate_model_exports(document, output)
+        generate_wire_tests(raw_document, streams, tests, output)
         generate_public(document, overlay, tests, output)
         cli = Path(temp) / "cli/generated.rs"
         generate_cli(document, nodes, tests, cli)
@@ -431,7 +620,15 @@ def main() -> None:
         module.write_text(
             module.read_text() + '\n#[cfg(feature = "raw")]\npub mod resources;\npub(crate) mod public_api;\n'
         )
-        run("rustfmt", "--edition", "2024", str(module), str(output / "etags.rs"), str(output / "public_models.rs"))
+        run(
+            "rustfmt",
+            "--edition",
+            "2024",
+            str(module),
+            str(output / "etags.rs"),
+            str(output / "public_models.rs"),
+            str(output / "wire_tests.rs"),
+        )
         install(output, TARGET)
         shutil.copy2(cli, ROOT / "a13n-service-cli/src/generated.rs")
         shutil.copy2(cli.with_name("schemas.json"), ROOT / "a13n-service-cli/src/schemas.json")

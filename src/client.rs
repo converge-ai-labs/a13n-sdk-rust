@@ -27,6 +27,15 @@ impl Secret {
     pub fn new(value: impl Into<String>) -> Self {
         Self(value.into())
     }
+    pub(crate) fn device_header(&self) -> Result<header::HeaderValue, Error> {
+        if self.0.is_empty() {
+            return Err(Error::MissingParameter("device_credential"));
+        }
+        self.bearer_header()
+    }
+    fn bearer_header(&self) -> Result<header::HeaderValue, Error> {
+        sensitive_header(&format!("Bearer {}", self.0))
+    }
 }
 impl From<String> for Secret {
     fn from(value: String) -> Self {
@@ -108,6 +117,7 @@ pub enum Error {
     MissingParameter(&'static str),
     MissingEnvironment(&'static str),
     WorkspaceRequiresLogin,
+    DeviceCredentialRequiresPublicClient,
     InvalidCa,
     File(std::io::Error),
     #[cfg(feature = "realtime")]
@@ -161,6 +171,9 @@ impl fmt::Display for Error {
             Self::WorkspaceRequiresLogin => f.write_str(
                 "Workspace selection requires a login session; an API key already has a workspace",
             ),
+            Self::DeviceCredentialRequiresPublicClient => f.write_str(
+                "Device authentication requires a client without session or API-key credentials",
+            ),
             Self::InboxEntry { entry, .. } => {
                 if let Some(run_id) = entry.blocked_by_run_id.as_ref().and_then(Option::as_ref) {
                     write!(
@@ -211,6 +224,7 @@ impl std::error::Error for Error {
 #[derive(Debug)]
 pub enum CallError<E> {
     Closed,
+    InvalidInput,
     Operation(E),
 }
 #[cfg(feature = "raw")]
@@ -218,6 +232,7 @@ impl<E: fmt::Display> fmt::Display for CallError<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Closed => f.write_str("Client is closed"),
+            Self::InvalidInput => f.write_str("Invalid session CSRF token"),
             Self::Operation(e) => e.fmt(f),
         }
     }
@@ -235,6 +250,7 @@ pub struct Client {
     // Private per-mutation provenance, never a global counter or retry policy.
     dispatch: Option<Arc<MutationDispatch>>,
     workspace: Option<header::HeaderValue>,
+    bearer: Option<header::HeaderValue>,
 }
 #[derive(Default)]
 struct MutationDispatch {
@@ -281,6 +297,21 @@ impl ClientBuilder {
         self.http = http;
         self
     }
+    /// Set the connection timeout on the current HTTP builder.
+    pub fn connect_timeout(mut self, timeout: std::time::Duration) -> Self {
+        self.http = self.http.connect_timeout(timeout);
+        self
+    }
+    /// Set the transport timeout, including response body reads.
+    pub fn timeout(mut self, timeout: std::time::Duration) -> Self {
+        self.http = self.http.timeout(timeout);
+        self
+    }
+    /// Add an explicit proxy. The default builder does not use ambient proxies.
+    pub fn proxy(mut self, proxy: reqwest::Proxy) -> Self {
+        self.http = self.http.proxy(proxy);
+        self
+    }
     /// The caller updates the CSRF token after login; the callback may run concurrently.
     pub fn session(
         mut self,
@@ -299,6 +330,10 @@ impl ClientBuilder {
     pub fn max_retries(mut self, max_retries: u32) -> Self {
         self.max_retries = max_retries;
         self
+    }
+    /// Disable automatic retries on safe or idempotency-keyed operations.
+    pub fn no_retries(self) -> Self {
+        self.max_retries(0)
     }
     /// Trust an additional PEM CA bundle without disabling certificate validation.
     pub fn ca_bundle(mut self, pem: &[u8]) -> Result<Self, Error> {
@@ -337,6 +372,7 @@ impl ClientBuilder {
         Ok(client)
     }
     pub fn build(self) -> Result<Client, Error> {
+        let workspace = workspace_header(self.session.is_some(), None, self.workspace.as_deref())?;
         let base_url = Url::parse(&self.base_url).map_err(|_| Error::InvalidInput)?;
         if !matches!(base_url.scheme(), "http" | "https")
             || base_url.host_str().is_none()
@@ -346,29 +382,17 @@ impl ClientBuilder {
             || base_url.fragment().is_some()
             || self.response_limit == 0
             || (self.session.is_some() && !self.token.0.is_empty())
-            || self.workspace.as_ref().is_some_and(String::is_empty)
         {
             return Err(Error::InvalidInput);
         }
-        let mut headers = header::HeaderMap::new();
-        if !self.token.0.is_empty() {
-            let mut value = header::HeaderValue::from_str(&format!("Bearer {}", self.token.0))
-                .map_err(|_| Error::InvalidInput)?;
-            value.set_sensitive(true);
-            headers.insert(header::AUTHORIZATION, value);
-        }
-        let workspace = self
-            .workspace
-            .as_deref()
-            .map(header::HeaderValue::from_str)
-            .transpose()
-            .map_err(|_| Error::InvalidInput)?;
+        let bearer = (!self.token.0.is_empty())
+            .then(|| self.token.bearer_header())
+            .transpose()?;
         let http = match self.session {
             Some(jar) => self.http.cookie_provider(jar),
             None => self.http,
         };
         let http = http
-            .default_headers(headers)
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())
             .build()
@@ -386,6 +410,7 @@ impl ClientBuilder {
             }),
             dispatch: None,
             workspace,
+            bearer,
         })
     }
 }
@@ -427,6 +452,21 @@ impl Client {
         }
         builder.build()
     }
+    /// Select a different API key while sharing the transport and shutdown lifetime.
+    /// Cookie-session clients cannot switch to bearer authentication.
+    pub fn with_bearer(&self, key: impl Into<Secret>) -> Result<Self, Error> {
+        if self.inner.csrf.is_some() {
+            return Err(Error::InvalidInput);
+        }
+        let key = key.into();
+        if key.0.is_empty() {
+            return Err(Error::MissingParameter("API key"));
+        }
+        let mut client = self.clone();
+        client.bearer = Some(key.bearer_header()?);
+        client.workspace = None;
+        Ok(client)
+    }
     /// Connect without credentials.
     pub fn public(base_url: impl Into<String>) -> Result<Self, Error> {
         Self::builder(base_url).build()
@@ -440,15 +480,8 @@ impl Client {
     }
     /// Derive a scoped login client that shares the transport, cookies and CSRF token.
     pub fn with_workspace(&self, id: impl AsRef<str>) -> Result<Self, Error> {
-        if self.inner.csrf.is_none() {
-            return Err(Error::WorkspaceRequiresLogin);
-        }
-        if id.as_ref().is_empty() {
-            return Err(Error::MissingParameter("workspace"));
-        }
         let mut client = self.clone();
-        client.workspace =
-            Some(header::HeaderValue::from_str(id.as_ref()).map_err(|_| Error::InvalidInput)?);
+        client.workspace = workspace_header(self.inner.csrf.is_some(), None, Some(id.as_ref()))?;
         Ok(client)
     }
     #[cfg(feature = "realtime")]
@@ -503,7 +536,12 @@ impl Client {
     ) -> Result<T, CallError<E>> {
         let http = self.http().map_err(|_| CallError::Closed)?;
         // Configuration carries the current CSRF key for generated session mutations.
-        let csrf = self.inner.csrf.as_ref().and_then(|source| source());
+        let csrf_token = self.inner.csrf.as_ref().and_then(|source| source());
+        let csrf_token = csrf_token
+            .as_deref()
+            .map(sensitive_header)
+            .transpose()
+            .map_err(|_| CallError::InvalidInput)?;
         let configuration = crate::generated::apis::configuration::Configuration {
             base_path: self.inner.base_url.as_str().trim_end_matches('/').into(),
             client: http,
@@ -511,8 +549,11 @@ impl Client {
             basic_auth: None,
             oauth_access_token: None,
             bearer_access_token: None,
-            api_key: csrf
-                .map(|key| crate::generated::apis::configuration::ApiKey { key, prefix: None }),
+            csrf_token,
+            authorization: self.bearer.clone(),
+            workspace: self.workspace.clone(),
+            login_session: self.inner.csrf.is_some(),
+            allow_device_auth: self.allows_device_auth(),
         };
         tokio::select! { biased; _=self.inner.shutdown.cancelled()=>Err(CallError::Closed),result=operation(&configuration)=>result.map_err(CallError::Operation) }
     }
@@ -539,30 +580,42 @@ impl Client {
         }
         drop(segments);
         let mut request = self.http()?.request(method.clone(), url);
+        if let Some(bearer) = &self.bearer {
+            request = request.header(header::AUTHORIZATION, bearer.clone());
+        }
         if !matches!(method, Method::GET | Method::HEAD | Method::OPTIONS)
             && let Some(csrf) = self.inner.csrf.as_ref().and_then(|source| source())
         {
-            let mut value =
-                header::HeaderValue::from_str(&csrf).map_err(|_| Error::InvalidInput)?;
-            value.set_sensitive(true);
-            request = request.header("X-CSRF-Token", value);
+            request = request.header("X-CSRF-Token", sensitive_header(&csrf)?);
         }
         Ok(request)
     }
-    /// Resolve operation scope before sending: an explicit header replaces the
-    /// session default rather than appending a second, conflicting header.
+    /// An explicit session-only selector replaces the client's session default.
     pub(crate) fn scoped_request(
         &self,
         request: reqwest::RequestBuilder,
         explicit: Option<&str>,
-    ) -> reqwest::RequestBuilder {
-        if let Some(value) = explicit {
-            request.header("X-Workspace-ID", value)
-        } else if let Some(value) = &self.workspace {
-            request.header("X-Workspace-ID", value)
-        } else {
-            request
+    ) -> Result<reqwest::RequestBuilder, Error> {
+        Ok(
+            match workspace_header(self.inner.csrf.is_some(), self.workspace.as_ref(), explicit)? {
+                Some(value) => request.header("X-Workspace-ID", value),
+                None => request,
+            },
+        )
+    }
+    fn allows_device_auth(&self) -> bool {
+        self.inner.csrf.is_none() && self.bearer.is_none()
+    }
+    pub(crate) fn device_request(
+        &self,
+        request: reqwest::RequestBuilder,
+        header: &'static str,
+        credential: &Secret,
+    ) -> Result<reqwest::RequestBuilder, Error> {
+        if !self.allows_device_auth() {
+            return Err(Error::DeviceCredentialRequiresPublicClient);
         }
+        Ok(request.header(header, credential.device_header()?))
     }
     pub(crate) async fn send(
         &self,
@@ -592,8 +645,11 @@ impl Client {
             if !statuses.contains(&response.status().as_u16()) {
                 let status = response.status().as_u16();
                 let headers = response.headers().clone();
-                let raw = read_bounded(&mut response, self.inner.response_limit).await?;
-                let value: Value = serde_json::from_slice(&raw).unwrap_or(Value::Null);
+                let value: Value = read_bounded(&mut response, self.inner.response_limit)
+                    .await
+                    .ok()
+                    .and_then(|raw| serde_json::from_slice(&raw).ok())
+                    .unwrap_or(Value::Null);
                 let e = &value["error"];
                 // Only a canonical Service rejection acknowledges a mutation's failure.
                 // A gateway status/HTML page cannot prove that the intent was rejected.
@@ -679,6 +735,7 @@ impl Client {
             inner: self.inner.clone(),
             dispatch: Some(dispatch.clone()),
             workspace: self.workspace.clone(),
+            bearer: self.bearer.clone(),
         };
         // An already expired absolute caller deadline cannot dispatch a mutation.
         if deadline.is_some_and(|d| d <= tokio::time::Instant::now()) {
@@ -717,6 +774,31 @@ impl Drop for ClientInner {
             .unwrap_or_else(|e| e.into_inner())
             .take();
     }
+}
+
+fn sensitive_header(value: &str) -> Result<header::HeaderValue, Error> {
+    let mut value = header::HeaderValue::from_str(value).map_err(|_| Error::InvalidInput)?;
+    value.set_sensitive(true);
+    Ok(value)
+}
+
+pub(crate) fn workspace_header(
+    login_session: bool,
+    default: Option<&header::HeaderValue>,
+    explicit: Option<&str>,
+) -> Result<Option<header::HeaderValue>, Error> {
+    let Some(value) = explicit else {
+        return Ok(default.cloned());
+    };
+    if !login_session {
+        return Err(Error::WorkspaceRequiresLogin);
+    }
+    if value.is_empty() {
+        return Err(Error::MissingParameter("workspace"));
+    }
+    header::HeaderValue::from_str(value)
+        .map(Some)
+        .map_err(|_| Error::InvalidInput)
 }
 
 pub(crate) fn text_header<'a>(headers: &'a header::HeaderMap, name: &str) -> Option<&'a str> {

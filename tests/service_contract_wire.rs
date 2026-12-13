@@ -237,3 +237,120 @@ async fn validation_details_and_skill_policy_error_remain_structured_and_redacte
     let code = serde_json::from_value::<models::ErrorCode>(json!(errors[1].code)).unwrap();
     assert_eq!(code, models::ErrorCode::InvalidSkillPolicy);
 }
+
+#[tokio::test]
+async fn catalog_reads_use_only_the_login_session_workspace_header() {
+    use a13n::raw::apis::providers_api;
+    let mut fixture = server(|request| {
+        if request.target.contains("provider-types") {
+            Reply::json(200, json!({"items":[]}))
+        } else {
+            Reply::json(200, common::sample("ModelCatalogPage"))
+        }
+    })
+    .await;
+    let bearer = client(&fixture);
+    let session = a13n::Client::builder(&fixture.url)
+        .session(Default::default(), || Some("csrf".into()))
+        .workspace("selection")
+        .build()
+        .unwrap();
+    for (sdk, workspace) in [(&bearer, None), (&session, Some("selection"))] {
+        sdk.providers()
+            .types()
+            .handle("model")
+            .list()
+            .await
+            .unwrap();
+        sdk.models().catalog().list().limit(1).await.unwrap();
+        for _ in 0..2 {
+            let request = fixture.requests.recv().await.unwrap();
+            assert_eq!(request.header("x-workspace-id"), workspace);
+            assert!(request.header("x-csrf-token").is_none());
+        }
+    }
+    session
+        .execute(async |config| providers_api::list_provider_types(config, "model", None).await)
+        .await
+        .unwrap();
+    assert_eq!(
+        fixture
+            .requests
+            .recv()
+            .await
+            .unwrap()
+            .header("x-workspace-id"),
+        Some("selection")
+    );
+    assert!(
+        bearer
+            .execute(async |config| providers_api::list_provider_types(
+                config,
+                "model",
+                Some("conflict")
+            )
+            .await)
+            .await
+            .is_err()
+    );
+    assert!(fixture.requests.try_recv().is_err());
+}
+
+#[tokio::test]
+async fn device_auth_remains_separate_on_owned_and_raw_requests() {
+    use a13n::raw::apis::client_environments_api;
+    let mut fixture = server(|request| {
+        if request.target.ends_with("/claim") {
+            Reply::json(200, common::sample("ClaimResult"))
+        } else {
+            Reply::json(200, common::sample("Pairing"))
+        }
+    })
+    .await;
+    let public = a13n::Client::public(&fixture.url).unwrap();
+    let claim = models::DeviceClaim::new("/workspace".into(), "device".into(), "Test".into());
+    let recognition = models::Recognition::new("device".into(), "environment".into());
+    public
+        .environments()
+        .clients()
+        .pairings()
+        .handle("pairing")
+        .claim("own-device", claim.clone())
+        .await
+        .unwrap();
+    public
+        .execute(async |configuration| {
+            client_environments_api::recognize_client_pairing(
+                configuration,
+                "pairing",
+                recognition,
+                "raw-device",
+            )
+            .await
+        })
+        .await
+        .unwrap();
+    for token in ["bearer own-device", "bearer raw-device"] {
+        let request = fixture.requests.recv().await.unwrap();
+        assert_eq!(request.header("x-a13n-device-credential"), Some(token));
+        for header in ["authorization", "cookie", "x-csrf-token", "x-workspace-id"] {
+            assert!(request.header(header).is_none(), "unexpected {header}");
+        }
+    }
+    let session = a13n::Client::builder(&fixture.url)
+        .session(Default::default(), || Some("csrf".into()))
+        .workspace("workspace")
+        .build()
+        .unwrap();
+    assert!(matches!(
+        session
+            .environments()
+            .clients()
+            .pairings()
+            .handle("pairing")
+            .claim("device-token", claim)
+            .await,
+        Err(a13n::Error::DeviceCredentialRequiresPublicClient)
+    ));
+    assert!(fixture.requests.try_recv().is_err());
+}

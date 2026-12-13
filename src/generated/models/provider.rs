@@ -13,6 +13,9 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Provider {
+    #[serde(rename = "availability", skip_serializing_if = "Option::is_none")]
+    pub availability: Option<models::ProviderAvailability>,
+
     #[serde(rename = "config")]
     pub config: std::collections::HashMap<String, serde_json::Value>,
 
@@ -42,6 +45,14 @@ pub struct Provider {
 
     #[serde(rename = "organization_id")]
     pub organization_id: String,
+
+    #[serde(
+        rename = "owner_app_id",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub owner_app_id: Option<Option<String>>,
 
     #[serde(rename = "type")]
     pub r#type: String,
@@ -77,6 +88,7 @@ impl Provider {
         workspace_id: String,
     ) -> Provider {
         Provider {
+            availability: None,
             config,
             created_at,
             created_by_id,
@@ -87,6 +99,7 @@ impl Provider {
             managed_deployment: None,
             name,
             organization_id,
+            owner_app_id: None,
             r#type,
             updated_at,
             updated_by_id,

@@ -13,36 +13,44 @@ pub struct Configuration {
     pub base_path: String,
     pub user_agent: Option<String>,
     pub client: reqwest::Client,
-    pub basic_auth: Option<BasicAuth>,
+    pub basic_auth: Option<(String, Option<String>)>,
     pub oauth_access_token: Option<String>,
     pub bearer_access_token: Option<String>,
-    pub api_key: Option<ApiKey>,
-}
-
-pub type BasicAuth = (String, Option<String>);
-
-#[derive(Debug, Clone)]
-pub struct ApiKey {
-    pub prefix: Option<String>,
-    pub key: String,
+    pub(crate) authorization: Option<reqwest::header::HeaderValue>,
+    pub(crate) csrf_token: Option<reqwest::header::HeaderValue>,
+    pub(crate) workspace: Option<reqwest::header::HeaderValue>,
+    pub(crate) login_session: bool,
+    pub(crate) allow_device_auth: bool,
 }
 
 impl Configuration {
-    pub fn new() -> Configuration {
-        Configuration::default()
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub(crate) fn workspace_header(
+        &self,
+        explicit: Option<&str>,
+    ) -> std::io::Result<Option<reqwest::header::HeaderValue>> {
+        crate::client::workspace_header(self.login_session, self.workspace.as_ref(), explicit)
+            .map_err(std::io::Error::other)
     }
 }
 
 impl Default for Configuration {
     fn default() -> Self {
-        Configuration {
-            base_path: "http://localhost".to_owned(),
-            user_agent: Some("OpenAPI-Generator/0.0.0/rust".to_owned()),
+        Self {
+            base_path: "http://localhost".into(),
+            user_agent: Some("OpenAPI-Generator/0.0.0/rust".into()),
             client: reqwest::Client::new(),
             basic_auth: None,
             oauth_access_token: None,
             bearer_access_token: None,
-            api_key: None,
+            authorization: None,
+            csrf_token: None,
+            workspace: None,
+            login_session: false,
+            allow_device_auth: true,
         }
     }
 }

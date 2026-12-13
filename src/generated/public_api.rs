@@ -84,10 +84,16 @@ impl ListAgentsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::AgentPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::AgentPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::Agent, Error>> + Send + 'static {
-        paginate(self.0, |page: models::AgentPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::AgentPage| page.items,
+            |page: &models::AgentPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListAgentsRequest {
@@ -329,24 +335,37 @@ impl ListAgentRevisionsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ResponseListAgentRevisions, Error>> + Send + 'static
+    {
+        paginate_pages(
+            self.0,
+            |page: &models::ResponseListAgentRevisions| match page {
+                models::ResponseListAgentRevisions::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListAgentRevisions::AnyOf1(page) => page.next_cursor.clone(),
+            },
+        )
+    }
     pub fn all(self) -> impl Stream<Item = Result<ListAgentRevisionsItem, Error>> + Send + 'static {
         paginate(
             self.0,
             |page: models::ResponseListAgentRevisions| match page {
-                models::ResponseListAgentRevisions::AnyOf0(page) => (
-                    page.items
-                        .into_iter()
-                        .map(ListAgentRevisionsItem::AgentRevision)
-                        .collect(),
-                    page.next_cursor,
-                ),
-                models::ResponseListAgentRevisions::AnyOf1(page) => (
-                    page.items
-                        .into_iter()
-                        .map(ListAgentRevisionsItem::RevisionSummary)
-                        .collect(),
-                    page.next_cursor,
-                ),
+                models::ResponseListAgentRevisions::AnyOf0(page) => page
+                    .items
+                    .into_iter()
+                    .map(ListAgentRevisionsItem::AgentRevision)
+                    .collect(),
+                models::ResponseListAgentRevisions::AnyOf1(page) => page
+                    .items
+                    .into_iter()
+                    .map(ListAgentRevisionsItem::RevisionSummary)
+                    .collect(),
+            },
+            |page: &models::ResponseListAgentRevisions| match page {
+                models::ResponseListAgentRevisions::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListAgentRevisions::AnyOf1(page) => page.next_cursor.clone(),
             },
         )
     }
@@ -524,10 +543,16 @@ impl ListAssetsRequest {
         self.0.query("order", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::AssetPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::AssetPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::ListedAsset, Error>> + Send + 'static {
-        paginate(self.0, |page: models::AssetPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::AssetPage| page.items,
+            |page: &models::AssetPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListAssetsRequest {
@@ -775,10 +800,18 @@ impl ListBrowserProvidersRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ProviderPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ProviderPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ProviderPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ProviderPage| page.items,
+            |page: &models::ProviderPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListBrowserProvidersRequest {
@@ -908,10 +941,18 @@ impl ListBrowsersRequest {
         self.0.query("app_id", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Browser, Error>> + Send + 'static {
-        paginate(self.0, |page: models::BrowserPage| {
-            (page.items, page.next_cursor.flatten())
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::BrowserPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::BrowserPage| {
+            page.next_cursor.clone().flatten()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Browser, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::BrowserPage| page.items,
+            |page: &models::BrowserPage| page.next_cursor.clone().flatten(),
+        )
     }
 }
 impl IntoFuture for ListBrowsersRequest {
@@ -1439,10 +1480,20 @@ impl ListCloudflareDeploymentsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Deployment, Error>> + Send + 'static {
-        paginate(self.0, |page: models::DeploymentList| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::DeploymentList, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::DeploymentList| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Deployment, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::DeploymentList| page.items,
+            |page: &models::DeploymentList| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListCloudflareDeploymentsRequest {
@@ -1598,10 +1649,20 @@ impl ListConnectionsRequest {
         self.0.query("archive_view", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Connection, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ConnectionPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ConnectionPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ConnectionPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Connection, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ConnectionPage| page.items,
+            |page: &models::ConnectionPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListConnectionsRequest {
@@ -1867,12 +1928,20 @@ impl IndexConnectionToolsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::CatalogIndex, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::CatalogIndex| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::CatalogIndexItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::CatalogIndex| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::CatalogIndex| page.items,
+            |page: &models::CatalogIndex| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for IndexConnectionToolsRequest {
@@ -1922,10 +1991,16 @@ impl ListConnectorEventsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::EventPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::EventPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::ConnectorEvent, Error>> + Send + 'static {
-        paginate(self.0, |page: models::EventPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::EventPage| page.items,
+            |page: &models::EventPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListConnectorEventsRequest {
@@ -1993,10 +2068,18 @@ impl ListConnectorProvidersRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ProviderPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ProviderPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ProviderPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ProviderPage| page.items,
+            |page: &models::ProviderPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListConnectorProvidersRequest {
@@ -2130,12 +2213,22 @@ impl ListConnectorAppsRequest {
         self.0.query("refresh", value);
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ConnectorAppPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ConnectorAppPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::ConnectorAppSummary, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ConnectorAppPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::ConnectorAppPage| page.items,
+            |page: &models::ConnectorAppPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListConnectorAppsRequest {
@@ -2243,12 +2336,20 @@ impl IndexConnectorActionsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::CatalogIndex, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::CatalogIndex| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::CatalogIndexItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::CatalogIndex| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::CatalogIndex| page.items,
+            |page: &models::CatalogIndex| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for IndexConnectorActionsRequest {
@@ -2386,12 +2487,20 @@ impl ListConnectorTriggersRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::TriggerPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::TriggerPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::ConnectorTrigger, Error>> + Send + 'static {
-        paginate(self.0, |page: models::TriggerPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::TriggerPage| page.items,
+            |page: &models::TriggerPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListConnectorTriggersRequest {
@@ -2569,10 +2678,16 @@ impl ListDevicesRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::DevicePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::DevicePage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::Device, Error>> + Send + 'static {
-        paginate(self.0, |page: models::DevicePage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::DevicePage| page.items,
+            |page: &models::DevicePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListDevicesRequest {
@@ -2724,10 +2839,20 @@ impl ListEgressCredentialsRequest {
         self.0.query("app_id", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Credential, Error>> + Send + 'static {
-        paginate(self.0, |page: models::CredentialPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::CredentialPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::CredentialPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Credential, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::CredentialPage| page.items,
+            |page: &models::CredentialPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListEgressCredentialsRequest {
@@ -2853,12 +2978,22 @@ impl ListCredentialSessionsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::SessionCredentialPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SessionCredentialPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::SessionCredential, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SessionCredentialPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::SessionCredentialPage| page.items,
+            |page: &models::SessionCredentialPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListCredentialSessionsRequest {
@@ -2926,10 +3061,18 @@ impl ListEnvironmentProvidersRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ProviderPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ProviderPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ProviderPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ProviderPage| page.items,
+            |page: &models::ProviderPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListEnvironmentProvidersRequest {
@@ -3079,10 +3222,18 @@ impl ListEnvironmentTemplatesRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Template, Error>> + Send + 'static {
-        paginate(self.0, |page: models::TemplatePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::TemplatePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::TemplatePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Template, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::TemplatePage| page.items,
+            |page: &models::TemplatePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListEnvironmentTemplatesRequest {
@@ -3194,12 +3345,22 @@ impl ListEnvironmentsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::EnvironmentPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::EnvironmentPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::EnvironmentView, Error>> + Send + 'static {
-        paginate(self.0, |page: models::EnvironmentPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::EnvironmentPage| page.items,
+            |page: &models::EnvironmentPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListEnvironmentsRequest {
@@ -3427,12 +3588,22 @@ impl ListEnvironmentCredentialSessionsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::SessionCredentialPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SessionCredentialPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::SessionCredential, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SessionCredentialPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::SessionCredentialPage| page.items,
+            |page: &models::SessionCredentialPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListEnvironmentCredentialSessionsRequest {
@@ -3706,10 +3877,18 @@ impl ListFindingAnalysesRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Analysis, Error>> + Send + 'static {
-        paginate(self.0, |page: models::AnalysisPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::AnalysisPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::AnalysisPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Analysis, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::AnalysisPage| page.items,
+            |page: &models::AnalysisPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListFindingAnalysesRequest {
@@ -3877,10 +4056,18 @@ impl ListFindingsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Finding, Error>> + Send + 'static {
-        paginate(self.0, |page: models::FindingPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::FindingPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::FindingPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Finding, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::FindingPage| page.items,
+            |page: &models::FindingPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListFindingsRequest {
@@ -3966,12 +4153,22 @@ impl ListFindingRecurrencesRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::RecurrencePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::RecurrencePage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::FindingRecurrence, Error>> + Send + 'static {
-        paginate(self.0, |page: models::RecurrencePage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::RecurrencePage| page.items,
+            |page: &models::RecurrencePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListFindingRecurrencesRequest {
@@ -4057,10 +4254,20 @@ impl ListMcpServersRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::McpServer, Error>> + Send + 'static {
-        paginate(self.0, |page: models::McpServerPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::McpServerPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::McpServerPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::McpServer, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::McpServerPage| page.items,
+            |page: &models::McpServerPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListMcpServersRequest {
@@ -4140,10 +4347,16 @@ impl ListMemoriesRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::MemoryPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::MemoryPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::Memory, Error>> + Send + 'static {
-        paginate(self.0, |page: models::MemoryPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::MemoryPage| page.items,
+            |page: &models::MemoryPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListMemoriesRequest {
@@ -4273,12 +4486,22 @@ impl ListFilesRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::MemoryFilePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::MemoryFilePage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::MemoryFileEntry, Error>> + Send + 'static {
-        paginate(self.0, |page: models::MemoryFilePage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::MemoryFilePage| page.items,
+            |page: &models::MemoryFilePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListFilesRequest {
@@ -4448,12 +4671,22 @@ impl ListRecordsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::MemoryRecordPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::MemoryRecordPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::MemoryRecordView, Error>> + Send + 'static {
-        paginate(self.0, |page: models::MemoryRecordPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::MemoryRecordPage| page.items,
+            |page: &models::MemoryRecordPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListRecordsRequest {
@@ -4583,10 +4816,20 @@ impl ListMemoryRevisionsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::MemoryRevision, Error>> + Send + 'static {
-        paginate(self.0, |page: models::MemoryRevisionPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::MemoryRevisionPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::MemoryRevisionPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::MemoryRevision, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::MemoryRevisionPage| page.items,
+            |page: &models::MemoryRevisionPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListMemoryRevisionsRequest {
@@ -4654,12 +4897,22 @@ impl ListMemoryOrganizationsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::MemoryOrganizationPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::MemoryOrganizationPage| {
+            page.next_cursor.clone().flatten()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::MemoryOrganization, Error>> + Send + 'static {
-        paginate(self.0, |page: models::MemoryOrganizationPage| {
-            (page.items, page.next_cursor.flatten())
-        })
+        paginate(
+            self.0,
+            |page: models::MemoryOrganizationPage| page.items,
+            |page: &models::MemoryOrganizationPage| page.next_cursor.clone().flatten(),
+        )
     }
 }
 impl IntoFuture for ListMemoryOrganizationsRequest {
@@ -4851,10 +5104,18 @@ impl ListMemoryProvidersRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ProviderPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ProviderPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ProviderPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ProviderPage| page.items,
+            |page: &models::ProviderPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListMemoryProvidersRequest {
@@ -4992,10 +5253,20 @@ impl ListSpacesRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::MemorySpace, Error>> + Send + 'static {
-        paginate(self.0, |page: models::MemorySpacePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::MemorySpacePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::MemorySpacePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::MemorySpace, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::MemorySpacePage| page.items,
+            |page: &models::MemorySpacePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListSpacesRequest {
@@ -5121,10 +5392,16 @@ impl ListSpaceOrganizationsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::RunPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::RunPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::RunListItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::RunPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::RunPage| page.items,
+            |page: &models::RunPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListSpaceOrganizationsRequest {
@@ -5170,10 +5447,18 @@ impl ListSpaceSessionsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::SessionView, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SessionPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::SessionPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SessionPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::SessionView, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::SessionPage| page.items,
+            |page: &models::SessionPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListSpaceSessionsRequest {
@@ -5201,10 +5486,20 @@ impl ListDashboardsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Dashboard, Error>> + Send + 'static {
-        paginate(self.0, |page: models::DashboardPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::DashboardPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::DashboardPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Dashboard, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::DashboardPage| page.items,
+            |page: &models::DashboardPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListDashboardsRequest {
@@ -5330,10 +5625,20 @@ impl ListMetricsDataSourcesRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::DataSource, Error>> + Send + 'static {
-        paginate(self.0, |page: models::DataSourcePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::DataSourcePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::DataSourcePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::DataSource, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::DataSourcePage| page.items,
+            |page: &models::DataSourcePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListMetricsDataSourcesRequest {
@@ -5537,24 +5842,41 @@ impl GetModelCatalogRequest {
         self.0.query("version", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ResponseGetModelCatalog, Error>> + Send + 'static {
+        paginate_pages(
+            self.0,
+            |page: &models::ResponseGetModelCatalog| match page {
+                models::ResponseGetModelCatalog::AnyOf0(_) => None,
+                models::ResponseGetModelCatalog::AnyOf1(page) => page.next_cursor.clone(),
+                _ => None,
+            },
+        )
+    }
     pub fn all(self) -> impl Stream<Item = Result<GetModelCatalogItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ResponseGetModelCatalog| match page {
-            models::ResponseGetModelCatalog::AnyOf0(page) => (
-                page.items
+        paginate(
+            self.0,
+            |page: models::ResponseGetModelCatalog| match page {
+                models::ResponseGetModelCatalog::AnyOf0(page) => page
+                    .items
                     .into_iter()
                     .map(GetModelCatalogItem::CatalogModel)
                     .collect(),
-                None,
-            ),
-            models::ResponseGetModelCatalog::AnyOf1(page) => (
-                page.items
+                models::ResponseGetModelCatalog::AnyOf1(page) => page
+                    .items
                     .into_iter()
                     .map(GetModelCatalogItem::ItemsInner1)
                     .collect(),
-                page.next_cursor,
-            ),
-            _ => (Vec::new(), None),
-        })
+                _ => Vec::new(),
+            },
+            |page: &models::ResponseGetModelCatalog| match page {
+                models::ResponseGetModelCatalog::AnyOf0(_) => None,
+                models::ResponseGetModelCatalog::AnyOf1(page) => page.next_cursor.clone(),
+                _ => None,
+            },
+        )
     }
 }
 impl IntoFuture for GetModelCatalogRequest {
@@ -5582,10 +5904,18 @@ impl ListModelProvidersRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ProviderPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ProviderPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ProviderPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ProviderPage| page.items,
+            |page: &models::ProviderPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListModelProvidersRequest {
@@ -5831,10 +6161,16 @@ impl ListModelsRequest {
         self.0.query("include_pricing_status", value);
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ModelPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ModelPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::Model, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ModelPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::ModelPage| page.items,
+            |page: &models::ModelPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListModelsRequest {
@@ -5956,10 +6292,20 @@ impl ListOrganizationsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Organization, Error>> + Send + 'static {
-        paginate(self.0, |page: models::OrganizationPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::OrganizationPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::OrganizationPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Organization, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::OrganizationPage| page.items,
+            |page: &models::OrganizationPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListOrganizationsRequest {
@@ -6089,10 +6435,16 @@ impl ListOrganizationAuditEventsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::AuditPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::AuditPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::AuditEvent, Error>> + Send + 'static {
-        paginate(self.0, |page: models::AuditPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::AuditPage| page.items,
+            |page: &models::AuditPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListOrganizationAuditEventsRequest {
@@ -6120,10 +6472,16 @@ impl ListOrganizationGrantsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::GrantPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::GrantPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::GrantView, Error>> + Send + 'static {
-        paginate(self.0, |page: models::GrantPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::GrantPage| page.items,
+            |page: &models::GrantPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListOrganizationGrantsRequest {
@@ -6271,10 +6629,20 @@ impl ListOrganizationInvitationsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Invitation, Error>> + Send + 'static {
-        paginate(self.0, |page: models::InvitationPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::InvitationPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::InvitationPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Invitation, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::InvitationPage| page.items,
+            |page: &models::InvitationPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListOrganizationInvitationsRequest {
@@ -6364,10 +6732,20 @@ impl ListOrganizationInviteLinksRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::InviteLink, Error>> + Send + 'static {
-        paginate(self.0, |page: models::InviteLinkPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::InviteLinkPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::InviteLinkPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::InviteLink, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::InviteLinkPage| page.items,
+            |page: &models::InviteLinkPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListOrganizationInviteLinksRequest {
@@ -6439,12 +6817,18 @@ impl ListMembersRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::MemberPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::MemberPage| page.next_cursor.clone())
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::PrincipalSummary, Error>> + Send + 'static {
-        paginate(self.0, |page: models::MemberPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::MemberPage| page.items,
+            |page: &models::MemberPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListMembersRequest {
@@ -6508,10 +6892,20 @@ impl ListOrganizationWorkspacesRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Workspace, Error>> + Send + 'static {
-        paginate(self.0, |page: models::WorkspacePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::WorkspacePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::WorkspacePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Workspace, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::WorkspacePage| page.items,
+            |page: &models::WorkspacePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListOrganizationWorkspacesRequest {
@@ -6693,10 +7087,16 @@ impl ListRunsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::RunPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::RunPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::RunListItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::RunPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::RunPage| page.items,
+            |page: &models::RunPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListRunsRequest {
@@ -6827,14 +7227,17 @@ pub struct ForkRunRequest(pub(crate) Request);
 impl ForkRunRequest {
     pub async fn send_raw(self) -> Result<RawResponse<crate::InboxEntryHandle>, Error> {
         let client = self.0.client().clone();
-        let response = self
-            .0
+        let response = self.send_receipt().await?;
+        let value = crate::InboxEntryHandle::bind(&client, response.value);
+        Ok(RawResponse::new(response.status, response.headers, value))
+    }
+    /// Submit once and return the validated Service receipt with HTTP metadata.
+    pub async fn send_receipt(self) -> Result<RawResponse<models::Submitted>, Error> {
+        self.0
             .send_json_checked(move |value| {
                 crate::InboxEntryHandle::valid_receipt(value, None, None)
             })
-            .await?;
-        let value = crate::InboxEntryHandle::bind(&client, response.value);
-        Ok(RawResponse::new(response.status, response.headers, value))
+            .await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.0.timeout = Some(timeout);
@@ -6853,9 +7256,13 @@ impl IntoFuture for ForkRunRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
-pub(crate) struct ResumeRunRequest(pub(crate) Request);
+pub struct ResumeRunRequest(pub(crate) Request);
 impl ResumeRunRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::RunView>, Error> {
+        self.send_receipt().await
+    }
+    /// Resume once and return the validated successor Run with HTTP metadata.
+    pub async fn send_receipt(self) -> Result<RawResponse<models::RunView>, Error> {
         let predecessor = self.0.id(0).to_owned();
         self.0
             .send_json_checked(move |run: &models::RunView| {
@@ -7055,24 +7462,36 @@ impl ListAttemptSpansRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ResponseListAttemptSpans, Error>> + Send + 'static {
+        paginate_pages(
+            self.0,
+            |page: &models::ResponseListAttemptSpans| match page {
+                models::ResponseListAttemptSpans::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListAttemptSpans::AnyOf1(page) => page.next_cursor.clone(),
+            },
+        )
+    }
     pub fn all(self) -> impl Stream<Item = Result<ListAttemptSpansItem, Error>> + Send + 'static {
         paginate(
             self.0,
             |page: models::ResponseListAttemptSpans| match page {
-                models::ResponseListAttemptSpans::AnyOf0(page) => (
-                    page.items
-                        .into_iter()
-                        .map(ListAttemptSpansItem::Span)
-                        .collect(),
-                    page.next_cursor,
-                ),
-                models::ResponseListAttemptSpans::AnyOf1(page) => (
-                    page.items
-                        .into_iter()
-                        .map(ListAttemptSpansItem::ItemsInner2)
-                        .collect(),
-                    page.next_cursor,
-                ),
+                models::ResponseListAttemptSpans::AnyOf0(page) => page
+                    .items
+                    .into_iter()
+                    .map(ListAttemptSpansItem::Span)
+                    .collect(),
+                models::ResponseListAttemptSpans::AnyOf1(page) => page
+                    .items
+                    .into_iter()
+                    .map(ListAttemptSpansItem::ItemsInner2)
+                    .collect(),
+            },
+            |page: &models::ResponseListAttemptSpans| match page {
+                models::ResponseListAttemptSpans::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListAttemptSpans::AnyOf1(page) => page.next_cursor.clone(),
             },
         )
     }
@@ -7246,10 +7665,16 @@ impl GetRunLineageRequest {
         self.0.query("limit", value);
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::RunPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::RunPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::RunListItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::RunPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::RunPage| page.items,
+            |page: &models::RunPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for GetRunLineageRequest {
@@ -7337,10 +7762,18 @@ impl ListSchedulesRequest {
         self.0.query("q", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Schedule, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SchedulePage| {
-            (page.items, page.next_cursor.flatten())
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::SchedulePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SchedulePage| {
+            page.next_cursor.clone().flatten()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Schedule, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::SchedulePage| page.items,
+            |page: &models::SchedulePage| page.next_cursor.clone().flatten(),
+        )
     }
 }
 impl IntoFuture for ListSchedulesRequest {
@@ -7582,12 +8015,22 @@ impl ListScheduleOccurrencesRequest {
         self.0.query("include", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::OccurrencePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::OccurrencePage| {
+            page.next_cursor.clone().flatten()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::OccurrenceSummary, Error>> + Send + 'static {
-        paginate(self.0, |page: models::OccurrencePage| {
-            (page.items, page.next_cursor.flatten())
-        })
+        paginate(
+            self.0,
+            |page: models::OccurrencePage| page.items,
+            |page: &models::OccurrencePage| page.next_cursor.clone().flatten(),
+        )
     }
 }
 impl IntoFuture for ListScheduleOccurrencesRequest {
@@ -7721,23 +8164,35 @@ impl ListSessionsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ResponseListSessions, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ResponseListSessions| match page {
+            models::ResponseListSessions::AnyOf0(page) => page.next_cursor.clone(),
+            models::ResponseListSessions::AnyOf1(page) => page.next_cursor.clone(),
+        })
+    }
     pub fn all(self) -> impl Stream<Item = Result<ListSessionsItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ResponseListSessions| match page {
-            models::ResponseListSessions::AnyOf0(page) => (
-                page.items
+        paginate(
+            self.0,
+            |page: models::ResponseListSessions| match page {
+                models::ResponseListSessions::AnyOf0(page) => page
+                    .items
                     .into_iter()
                     .map(ListSessionsItem::SessionView)
                     .collect(),
-                page.next_cursor,
-            ),
-            models::ResponseListSessions::AnyOf1(page) => (
-                page.items
+                models::ResponseListSessions::AnyOf1(page) => page
+                    .items
                     .into_iter()
                     .map(ListSessionsItem::SessionSummary)
                     .collect(),
-                page.next_cursor,
-            ),
-        })
+            },
+            |page: &models::ResponseListSessions| match page {
+                models::ResponseListSessions::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListSessions::AnyOf1(page) => page.next_cursor.clone(),
+            },
+        )
     }
 }
 impl IntoFuture for ListSessionsRequest {
@@ -7867,12 +8322,22 @@ impl ListSessionThreadsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ThreadNavigationPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ThreadNavigationPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::ThreadNavigation, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ThreadNavigationPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::ThreadNavigationPage| page.items,
+            |page: &models::ThreadNavigationPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListSessionThreadsRequest {
@@ -7916,10 +8381,16 @@ impl ListSkillsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::SkillPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SkillPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::Skill, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SkillPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::SkillPage| page.items,
+            |page: &models::SkillPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListSkillsRequest {
@@ -8085,10 +8556,20 @@ impl ListSkillRevisionsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::SkillRevision, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SkillRevisionPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::SkillRevisionPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SkillRevisionPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::SkillRevision, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::SkillRevisionPage| page.items,
+            |page: &models::SkillRevisionPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListSkillRevisionsRequest {
@@ -8232,10 +8713,20 @@ impl ListSubscriptionsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Subscription, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SubscriptionPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::SubscriptionPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SubscriptionPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Subscription, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::SubscriptionPage| page.items,
+            |page: &models::SubscriptionPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListSubscriptionsRequest {
@@ -8343,12 +8834,20 @@ impl ListDeliveriesRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::DeliveryPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::DeliveryPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::WebhookDelivery, Error>> + Send + 'static {
-        paginate(self.0, |page: models::DeliveryPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::DeliveryPage| page.items,
+            |page: &models::DeliveryPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListDeliveriesRequest {
@@ -8454,23 +8953,35 @@ impl ListThreadsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ResponseListThreads, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ResponseListThreads| match page {
+            models::ResponseListThreads::AnyOf0(page) => page.next_cursor.clone(),
+            models::ResponseListThreads::AnyOf1(page) => page.next_cursor.clone(),
+        })
+    }
     pub fn all(self) -> impl Stream<Item = Result<ListThreadsItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ResponseListThreads| match page {
-            models::ResponseListThreads::AnyOf0(page) => (
-                page.items
+        paginate(
+            self.0,
+            |page: models::ResponseListThreads| match page {
+                models::ResponseListThreads::AnyOf0(page) => page
+                    .items
                     .into_iter()
                     .map(ListThreadsItem::ThreadView)
                     .collect(),
-                page.next_cursor,
-            ),
-            models::ResponseListThreads::AnyOf1(page) => (
-                page.items
+                models::ResponseListThreads::AnyOf1(page) => page
+                    .items
                     .into_iter()
                     .map(ListThreadsItem::ThreadSummary)
                     .collect(),
-                page.next_cursor,
-            ),
-        })
+            },
+            |page: &models::ResponseListThreads| match page {
+                models::ResponseListThreads::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListThreads::AnyOf1(page) => page.next_cursor.clone(),
+            },
+        )
     }
 }
 impl IntoFuture for ListThreadsRequest {
@@ -8485,14 +8996,17 @@ pub struct CreateThreadRequest(pub(crate) Request);
 impl CreateThreadRequest {
     pub async fn send_raw(self) -> Result<RawResponse<crate::InboxEntryHandle>, Error> {
         let client = self.0.client().clone();
-        let response = self
-            .0
+        let response = self.send_receipt().await?;
+        let value = crate::InboxEntryHandle::bind(&client, response.value);
+        Ok(RawResponse::new(response.status, response.headers, value))
+    }
+    /// Submit once and return the validated Service receipt with HTTP metadata.
+    pub async fn send_receipt(self) -> Result<RawResponse<models::Submitted>, Error> {
+        self.0
             .send_json_checked(move |value| {
                 crate::InboxEntryHandle::valid_receipt(value, None, None)
             })
-            .await?;
-        let value = crate::InboxEntryHandle::bind(&client, response.value);
-        Ok(RawResponse::new(response.status, response.headers, value))
+            .await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.0.timeout = Some(timeout);
@@ -8750,23 +9264,35 @@ impl ListInboxRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ResponseListInbox, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ResponseListInbox| match page {
+            models::ResponseListInbox::AnyOf0(page) => page.next_cursor.clone(),
+            models::ResponseListInbox::AnyOf1(page) => page.next_cursor.clone(),
+        })
+    }
     pub fn all(self) -> impl Stream<Item = Result<ListInboxItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ResponseListInbox| match page {
-            models::ResponseListInbox::AnyOf0(page) => (
-                page.items
+        paginate(
+            self.0,
+            |page: models::ResponseListInbox| match page {
+                models::ResponseListInbox::AnyOf0(page) => page
+                    .items
                     .into_iter()
                     .map(ListInboxItem::EntryView)
                     .collect(),
-                page.next_cursor,
-            ),
-            models::ResponseListInbox::AnyOf1(page) => (
-                page.items
+                models::ResponseListInbox::AnyOf1(page) => page
+                    .items
                     .into_iter()
                     .map(ListInboxItem::EntrySummary)
                     .collect(),
-                page.next_cursor,
-            ),
-        })
+            },
+            |page: &models::ResponseListInbox| match page {
+                models::ResponseListInbox::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListInbox::AnyOf1(page) => page.next_cursor.clone(),
+            },
+        )
     }
 }
 impl IntoFuture for ListInboxRequest {
@@ -8781,15 +9307,18 @@ pub struct SubmitMessageRequest(pub(crate) Request);
 impl SubmitMessageRequest {
     pub async fn send_raw(self) -> Result<RawResponse<crate::InboxEntryHandle>, Error> {
         let client = self.0.client().clone();
+        let response = self.send_receipt().await?;
+        let value = crate::InboxEntryHandle::bind(&client, response.value);
+        Ok(RawResponse::new(response.status, response.headers, value))
+    }
+    /// Submit once and return the validated Service receipt with HTTP metadata.
+    pub async fn send_receipt(self) -> Result<RawResponse<models::Submitted>, Error> {
         let thread = self.0.id(0).to_owned();
-        let response = self
-            .0
+        self.0
             .send_json_checked(move |value| {
                 crate::InboxEntryHandle::valid_receipt(value, Some(thread.as_str()), None)
             })
-            .await?;
-        let value = crate::InboxEntryHandle::bind(&client, response.value);
-        Ok(RawResponse::new(response.status, response.headers, value))
+            .await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.0.timeout = Some(timeout);
@@ -8834,10 +9363,15 @@ pub struct WithdrawEntryRequest(pub(crate) Request);
 impl WithdrawEntryRequest {
     pub async fn send_raw(self) -> Result<RawResponse<crate::InboxEntryHandle>, Error> {
         let client = self.0.client().clone();
+        let response = self.send_receipt().await?;
+        let value = crate::InboxEntryHandle::bind(&client, response.value);
+        Ok(RawResponse::new(response.status, response.headers, value))
+    }
+    /// Submit once and return the validated Service receipt with HTTP metadata.
+    async fn send_receipt(self) -> Result<RawResponse<models::Submitted>, Error> {
         let thread = self.0.id(0).to_owned();
         let entry = self.0.id(1).to_owned();
-        let response = self
-            .0
+        self.0
             .send_json_checked(move |value| {
                 crate::InboxEntryHandle::valid_receipt(
                     value,
@@ -8845,9 +9379,7 @@ impl WithdrawEntryRequest {
                     Some(entry.as_str()),
                 )
             })
-            .await?;
-        let value = crate::InboxEntryHandle::bind(&client, response.value);
-        Ok(RawResponse::new(response.status, response.headers, value))
+            .await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.0.timeout = Some(timeout);
@@ -8908,10 +9440,15 @@ pub struct EditEntryRequest(pub(crate) Request);
 impl EditEntryRequest {
     pub async fn send_raw(self) -> Result<RawResponse<crate::InboxEntryHandle>, Error> {
         let client = self.0.client().clone();
+        let response = self.send_receipt().await?;
+        let value = crate::InboxEntryHandle::bind(&client, response.value);
+        Ok(RawResponse::new(response.status, response.headers, value))
+    }
+    /// Submit once and return the validated Service receipt with HTTP metadata.
+    async fn send_receipt(self) -> Result<RawResponse<models::Submitted>, Error> {
         let thread = self.0.id(0).to_owned();
         let entry = self.0.id(1).to_owned();
-        let response = self
-            .0
+        self.0
             .send_json_checked(move |value| {
                 crate::InboxEntryHandle::valid_receipt(
                     value,
@@ -8919,9 +9456,7 @@ impl EditEntryRequest {
                     Some(entry.as_str()),
                 )
             })
-            .await?;
-        let value = crate::InboxEntryHandle::bind(&client, response.value);
-        Ok(RawResponse::new(response.status, response.headers, value))
+            .await
     }
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.0.timeout = Some(timeout);
@@ -9053,10 +9588,20 @@ impl ListThreadRunsRequest {
         self.0.query("direction", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::ThreadRunItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ThreadRunPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ThreadRunPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ThreadRunPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::ThreadRunItem, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ThreadRunPage| page.items,
+            |page: &models::ThreadRunPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListThreadRunsRequest {
@@ -9162,10 +9707,20 @@ impl ListToolExecutionsRequest {
         self.0.query("kind", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::ExecutionView, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ExecutionPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ExecutionPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ExecutionPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::ExecutionView, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ExecutionPage| page.items,
+            |page: &models::ExecutionPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListToolExecutionsRequest {
@@ -9359,12 +9914,20 @@ impl IndexToolsetsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::CatalogIndex, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::CatalogIndex| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::CatalogIndexItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::CatalogIndex| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::CatalogIndex| page.items,
+            |page: &models::CatalogIndex| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for IndexToolsetsRequest {
@@ -9424,6 +9987,14 @@ impl ListTracesRequest {
         self.0.query("agent_id", value.into());
         self
     }
+    pub fn skill_available(mut self, value: impl Into<String>) -> Self {
+        self.0.query("skill_available", value.into());
+        self
+    }
+    pub fn skill_accessed(mut self, value: impl Into<String>) -> Self {
+        self.0.query("skill_accessed", value.into());
+        self
+    }
     pub fn attribute(mut self, value: Vec<String>) -> Self {
         self.0.query("attribute", value);
         self
@@ -9460,20 +10031,33 @@ impl ListTracesRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ResponseListTraces, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ResponseListTraces| match page {
+            models::ResponseListTraces::AnyOf0(page) => page.next_cursor.clone(),
+            models::ResponseListTraces::AnyOf1(page) => page.next_cursor.clone(),
+        })
+    }
     pub fn all(self) -> impl Stream<Item = Result<ListTracesItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ResponseListTraces| match page {
-            models::ResponseListTraces::AnyOf0(page) => (
-                page.items.into_iter().map(ListTracesItem::Span).collect(),
-                page.next_cursor,
-            ),
-            models::ResponseListTraces::AnyOf1(page) => (
-                page.items
+        paginate(
+            self.0,
+            |page: models::ResponseListTraces| match page {
+                models::ResponseListTraces::AnyOf0(page) => {
+                    page.items.into_iter().map(ListTracesItem::Span).collect()
+                }
+                models::ResponseListTraces::AnyOf1(page) => page
+                    .items
                     .into_iter()
                     .map(ListTracesItem::ItemsInner2)
                     .collect(),
-                page.next_cursor,
-            ),
-        })
+            },
+            |page: &models::ResponseListTraces| match page {
+                models::ResponseListTraces::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListTraces::AnyOf1(page) => page.next_cursor.clone(),
+            },
+        )
     }
 }
 impl IntoFuture for ListTracesRequest {
@@ -9507,6 +10091,14 @@ impl SearchTracesRequest {
     }
     pub fn agent_id(mut self, value: impl Into<String>) -> Self {
         self.0.query("agent_id", value.into());
+        self
+    }
+    pub fn skill_available(mut self, value: impl Into<String>) -> Self {
+        self.0.query("skill_available", value.into());
+        self
+    }
+    pub fn skill_accessed(mut self, value: impl Into<String>) -> Self {
+        self.0.query("skill_accessed", value.into());
         self
     }
     pub fn attribute(mut self, value: Vec<String>) -> Self {
@@ -9553,12 +10145,22 @@ impl SearchTracesRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::TraceSearchPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::TraceSearchPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::TraceSearchItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::TraceSearchPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::TraceSearchPage| page.items,
+            |page: &models::TraceSearchPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for SearchTracesRequest {
@@ -9650,23 +10252,35 @@ impl ListTraceSpansRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ResponseListTraceSpans, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ResponseListTraceSpans| match page {
+            models::ResponseListTraceSpans::AnyOf0(page) => page.next_cursor.clone(),
+            models::ResponseListTraceSpans::AnyOf1(page) => page.next_cursor.clone(),
+        })
+    }
     pub fn all(self) -> impl Stream<Item = Result<ListTraceSpansItem, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ResponseListTraceSpans| match page {
-            models::ResponseListTraceSpans::AnyOf0(page) => (
-                page.items
+        paginate(
+            self.0,
+            |page: models::ResponseListTraceSpans| match page {
+                models::ResponseListTraceSpans::AnyOf0(page) => page
+                    .items
                     .into_iter()
                     .map(ListTraceSpansItem::Span)
                     .collect(),
-                page.next_cursor,
-            ),
-            models::ResponseListTraceSpans::AnyOf1(page) => (
-                page.items
+                models::ResponseListTraceSpans::AnyOf1(page) => page
+                    .items
                     .into_iter()
                     .map(ListTraceSpansItem::ItemsInner2)
                     .collect(),
-                page.next_cursor,
-            ),
-        })
+            },
+            |page: &models::ResponseListTraceSpans| match page {
+                models::ResponseListTraceSpans::AnyOf0(page) => page.next_cursor.clone(),
+                models::ResponseListTraceSpans::AnyOf1(page) => page.next_cursor.clone(),
+            },
+        )
     }
 }
 impl IntoFuture for ListTraceSpansRequest {
@@ -9822,10 +10436,20 @@ impl UsageAgentsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::AgentUsage, Error>> + Send + 'static {
-        paginate(self.0, |page: models::AgentUsagePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::AgentUsagePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::AgentUsagePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::AgentUsage, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::AgentUsagePage| page.items,
+            |page: &models::AgentUsagePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for UsageAgentsRequest {
@@ -9895,10 +10519,20 @@ impl ListUsageMembersRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::MemberUsage, Error>> + Send + 'static {
-        paginate(self.0, |page: models::MemberUsagePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::MemberUsagePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::MemberUsagePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::MemberUsage, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::MemberUsagePage| page.items,
+            |page: &models::MemberUsagePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListUsageMembersRequest {
@@ -9938,12 +10572,22 @@ impl UsageModelsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ModelUsagePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ModelUsagePage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::ModelUsageGroup, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ModelUsagePage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::ModelUsagePage| page.items,
+            |page: &models::ModelUsagePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for UsageModelsRequest {
@@ -10051,10 +10695,18 @@ impl ListRunUsageRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::RunUsage, Error>> + Send + 'static {
-        paginate(self.0, |page: models::RunUsagePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::RunUsagePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::RunUsagePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::RunUsage, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::RunUsagePage| page.items,
+            |page: &models::RunUsagePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListRunUsageRequest {
@@ -10098,10 +10750,20 @@ impl ListSessionUsageRequest {
         self.0.query("agent_id", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::SessionUsage, Error>> + Send + 'static {
-        paginate(self.0, |page: models::SessionUsagePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::SessionUsagePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SessionUsagePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::SessionUsage, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::SessionUsagePage| page.items,
+            |page: &models::SessionUsagePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListSessionUsageRequest {
@@ -10205,10 +10867,16 @@ impl ListAccountAuditEventsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::AuditPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::AuditPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::AuditEvent, Error>> + Send + 'static {
-        paginate(self.0, |page: models::AuditPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::AuditPage| page.items,
+            |page: &models::AuditPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListAccountAuditEventsRequest {
@@ -10288,10 +10956,16 @@ impl ListUserKeysRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ApiKeyPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ApiKeyPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::ApiKey, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ApiKeyPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::ApiKeyPage| page.items,
+            |page: &models::ApiKeyPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListUserKeysRequest {
@@ -10359,10 +11033,20 @@ impl ListLoginSessionsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::LoginSession, Error>> + Send + 'static {
-        paginate(self.0, |page: models::LoginSessionPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::LoginSessionPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::LoginSessionPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::LoginSession, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::LoginSessionPage| page.items,
+            |page: &models::LoginSessionPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListLoginSessionsRequest {
@@ -10426,10 +11110,18 @@ impl ListWebProvidersRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ProviderPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ProviderPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ProviderPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Provider, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ProviderPage| page.items,
+            |page: &models::ProviderPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListWebProvidersRequest {
@@ -10555,10 +11247,20 @@ impl ListWorkspacesRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Workspace, Error>> + Send + 'static {
-        paginate(self.0, |page: models::WorkspacePage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::WorkspacePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::WorkspacePage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Workspace, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::WorkspacePage| page.items,
+            |page: &models::WorkspacePage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListWorkspacesRequest {
@@ -10648,10 +11350,16 @@ impl ListWorkspaceAuditEventsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::AuditPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::AuditPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::AuditEvent, Error>> + Send + 'static {
-        paginate(self.0, |page: models::AuditPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::AuditPage| page.items,
+            |page: &models::AuditPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListWorkspaceAuditEventsRequest {
@@ -10679,10 +11387,16 @@ impl ListWorkspaceGrantsRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::GrantPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::GrantPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::GrantView, Error>> + Send + 'static {
-        paginate(self.0, |page: models::GrantPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::GrantPage| page.items,
+            |page: &models::GrantPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListWorkspaceGrantsRequest {
@@ -10830,10 +11544,20 @@ impl ListWorkspaceInvitationsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::Invitation, Error>> + Send + 'static {
-        paginate(self.0, |page: models::InvitationPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::InvitationPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::InvitationPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Invitation, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::InvitationPage| page.items,
+            |page: &models::InvitationPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListWorkspaceInvitationsRequest {
@@ -10923,10 +11647,20 @@ impl ListWorkspaceInviteLinksRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::InviteLink, Error>> + Send + 'static {
-        paginate(self.0, |page: models::InviteLinkPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::InviteLinkPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::InviteLinkPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::InviteLink, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::InviteLinkPage| page.items,
+            |page: &models::InviteLinkPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListWorkspaceInviteLinksRequest {
@@ -10998,10 +11732,16 @@ impl ListWorkspaceKeysRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ApiKeyPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ApiKeyPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::ApiKey, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ApiKeyPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::ApiKeyPage| page.items,
+            |page: &models::ApiKeyPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListWorkspaceKeysRequest {
@@ -11051,10 +11791,20 @@ impl ListServiceAccountsRequest {
         self.0.query("cursor", value.into());
         self
     }
-    pub fn all(self) -> impl Stream<Item = Result<models::ServiceAccount, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ServiceAccountPage| {
-            (page.items, page.next_cursor)
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ServiceAccountPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ServiceAccountPage| {
+            page.next_cursor.clone()
         })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::ServiceAccount, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::ServiceAccountPage| page.items,
+            |page: &models::ServiceAccountPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListServiceAccountsRequest {
@@ -11166,12 +11916,22 @@ impl ListServiceAccountConnectionsRequest {
         self.0.query("ready_only", value);
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::ConnectionAccessPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ConnectionAccessPage| {
+            page.next_cursor.clone()
+        })
+    }
     pub fn all(
         self,
     ) -> impl Stream<Item = Result<models::ConnectionAccess, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ConnectionAccessPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::ConnectionAccessPage| page.items,
+            |page: &models::ConnectionAccessPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListServiceAccountConnectionsRequest {
@@ -11217,10 +11977,16 @@ impl ListServiceAccountKeysRequest {
         self.0.query("cursor", value.into());
         self
     }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::ApiKeyPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::ApiKeyPage| page.next_cursor.clone())
+    }
     pub fn all(self) -> impl Stream<Item = Result<models::ApiKey, Error>> + Send + 'static {
-        paginate(self.0, |page: models::ApiKeyPage| {
-            (page.items, page.next_cursor)
-        })
+        paginate(
+            self.0,
+            |page: models::ApiKeyPage| page.items,
+            |page: &models::ApiKeyPage| page.next_cursor.clone(),
+        )
     }
 }
 impl IntoFuture for ListServiceAccountKeysRequest {
@@ -12917,7 +13683,11 @@ impl EnvironmentsClientsPairingsHandle {
         ))
     }
     /// Claim Client Pairing.
-    pub fn claim(&self, body: models::DeviceClaim) -> ClaimClientPairingRequest {
+    pub fn claim(
+        &self,
+        device_credential: impl Into<crate::Secret>,
+        body: models::DeviceClaim,
+    ) -> ClaimClientPairingRequest {
         ClaimClientPairingRequest(
             Request::new(
                 self.0.client.clone(),
@@ -12934,11 +13704,16 @@ impl EnvironmentsClientsPairingsHandle {
                     required: &[],
                 },
             )
+            .device_credential("X-A13n-Device-Credential", device_credential.into())
             .json(&body),
         )
     }
     /// Recognize Client Pairing.
-    pub fn recognize(&self, body: models::Recognition) -> RecognizeClientPairingRequest {
+    pub fn recognize(
+        &self,
+        device_credential: impl Into<crate::Secret>,
+        body: models::Recognition,
+    ) -> RecognizeClientPairingRequest {
         RecognizeClientPairingRequest(
             Request::new(
                 self.0.client.clone(),
@@ -12955,6 +13730,7 @@ impl EnvironmentsClientsPairingsHandle {
                     required: &[],
                 },
             )
+            .device_credential("X-A13n-Device-Credential", device_credential.into())
             .json(&body),
         )
     }
@@ -17195,7 +17971,7 @@ impl ModelsCatalog {
                 statuses: &[200],
                 retry: Retry::SafeRead,
                 if_match: Match::None,
-                workspace: false,
+                workspace: true,
                 retry_after: false,
                 required: &[],
             },
@@ -18251,7 +19027,7 @@ impl ProvidersTypesHandle {
                 statuses: &[200],
                 retry: Retry::SafeRead,
                 if_match: Match::None,
-                workspace: false,
+                workspace: true,
                 retry_after: false,
                 required: &[],
             },
@@ -18438,7 +19214,7 @@ impl RunsHandle {
         )
     }
     /// Resume Run.
-    pub(crate) fn resume_request(&self, body: models::Resume) -> ResumeRunRequest {
+    pub fn resume_request(&self, body: models::Resume) -> ResumeRunRequest {
         ResumeRunRequest(
             Request::new(
                 self.0.client.clone(),

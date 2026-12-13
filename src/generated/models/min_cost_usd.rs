@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum MinCostUsd {
     AnyOf0(f64),
@@ -20,5 +20,21 @@ pub enum MinCostUsd {
 impl Default for MinCostUsd {
     fn default() -> Self {
         Self::AnyOf0(Default::default())
+    }
+}
+impl<'de> Deserialize<'de> for MinCostUsd {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let wire = serde_json::Value::deserialize(deserializer)?;
+        let mut best = None;
+        if let Some(choice) = crate::models_ext::match_union_branch(&wire, &mut best, Self::AnyOf0)
+        {
+            return Ok(choice);
+        }
+        if let Some(choice) = crate::models_ext::match_union_branch(&wire, &mut best, Self::AnyOf1)
+        {
+            return Ok(choice);
+        }
+        best.map(|(_, choice)| choice)
+            .ok_or_else(|| serde::de::Error::custom("No matching anyOf branch"))
     }
 }

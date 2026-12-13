@@ -1,10 +1,10 @@
 # a13n Rust SDK
 
-`a13n` is the async Rust client for a13n Service. This release targets Service 0.19.0. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
+`a13n` is the async Rust client for a13n Service. The tested Service revision is pinned in [`contract/source.json`](contract/source.json). A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
 
 ```toml
 [dependencies]
-a13n = "=0.19.0"
+a13n = { path = "./a13n-sdk-rust" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -41,6 +41,37 @@ async fn main() -> Result<(), a13n::Error> {
         .await?;
     let run = entry.wait().await?;
     println!("{}: {}", run.id, run.status);
+    Ok(())
+}
+```
+
+### CRUD with an ETag and cursor pagination
+
+The default SDK supports fetching the Service's ETag and using it for a conditional update or delete. This example creates a disposable dashboard and removes it after listing:
+
+```rust,no_run
+use a13n::{Client, models::{DashboardConfig, DashboardCreate, DashboardUpdate}};
+use futures_util::{StreamExt, pin_mut};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = Client::from_env()?;
+    let dashboards = client.metrics().dashboards();
+    let created = dashboards.create(DashboardCreate::new(
+        DashboardConfig::default(), "Example dashboard".into(),
+    )).await?;
+    let dashboard = dashboards.handle(created.id);
+    let read = dashboard.get().send_raw().await?;
+    let changed = dashboard.update(DashboardUpdate {
+        name: Some("Renamed dashboard".into()),
+        ..Default::default()
+    }).if_match(read.etag().ok_or("missing dashboard ETag")?).send_raw().await?;
+    let pages = dashboards.list().limit(20).all();
+    pin_mut!(pages);
+    while let Some(dashboard) = pages.next().await {
+        println!("{}", dashboard?.name);
+    }
+    dashboard.delete().if_match(changed.etag().ok_or("missing dashboard ETag")?).await?;
     Ok(())
 }
 ```

@@ -90,6 +90,14 @@ pub struct ProviderType {
     pub operations: Option<Option<Vec<models::WebOperation>>>,
 
     #[serde(
+        rename = "owner_app_id",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub owner_app_id: Option<Option<String>>,
+
+    #[serde(
         rename = "realtime_model_apis",
         default,
         with = "::serde_with::rust::double_option",
@@ -184,6 +192,7 @@ impl ProviderType {
             model_apis: None,
             oauth_scheme: None,
             operations: None,
+            owner_app_id: None,
             realtime_model_apis: None,
             settings_schemas: None,
             setup_label,

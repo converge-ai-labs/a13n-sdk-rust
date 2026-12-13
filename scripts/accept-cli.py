@@ -138,7 +138,7 @@ def offline(source: Path) -> None:
         ]
         png = bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 255, 128])
 
-        request_count = 63
+        request_count = 66
 
         def serve() -> None:
             agent = sample(schemas["Agent"])
@@ -178,6 +178,15 @@ def offline(source: Path) -> None:
                                 "request_id": None,
                             }
                         }
+                        if path in {"/api/v1/provider-types/model", "/api/v1/model-catalog?limit=1"}:
+                            assert b"x-workspace-id:" not in headers.lower()
+                            assert b"authorization: bearer " in headers.lower()
+                            status = 200
+                            kind = "ProviderTypePage" if "provider-types" in path else "ModelCatalogPage"
+                            response = sample(schemas[kind])
+                        if path == "/api/v1/traces?skill_available=fixture":
+                            assert b"x-workspace-id:" not in headers.lower()
+                            status, response = 200, sample(schemas["SpanPage"])
                         if method == "PATCH" and path == "/api/v1/agents/patch-target":
                             update = captured[-1][2]
                             assert b'if-match: "patch-target:1"' in headers.lower()
@@ -460,6 +469,11 @@ def offline(source: Path) -> None:
             if jsonl:
                 return [json.loads(line) for line in result.stdout.splitlines()]
             return json.loads(result.stdout) if result.stdout else None
+
+        environment["A13N_API_KEY"] = "offline-workspace-key"
+        execute("--workspace", "path-default", "provider-types", "list", "model")
+        execute("--workspace", "path-default", "model-catalog", "list", "--limit", "1")
+        execute("traces", "list", "--skill-available", "fixture")
 
         for branch in [
             {"mode": "native"},
@@ -758,7 +772,7 @@ def offline(source: Path) -> None:
         flush=True,
     )
     print(
-        "Copied CLI Service 0.19.0: PATCH presence, structured validation failures, archive and retire, Run summary, browser bindings, Connection archive view, Model pricing, and Cloudflare pagination passed",
+        "Copied CLI pinned-contract fixtures: PATCH presence, structured validation failures, archive and retire, Run summary, browser bindings, Connection archive view, Model pricing, and Cloudflare pagination passed",
         flush=True,
     )
 
@@ -784,7 +798,7 @@ def main() -> None:
         return
     service = required("A13N_SERVICE_URL")
     token = required("A13N_API_KEY")
-    required("A13N_WORKSPACE")
+    workspace = required("A13N_WORKSPACE")
     agent = required("A13N_AGENT")
     tool_agent = required("A13N_CLIENT_TOOL_AGENT")
     async_agent = required("A13N_ASYNC_TOOL_AGENT")
@@ -842,6 +856,10 @@ def main() -> None:
             args = ("agents", "start", agent_id, "--input", message, "--idempotency-key", str(uuid.uuid4()))
             return call(*args, "--wait", include_meta=True)["outcome"]["data"] if wait else call(*args)
 
+        assert call("--workspace", workspace, "provider-types", "list", "model", include_meta=True)["status"] == 200
+        assert (
+            call("--workspace", workspace, "model-catalog", "list", "--limit", "1", include_meta=True)["status"] == 200
+        )
         hello = start(agent, "say hello")
         assert hello["status"] == "completed" and hello["output"] == "Hello from a13n scripted model."
         record = call("agents", "get", agent, include_meta=True)
@@ -1035,7 +1053,7 @@ def main() -> None:
         )
         call("threads", "tool-executions", "result", "get", "--thread", thread, "--execution", identifier)
         call("threads", "tool-executions", "observation", "get", "--thread", thread, "--execution", identifier)
-    print("Independent CLI binary verified Service 0.9.0 workflow fixtures", flush=True)
+    print("Independent CLI binary verified pinned Service workflow fixtures", flush=True)
 
 
 if __name__ == "__main__":

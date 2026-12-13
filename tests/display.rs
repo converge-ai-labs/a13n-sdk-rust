@@ -132,7 +132,10 @@ async fn ordinal_windows_preserve_whole_tail_and_do_not_autoload_history_or_clai
 #[tokio::test]
 async fn ordinal_query_bounds_and_exclusion_are_service_errors_not_sdk_paging_policy() {
     let mut fixture = server(|_|Reply::json(400,json!({"error":{"code":"invalid_argument","message":"ordinal window","details":{"reason":"invalid_window"}}}))).await;
-    let sdk = client(&fixture);
+    let sdk = a13n::Client::builder(&fixture.url)
+        .session(Default::default(), || None)
+        .build()
+        .unwrap();
     for (options, query) in [
         (
             RunItemsGetOptions {
@@ -174,7 +177,7 @@ async fn ordinal_query_bounds_and_exclusion_are_service_errors_not_sdk_paging_po
             request.target,
             format!("/prefix/api/v1/runs/r%20%2F+/items?{query}")
         );
-        assert!(request.headers.contains("authorization:"));
+        assert!(request.header("authorization").is_none());
         if query.contains("after=0") {
             assert!(request.headers.contains("x-workspace-id: w"));
         }

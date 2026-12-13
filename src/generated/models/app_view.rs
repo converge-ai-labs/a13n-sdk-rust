@@ -31,6 +31,9 @@ pub struct AppView {
     #[serde(rename = "name")]
     pub name: String,
 
+    #[serde(rename = "provider_types")]
+    pub provider_types: Vec<models::ProviderTypeRef>,
+
     #[serde(rename = "version")]
     pub version: String,
 }
@@ -43,6 +46,7 @@ impl AppView {
         factory_keys: Vec<String>,
         frontend: Option<models::FrontendView>,
         name: String,
+        provider_types: Vec<models::ProviderTypeRef>,
         version: String,
     ) -> AppView {
         AppView {
@@ -56,6 +60,7 @@ impl AppView {
                 None
             },
             name,
+            provider_types,
             version,
         }
     }

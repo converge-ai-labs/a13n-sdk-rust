@@ -244,7 +244,7 @@ impl Default for {{classname}} {
 {{/oneOf.isEmpty}}
 {{/anyOf.isEmpty}}
 {{^anyOf.isEmpty}}
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum {{classname}} {
 {{#composedSchemas.anyOf}}
@@ -254,6 +254,18 @@ pub enum {{classname}} {
 impl Default for {{classname}} {
     fn default() -> Self {
         {{#composedSchemas.anyOf}}{{#-first}}Self::{{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}(Default::default()){{/-first}}{{/composedSchemas.anyOf}}
+    }
+}
+impl<'de> Deserialize<'de> for {{classname}} {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let wire = serde_json::Value::deserialize(deserializer)?;
+        let mut best = None;
+        {{#composedSchemas.anyOf}}
+        if let Some(choice) = crate::models_ext::match_union_branch(&wire, &mut best, Self::{{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}) {
+            return Ok(choice);
+        }
+        {{/composedSchemas.anyOf}}
+        best.map(|(_, choice)| choice).ok_or_else(|| serde::de::Error::custom("No matching anyOf branch"))
     }
 }
 {{/anyOf.isEmpty}}
@@ -372,6 +384,16 @@ fn deserialize_bounded_{{{baseName}}}<'de, D: serde::Deserializer<'de>>(deserial
     if value < {{vendorExtensions.x-rust-minimum}} {
         return Err(serde::de::Error::custom("Integer is below its schema minimum"));
     }
+    {{#vendorExtensions.x-rust-maximum}}
+    if value > {{vendorExtensions.x-rust-maximum}} {
+        return Err(serde::de::Error::custom("Integer is above its schema maximum"));
+    }
+    {{/vendorExtensions.x-rust-maximum}}
+    {{#vendorExtensions.x-rust-multiple}}
+    if value % {{vendorExtensions.x-rust-multiple}} != 0 {
+        return Err(serde::de::Error::custom("Integer is not a multiple of its schema divisor"));
+    }
+    {{/vendorExtensions.x-rust-multiple}}
     Ok(value)
 }
 {{/vendorExtensions.x-rust-bounded-integer}}

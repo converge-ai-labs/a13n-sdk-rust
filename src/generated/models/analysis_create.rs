@@ -33,6 +33,24 @@ pub struct AnalysisCreate {
 
     #[serde(rename = "session_ids", skip_serializing_if = "Option::is_none")]
     pub session_ids: Option<Vec<String>>,
+    /// Exact recorded accessed Skill name for trace discovery; an observed read, not proof of execution.
+
+    #[serde(
+        rename = "skill_accessed",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub skill_accessed: Option<Option<String>>,
+    /// Exact recorded available Skill name for trace discovery, combined with other root selectors using AND.
+
+    #[serde(
+        rename = "skill_available",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub skill_available: Option<Option<String>>,
 
     #[serde(
         rename = "started_after",
@@ -67,6 +85,8 @@ impl AnalysisCreate {
             instructions: None,
             presets: None,
             session_ids: None,
+            skill_accessed: None,
+            skill_available: None,
             started_after: None,
             started_before: None,
             trace_id: None,
