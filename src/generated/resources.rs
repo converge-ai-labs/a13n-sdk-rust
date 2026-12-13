@@ -1175,7 +1175,7 @@ impl<'a> ServiceResources<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -1197,7 +1197,7 @@ impl<'a> ServiceResources<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -1281,7 +1281,7 @@ impl<'a> AgentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.label {
             request = query(request, "label", value)?;
         }
@@ -1344,7 +1344,7 @@ impl<'a> AgentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -1371,7 +1371,7 @@ impl<'a> AgentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -1442,7 +1442,7 @@ impl<'a> AgentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -1473,7 +1473,7 @@ impl<'a> AgentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -1503,7 +1503,7 @@ impl<'a> AgentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -1530,7 +1530,7 @@ impl<'a> AgentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -1559,7 +1559,7 @@ impl<'a> AgentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -1618,7 +1618,7 @@ impl<'a> AgentAvatarResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -1639,7 +1639,7 @@ impl<'a> AgentAvatarResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.send(request, &[200]).await?;
         Ok(response)
     }
@@ -1671,7 +1671,7 @@ impl<'a> AgentAvatarResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request
             .header("Content-Type", options.content_type)
@@ -1747,7 +1747,7 @@ impl<'a> AgentRevisionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -1798,7 +1798,7 @@ impl<'a> AgentRevisionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -1859,7 +1859,7 @@ impl<'a> AgentRevisionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -1905,7 +1905,7 @@ impl<'a> AgentRevisionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -1956,7 +1956,7 @@ impl<'a> AgentRevisionCompareResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "base_revision_id", &options.base_revision_id)?;
         if let Some(value) = &options.section {
             request = query(request, "section", value)?;
@@ -2046,7 +2046,7 @@ impl<'a> AssetsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -2103,7 +2103,7 @@ impl<'a> AssetsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
@@ -2148,7 +2148,7 @@ impl<'a> AssetResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -2176,7 +2176,7 @@ impl<'a> AssetResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -2209,7 +2209,7 @@ impl<'a> AssetContentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.send(request, &[200]).await?;
         Ok(response)
     }
@@ -2476,7 +2476,7 @@ impl<'a> BrowserProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -2519,7 +2519,7 @@ impl<'a> BrowserProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -2582,7 +2582,7 @@ impl<'a> BrowserProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -2606,7 +2606,7 @@ impl<'a> BrowserProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -2637,7 +2637,7 @@ impl<'a> BrowserProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -2662,7 +2662,7 @@ impl<'a> BrowserProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -2734,7 +2734,7 @@ impl<'a> BrowsersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -2779,7 +2779,7 @@ impl<'a> BrowsersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -2806,7 +2806,7 @@ impl<'a> BrowsersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -2898,7 +2898,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -2924,7 +2924,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -2953,7 +2953,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -2977,7 +2977,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3005,7 +3005,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -3032,7 +3032,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -3061,7 +3061,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -3093,7 +3093,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -3118,7 +3118,7 @@ impl<'a> BrowserResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3156,7 +3156,7 @@ impl<'a> BuiltinSkillsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3195,7 +3195,7 @@ impl<'a> BuiltinSkillResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3232,7 +3232,7 @@ impl<'a> BuiltinSkillContentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.package_digest {
             request = query(request, "package_digest", value)?;
         }
@@ -3287,7 +3287,7 @@ impl<'a> ClientEnvironmentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
@@ -3314,7 +3314,7 @@ impl<'a> ClientEnvironmentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
         Ok(response)
@@ -3354,7 +3354,7 @@ impl<'a> ClientEnvironmentsPairingsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
     }
@@ -3401,7 +3401,7 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3427,7 +3427,7 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -3451,7 +3451,7 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3466,6 +3466,7 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn claim(
         &self,
+        device_credential: &crate::Secret,
         body: &models::DeviceClaim,
     ) -> Result<Response<models::ClaimResult>, Error> {
         let mut request = self.0.client.request(
@@ -3473,6 +3474,10 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
             "/api/v1/client-environments/pairings/{pairing_id}/claim",
             &self.0.ids,
         )?;
+        request =
+            self.0
+                .client
+                .device_request(request, "X-A13n-Device-Credential", device_credential)?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -3488,6 +3493,7 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
     pub async fn recognize(
         &self,
+        device_credential: &crate::Secret,
         body: &models::Recognition,
     ) -> Result<Response<models::Pairing>, Error> {
         let mut request = self.0.client.request(
@@ -3495,6 +3501,10 @@ impl<'a> ClientEnvironmentsPairingResource<'a> {
             "/api/v1/client-environments/pairings/{pairing_id}/recognize",
             &self.0.ids,
         )?;
+        request =
+            self.0
+                .client
+                .device_request(request, "X-A13n-Device-Credential", device_credential)?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -3550,7 +3560,7 @@ impl<'a> ClientEnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3578,7 +3588,7 @@ impl<'a> ClientEnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -3607,7 +3617,7 @@ impl<'a> ClientEnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -3653,7 +3663,7 @@ impl<'a> ClientEnvironmentStatusResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -3720,7 +3730,7 @@ impl<'a> CloudflareDeploymentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -3766,7 +3776,7 @@ impl<'a> CloudflareDeploymentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -3834,7 +3844,7 @@ impl<'a> CloudflareDeploymentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -3862,7 +3872,7 @@ impl<'a> CloudflareDeploymentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -3891,7 +3901,7 @@ impl<'a> CloudflareDeploymentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -3923,7 +3933,7 @@ impl<'a> CloudflareDeploymentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[202]).await?;
@@ -3956,7 +3966,7 @@ impl<'a> CloudflareDeploymentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[202]).await?;
@@ -4032,7 +4042,7 @@ impl<'a> ConnectionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -4077,7 +4087,7 @@ impl<'a> ConnectionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -4224,7 +4234,7 @@ impl<'a> ConnectionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -4255,7 +4265,7 @@ impl<'a> ConnectionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -4288,7 +4298,7 @@ impl<'a> ConnectionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -4318,7 +4328,7 @@ impl<'a> ConnectionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -4342,7 +4352,7 @@ impl<'a> ConnectionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -4389,7 +4399,7 @@ impl<'a> ConnectionToolsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -4434,7 +4444,7 @@ impl<'a> ConnectionToolsDefinitionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "name", &options.name)?;
         if let Some(value) = &options.offset {
             request = query(request, "offset", value)?;
@@ -4504,7 +4514,7 @@ impl<'a> ConnectionToolsIndexResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.query {
             request = query(request, "query", value)?;
         }
@@ -4565,7 +4575,7 @@ impl<'a> ConnectionToolResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -4627,7 +4637,7 @@ impl<'a> ConnectorEventsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.trigger_id {
             request = query(request, "trigger_id", value)?;
         }
@@ -4690,7 +4700,7 @@ impl<'a> ConnectorEventResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -4718,7 +4728,7 @@ impl<'a> ConnectorEventResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -4784,7 +4794,7 @@ impl<'a> ConnectorProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -4830,7 +4840,7 @@ impl<'a> ConnectorProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -4901,7 +4911,7 @@ impl<'a> ConnectorProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -4925,7 +4935,7 @@ impl<'a> ConnectorProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -4956,7 +4966,7 @@ impl<'a> ConnectorProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -4981,7 +4991,7 @@ impl<'a> ConnectorProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -5044,7 +5054,7 @@ impl<'a> ConnectorProviderAppsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.query {
             request = query(request, "query", value)?;
         }
@@ -5113,7 +5123,7 @@ impl<'a> ConnectorProviderAppResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -5156,7 +5166,7 @@ impl<'a> ConnectorProviderAppActionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -5201,7 +5211,7 @@ impl<'a> ConnectorProviderAppActionsDefinitionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "name", &options.name)?;
         if let Some(value) = &options.offset {
             request = query(request, "offset", value)?;
@@ -5271,7 +5281,7 @@ impl<'a> ConnectorProviderAppActionsIndexResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.query {
             request = query(request, "query", value)?;
         }
@@ -5335,7 +5345,7 @@ impl<'a> ConnectorProviderAppEventTypesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.refresh {
             request = query(request, "refresh", value)?;
         }
@@ -5373,7 +5383,7 @@ impl<'a> ConnectorProviderAppEventTypeResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -5431,7 +5441,7 @@ impl<'a> ConnectorProviderEventWebhookResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -5455,7 +5465,7 @@ impl<'a> ConnectorProviderEventWebhookResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -5483,7 +5493,7 @@ impl<'a> ConnectorProviderEventWebhookResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.rotate {
             request = query(request, "rotate", value)?;
         }
@@ -5556,7 +5566,7 @@ impl<'a> ConnectorTriggersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.connection_id {
             request = query(request, "connection_id", value)?;
         }
@@ -5608,7 +5618,7 @@ impl<'a> ConnectorTriggersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -5685,7 +5695,7 @@ impl<'a> ConnectorTriggerResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -5716,7 +5726,7 @@ impl<'a> ConnectorTriggerResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -5746,7 +5756,7 @@ impl<'a> ConnectorTriggerResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -5775,7 +5785,7 @@ impl<'a> ConnectorTriggerResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -5804,7 +5814,7 @@ impl<'a> ConnectorTriggerResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -5833,7 +5843,7 @@ impl<'a> ConnectorTriggerResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -5898,7 +5908,7 @@ impl<'a> DevicesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -5940,7 +5950,7 @@ impl<'a> DevicesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -6006,7 +6016,7 @@ impl<'a> DeviceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -6027,7 +6037,7 @@ impl<'a> DeviceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -6058,7 +6068,7 @@ impl<'a> DeviceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -6088,7 +6098,7 @@ impl<'a> DeviceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -6127,7 +6137,7 @@ impl<'a> DeviceMetricsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -6195,7 +6205,7 @@ impl<'a> EgressCredentialsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -6244,7 +6254,7 @@ impl<'a> EgressCredentialsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -6310,7 +6320,7 @@ impl<'a> EgressCredentialResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -6341,7 +6351,7 @@ impl<'a> EgressCredentialResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -6371,7 +6381,7 @@ impl<'a> EgressCredentialResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -6395,7 +6405,7 @@ impl<'a> EgressCredentialResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -6450,7 +6460,7 @@ impl<'a> EgressCredentialSessionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -6515,7 +6525,7 @@ impl<'a> EgressCredentialValueResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[202]).await?;
@@ -6555,7 +6565,7 @@ impl<'a> EnvironmentProviderOptionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -6621,7 +6631,7 @@ impl<'a> EnvironmentProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -6667,7 +6677,7 @@ impl<'a> EnvironmentProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -6734,7 +6744,7 @@ impl<'a> EnvironmentProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -6758,7 +6768,7 @@ impl<'a> EnvironmentProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -6789,7 +6799,7 @@ impl<'a> EnvironmentProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -6814,7 +6824,7 @@ impl<'a> EnvironmentProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -6849,7 +6859,7 @@ impl<'a> EnvironmentProviderReferencesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -6916,7 +6926,7 @@ impl<'a> EnvironmentTemplatesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.label {
             request = query(request, "label", value)?;
         }
@@ -6965,7 +6975,7 @@ impl<'a> EnvironmentTemplatesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -7015,7 +7025,7 @@ impl<'a> EnvironmentTemplateResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -7046,7 +7056,7 @@ impl<'a> EnvironmentTemplateResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -7074,7 +7084,7 @@ impl<'a> EnvironmentTemplateResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -7143,7 +7153,7 @@ impl<'a> EnvironmentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.status {
             request = query(request, "status", value)?;
         }
@@ -7191,7 +7201,7 @@ impl<'a> EnvironmentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -7318,7 +7328,7 @@ impl<'a> EnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -7342,7 +7352,7 @@ impl<'a> EnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -7373,7 +7383,7 @@ impl<'a> EnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -7401,7 +7411,7 @@ impl<'a> EnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -7430,7 +7440,7 @@ impl<'a> EnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -7459,7 +7469,7 @@ impl<'a> EnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -7488,7 +7498,7 @@ impl<'a> EnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -7524,7 +7534,7 @@ impl<'a> EnvironmentComputerResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -7559,7 +7569,7 @@ impl<'a> EnvironmentCreationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -7614,7 +7624,7 @@ impl<'a> EnvironmentCredentialSessionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -7679,7 +7689,7 @@ impl<'a> EnvironmentDebugHoldResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -7738,7 +7748,7 @@ impl<'a> EnvironmentDesktopControlResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -7766,7 +7776,7 @@ impl<'a> EnvironmentDesktopControlResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -7793,7 +7803,7 @@ impl<'a> EnvironmentDesktopControlResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -7825,7 +7835,7 @@ impl<'a> EnvironmentDesktopControlResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -7862,7 +7872,7 @@ impl<'a> EnvironmentDesktopPreviewResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.send(request, &[200]).await?;
         Ok(response)
     }
@@ -7900,7 +7910,7 @@ impl<'a> EnvironmentFilesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -7950,7 +7960,7 @@ impl<'a> EnvironmentKubernetesDiagnosticsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -7991,7 +8001,7 @@ impl<'a> EnvironmentKubernetesLogsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.container {
             request = query(request, "container", value)?;
         }
@@ -8045,7 +8055,7 @@ impl<'a> EnvironmentMetricsBindingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -8089,7 +8099,7 @@ impl<'a> EnvironmentMetricsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -8125,7 +8135,7 @@ impl<'a> EnvironmentMetricsCollectorResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -8192,7 +8202,7 @@ impl<'a> FindingAnalysesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -8238,7 +8248,7 @@ impl<'a> FindingAnalysesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -8275,7 +8285,7 @@ impl<'a> FindingAnalyseResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -8330,7 +8340,7 @@ impl<'a> FindingAutomationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -8361,7 +8371,7 @@ impl<'a> FindingAutomationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -8389,7 +8399,7 @@ impl<'a> FindingAutomationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -8425,7 +8435,7 @@ impl<'a> FindingAutomationStatusResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -8499,7 +8509,7 @@ impl<'a> FindingsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.agent_id {
             request = query(request, "agent_id", value)?;
         }
@@ -8556,7 +8566,7 @@ impl<'a> FindingsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -8604,7 +8614,7 @@ impl<'a> FindingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -8635,7 +8645,7 @@ impl<'a> FindingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -8692,7 +8702,7 @@ impl<'a> FindingRecurrencesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -8923,7 +8933,7 @@ impl<'a> MediaUnderstandingDefaultsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -8954,7 +8964,7 @@ impl<'a> MediaUnderstandingDefaultsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -9030,7 +9040,7 @@ impl<'a> MemoriesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.label {
             request = query(request, "label", value)?;
         }
@@ -9081,7 +9091,7 @@ impl<'a> MemoriesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -9117,7 +9127,7 @@ impl<'a> MemoriesGuidancePresetsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -9186,7 +9196,7 @@ impl<'a> MemoryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -9207,7 +9217,7 @@ impl<'a> MemoryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -9238,7 +9248,7 @@ impl<'a> MemoryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -9315,7 +9325,7 @@ impl<'a> MemoryFilesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.prefix {
             request = query(request, "prefix", value)?;
         }
@@ -9361,7 +9371,7 @@ impl<'a> MemoryFilesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -9393,7 +9403,7 @@ impl<'a> MemoryFilesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -9448,7 +9458,7 @@ impl<'a> MemoryFileResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -9472,7 +9482,7 @@ impl<'a> MemoryFileResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -9503,7 +9513,7 @@ impl<'a> MemoryFileResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -9548,7 +9558,7 @@ impl<'a> MemoryOrganizationStatusResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -9579,7 +9589,7 @@ impl<'a> MemoryOrganizationStatusResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -9652,7 +9662,7 @@ impl<'a> MemoryRecordsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -9695,7 +9705,7 @@ impl<'a> MemoryRecordsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -9722,7 +9732,7 @@ impl<'a> MemoryRecordsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -9761,7 +9771,7 @@ impl<'a> MemoryRecordResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
     }
@@ -9787,7 +9797,7 @@ impl<'a> MemoryRecordResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -9862,7 +9872,7 @@ impl<'a> MemoryRevisionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "path", &options.path)?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -9886,7 +9896,7 @@ impl<'a> MemoryRevisionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.path {
             request = query(request, "path", value)?;
         }
@@ -9952,7 +9962,7 @@ impl<'a> MemoryRevisionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -9977,7 +9987,7 @@ impl<'a> MemoryRevisionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.if_match {
             request = request.header("If-Match", value);
         }
@@ -10045,7 +10055,7 @@ impl<'a> MemoryOrganizationsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -10091,7 +10101,7 @@ impl<'a> MemoryOrganizationsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
@@ -10131,7 +10141,7 @@ impl<'a> MemoryOrganizationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -10190,7 +10200,7 @@ impl<'a> MemoryOrganizationCandidateResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -10216,7 +10226,7 @@ impl<'a> MemoryOrganizationCandidateResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -10240,7 +10250,7 @@ impl<'a> MemoryOrganizationCandidateResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -10280,7 +10290,7 @@ impl<'a> MemoryOrganizationCandidateDiffResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "path", &options.path)?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -10323,7 +10333,7 @@ impl<'a> MemoryOrganizationCandidateFileResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "path", &options.path)?;
         request = query(request, "candidate_seq", &options.candidate_seq)?;
         let response = self.0.client.json(request, &[200]).await?;
@@ -10364,7 +10374,7 @@ impl<'a> MemoryOrganizationCandidateReplacementResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "candidate_seq", &options.candidate_seq)?;
         request = query(request, "target_seq", &options.target_seq)?;
         let response = self.0.client.json(request, &[200]).await?;
@@ -10431,7 +10441,7 @@ impl<'a> MemoryProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -10474,7 +10484,7 @@ impl<'a> MemoryProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -10537,7 +10547,7 @@ impl<'a> MemoryProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -10561,7 +10571,7 @@ impl<'a> MemoryProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -10592,7 +10602,7 @@ impl<'a> MemoryProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -10617,7 +10627,7 @@ impl<'a> MemoryProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -10687,7 +10697,7 @@ impl<'a> MemorySpacesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.label {
             request = query(request, "label", value)?;
         }
@@ -10738,7 +10748,7 @@ impl<'a> MemorySpacesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -10804,7 +10814,7 @@ impl<'a> MemorySpaceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -10828,7 +10838,7 @@ impl<'a> MemorySpaceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -10859,7 +10869,7 @@ impl<'a> MemorySpaceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -10896,7 +10906,7 @@ impl<'a> MemorySpaceOrganizationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -10957,7 +10967,7 @@ impl<'a> MemorySpaceOrganizationsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -11000,7 +11010,7 @@ impl<'a> MemorySpaceOrganizationsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
     }
@@ -11055,7 +11065,7 @@ impl<'a> MemorySpaceSessionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -11144,7 +11154,7 @@ impl<'a> MetricsDashboardsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -11190,7 +11200,7 @@ impl<'a> MetricsDashboardsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -11226,7 +11236,7 @@ impl<'a> MetricsDashboardsPresetResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -11282,7 +11292,7 @@ impl<'a> MetricsDashboardResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -11306,7 +11316,7 @@ impl<'a> MetricsDashboardResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -11337,7 +11347,7 @@ impl<'a> MetricsDashboardResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -11412,7 +11422,7 @@ impl<'a> MetricsDataSourcesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -11458,7 +11468,7 @@ impl<'a> MetricsDataSourcesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -11494,7 +11504,7 @@ impl<'a> MetricsDataSourcesCapabilitiesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -11529,7 +11539,7 @@ impl<'a> MetricsDataSourcesDeploymentPresetResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -11591,7 +11601,7 @@ impl<'a> MetricsDataSourceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -11615,7 +11625,7 @@ impl<'a> MetricsDataSourceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -11646,7 +11656,7 @@ impl<'a> MetricsDataSourceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -11674,7 +11684,7 @@ impl<'a> MetricsDataSourceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -11709,6 +11719,8 @@ pub struct ModelCatalogListOptions {
     pub text_limit: Option<i32>,
     /// Query parameter `version`. Content version from the first read; required after offset 0. `None` omits this parameter.
     pub version: Option<String>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
 }
 impl<'a> ModelCatalogResource<'a> {
     /// Get Model Catalog.
@@ -11726,6 +11738,10 @@ impl<'a> ModelCatalogResource<'a> {
             self.0
                 .client
                 .request(reqwest::Method::GET, "/api/v1/model-catalog", &self.0.ids)?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.provider {
             request = query(request, "provider", value)?;
         }
@@ -11822,7 +11838,7 @@ impl<'a> ModelProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -11865,7 +11881,7 @@ impl<'a> ModelProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -11943,7 +11959,7 @@ impl<'a> ModelProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -11967,7 +11983,7 @@ impl<'a> ModelProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -11998,7 +12014,7 @@ impl<'a> ModelProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -12026,7 +12042,7 @@ impl<'a> ModelProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -12050,7 +12066,7 @@ impl<'a> ModelProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -12097,7 +12113,7 @@ impl<'a> ModelProviderAuthorizationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -12120,7 +12136,7 @@ impl<'a> ModelProviderAuthorizationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -12146,7 +12162,7 @@ impl<'a> ModelProviderAuthorizationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -12189,7 +12205,7 @@ impl<'a> ModelProviderCatalogPricingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "model_name", &options.model_name)?;
         if let Some(value) = &options.model_api {
             request = query(request, "model_api", value)?;
@@ -12228,7 +12244,7 @@ impl<'a> ModelProviderModelsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -12294,7 +12310,7 @@ impl<'a> ModelsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -12339,7 +12355,7 @@ impl<'a> ModelsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -12389,7 +12405,7 @@ impl<'a> ModelResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -12419,7 +12435,7 @@ impl<'a> ModelResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -12447,7 +12463,7 @@ impl<'a> ModelResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -12483,7 +12499,7 @@ impl<'a> ModelPricingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -13590,7 +13606,7 @@ impl<'a> PluginsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -13609,6 +13625,12 @@ impl<'a> ProviderTypesResource<'a> {
 
 #[derive(Clone)]
 pub struct ProviderTypeResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`ProviderTypeResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct ProviderTypeListOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
 impl<'a> ProviderTypeResource<'a> {
     /// List Provider Types.
     ///
@@ -13617,12 +13639,19 @@ impl<'a> ProviderTypeResource<'a> {
     /// Preserves the actual HTTP status and headers, including ETag and request ID.
     ///
     /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
-    pub async fn list(&self) -> Result<Response<models::ProviderTypePage>, Error> {
-        let request = self.0.client.request(
+    pub async fn list(
+        &self,
+        options: ProviderTypeListOptions,
+    ) -> Result<Response<models::ProviderTypePage>, Error> {
+        let mut request = self.0.client.request(
             reqwest::Method::GET,
             "/api/v1/provider-types/{kind}",
             &self.0.ids,
         )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -13673,7 +13702,7 @@ impl<'a> RealtimeResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "agent_id", &options.agent_id)?;
         if let Some(value) = &options.agent_revision_id {
             request = query(request, "agent_revision_id", value)?;
@@ -13724,7 +13753,7 @@ impl<'a> RealtimeSessionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -13806,7 +13835,7 @@ impl<'a> RunsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.text_query {
             request = query(request, "text_query", value)?;
         }
@@ -13900,7 +13929,7 @@ impl<'a> RunsSummaryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "sealed_after", &options.sealed_after)?;
         if let Some(value) = &options.sealed_before {
             request = query(request, "sealed_before", value)?;
@@ -14021,7 +14050,7 @@ impl<'a> RunResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -14069,7 +14098,7 @@ impl<'a> RunResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -14094,7 +14123,7 @@ impl<'a> RunResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -14123,7 +14152,7 @@ impl<'a> RunResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -14156,7 +14185,7 @@ impl<'a> RunResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -14207,7 +14236,7 @@ impl<'a> RunAgentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -14281,7 +14310,7 @@ impl<'a> RunAppResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -14319,7 +14348,7 @@ impl<'a> RunAppResourcesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -14358,7 +14387,7 @@ impl<'a> RunAppToolsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -14398,7 +14427,7 @@ impl<'a> RunAttemptsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -14437,7 +14466,7 @@ impl<'a> RunAttemptResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -14503,7 +14532,7 @@ impl<'a> RunAttemptTraceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -14587,7 +14616,7 @@ impl<'a> RunContentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -14644,7 +14673,7 @@ impl<'a> RunImageResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.send(request, &[200]).await?;
         Ok(response)
     }
@@ -14697,7 +14726,7 @@ impl<'a> RunItemsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.before {
             request = query(request, "before", value)?;
         }
@@ -14775,7 +14804,7 @@ impl<'a> RunItemContentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "ordinal", &options.ordinal)?;
         if let Some(value) = &options.field {
             request = query(request, "field", value)?;
@@ -14846,7 +14875,7 @@ impl<'a> RunLineageResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.cursor {
             request = query(request, "cursor", value)?;
         }
@@ -14902,7 +14931,7 @@ impl<'a> RunMcpInputsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -14940,7 +14969,7 @@ impl<'a> RunMcpInputResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -15025,7 +15054,7 @@ impl<'a> SchedulesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -15088,7 +15117,7 @@ impl<'a> SchedulesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -15116,7 +15145,7 @@ impl<'a> SchedulesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -15208,7 +15237,7 @@ impl<'a> ScheduleResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -15239,7 +15268,7 @@ impl<'a> ScheduleResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -15269,7 +15298,7 @@ impl<'a> ScheduleResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -15304,7 +15333,7 @@ impl<'a> ScheduleResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
@@ -15333,7 +15362,7 @@ impl<'a> ScheduleResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -15365,7 +15394,7 @@ impl<'a> ScheduleResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -15398,7 +15427,7 @@ impl<'a> ScheduleResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -15471,7 +15500,7 @@ impl<'a> ScheduleOccurrencesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -15546,7 +15575,7 @@ impl<'a> ScheduleOccurrenceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.include {
             request = query(request, "include", value)?;
         }
@@ -15584,7 +15613,7 @@ impl<'a> ScheduleStatusResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -15681,7 +15710,7 @@ impl<'a> SessionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -15768,7 +15797,7 @@ impl<'a> SessionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -15824,7 +15853,7 @@ impl<'a> SessionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -15855,7 +15884,7 @@ impl<'a> SessionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -15894,7 +15923,7 @@ impl<'a> SessionMessageAuthorsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "entry_id", &options.entry_id)?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -15927,7 +15956,7 @@ impl<'a> SessionStreamResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.send(request, &[200]).await?;
         Ok(response)
     }
@@ -15986,7 +16015,7 @@ impl<'a> SessionThreadsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.origin {
             request = query(request, "origin", value)?;
         }
@@ -16087,7 +16116,7 @@ impl<'a> SkillsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.label {
             request = query(request, "label", value)?;
         }
@@ -16141,7 +16170,7 @@ impl<'a> SkillsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -16168,7 +16197,7 @@ impl<'a> SkillsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -16235,7 +16264,7 @@ impl<'a> SkillResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -16266,7 +16295,7 @@ impl<'a> SkillResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -16296,7 +16325,7 @@ impl<'a> SkillResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -16323,7 +16352,7 @@ impl<'a> SkillResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -16352,7 +16381,7 @@ impl<'a> SkillResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -16420,7 +16449,7 @@ impl<'a> SkillRevisionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -16468,7 +16497,7 @@ impl<'a> SkillRevisionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -16521,7 +16550,7 @@ impl<'a> SkillRevisionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -16549,7 +16578,7 @@ impl<'a> SkillRevisionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -16585,7 +16614,7 @@ impl<'a> SkillRevisionContentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.send(request, &[200]).await?;
         Ok(response)
     }
@@ -16627,7 +16656,7 @@ impl<'a> SkillRevisionFileResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.send(request, &[200]).await?;
         Ok(response)
     }
@@ -16661,7 +16690,7 @@ impl<'a> StorageResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -16725,7 +16754,7 @@ impl<'a> SubscriptionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -16767,7 +16796,7 @@ impl<'a> SubscriptionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -16825,7 +16854,7 @@ impl<'a> SubscriptionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -16849,7 +16878,7 @@ impl<'a> SubscriptionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -16880,7 +16909,7 @@ impl<'a> SubscriptionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -16941,7 +16970,7 @@ impl<'a> SubscriptionDeliveriesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -17002,7 +17031,7 @@ impl<'a> SubscriptionDeliveryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -17025,7 +17054,7 @@ impl<'a> SubscriptionDeliveryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
     }
@@ -17112,7 +17141,7 @@ impl<'a> ThreadsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -17184,7 +17213,7 @@ impl<'a> ThreadsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -17269,7 +17298,7 @@ impl<'a> ThreadResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -17300,7 +17329,7 @@ impl<'a> ThreadResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -17330,7 +17359,7 @@ impl<'a> ThreadResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -17374,7 +17403,7 @@ impl<'a> ThreadBrowsersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -17405,7 +17434,7 @@ impl<'a> ThreadBrowsersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -17454,7 +17483,7 @@ impl<'a> ThreadEnvironmentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -17485,7 +17514,7 @@ impl<'a> ThreadEnvironmentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
@@ -17541,7 +17570,7 @@ impl<'a> ThreadEnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -17573,7 +17602,7 @@ impl<'a> ThreadEnvironmentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -17613,7 +17642,7 @@ impl<'a> ThreadEnvironmentFilesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -17694,7 +17723,7 @@ impl<'a> InboxResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.status {
             request = query(request, "status", value)?;
         }
@@ -17749,7 +17778,7 @@ impl<'a> InboxResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.json(body);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -17796,7 +17825,7 @@ impl<'a> ThreadInboxOrderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -17866,7 +17895,7 @@ impl<'a> EntryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -17890,7 +17919,7 @@ impl<'a> EntryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -17939,7 +17968,7 @@ impl<'a> EntryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -17988,7 +18017,7 @@ impl<'a> ThreadMemoriesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -18019,7 +18048,7 @@ impl<'a> ThreadMemoriesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
@@ -18068,7 +18097,7 @@ impl<'a> ThreadMemoryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -18100,7 +18129,7 @@ impl<'a> ThreadMemoryResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -18166,7 +18195,7 @@ impl<'a> ThreadRunsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -18255,7 +18284,7 @@ impl<'a> ThreadSessionBindingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -18286,7 +18315,7 @@ impl<'a> ThreadSessionBindingResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -18328,7 +18357,7 @@ impl<'a> ThreadStreamResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.run {
             request = query(request, "run", value)?;
         }
@@ -18402,7 +18431,7 @@ impl<'a> ThreadToolExecutionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.run_id {
             request = query(request, "run_id", value)?;
         }
@@ -18486,7 +18515,7 @@ impl<'a> ThreadToolExecutionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -18509,7 +18538,7 @@ impl<'a> ThreadToolExecutionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
     }
@@ -18535,7 +18564,7 @@ impl<'a> ThreadToolExecutionResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
@@ -18571,7 +18600,7 @@ impl<'a> ThreadToolExecutionObservationResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -18612,7 +18641,7 @@ impl<'a> ThreadToolExecutionResultResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.offset {
             request = query(request, "offset", value)?;
         }
@@ -18665,7 +18694,7 @@ impl<'a> ToolsetsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.connection_ids {
             request = query(request, "connection_ids", value)?;
         }
@@ -18713,7 +18742,7 @@ impl<'a> ToolsetsDefinitionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "name", &options.name)?;
         if let Some(value) = &options.offset {
             request = query(request, "offset", value)?;
@@ -18782,7 +18811,7 @@ impl<'a> ToolsetsIndexResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.query {
             request = query(request, "query", value)?;
         }
@@ -18836,7 +18865,7 @@ impl<'a> TraceBackendResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -18856,6 +18885,10 @@ pub struct TracesListOptions {
     pub run_id: Option<String>,
     /// Query parameter `agent_id`. Match the owning Service Run's recorded Agent ID. Traces without Agent correlation are excluded; omit this filter to retain historical lookup behavior. `None` omits this parameter.
     pub agent_id: Option<String>,
+    /// Query parameter `skill_available`. Exact recorded available Skill name on the root span; not a managed Skill ID. Only retained names match. `None` omits this parameter.
+    pub skill_available: Option<String>,
+    /// Query parameter `skill_accessed`. Exact recorded accessed Skill name on the root span; an observed read, not proof of execution. Only retained names match. `None` omits this parameter.
+    pub skill_accessed: Option<String>,
     /// Query parameter `attribute`. key:value, an exact root span attribute `None` omits this parameter.
     pub attribute: Option<Vec<String>>,
     /// Query parameter `started_after`. `None` omits this parameter.
@@ -18923,7 +18956,7 @@ impl<'a> TracesResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.session_id {
             request = query(request, "session_id", value)?;
         }
@@ -18935,6 +18968,12 @@ impl<'a> TracesResource<'a> {
         }
         if let Some(value) = &options.agent_id {
             request = query(request, "agent_id", value)?;
+        }
+        if let Some(value) = &options.skill_available {
+            request = query(request, "skill_available", value)?;
+        }
+        if let Some(value) = &options.skill_accessed {
+            request = query(request, "skill_accessed", value)?;
         }
         if let Some(value) = &options.attribute {
             request = query(request, "attribute", value)?;
@@ -18993,6 +19032,10 @@ pub struct TracesSearchListOptions {
     pub run_id: Option<String>,
     /// Query parameter `agent_id`. Match the owning Service Run's recorded Agent ID. Traces without Agent correlation are excluded; omit this filter to retain historical lookup behavior. `None` omits this parameter.
     pub agent_id: Option<String>,
+    /// Query parameter `skill_available`. Exact recorded available Skill name on the root span; not a managed Skill ID. Only retained names match. `None` omits this parameter.
+    pub skill_available: Option<String>,
+    /// Query parameter `skill_accessed`. Exact recorded accessed Skill name on the root span; an observed read, not proof of execution. Only retained names match. `None` omits this parameter.
+    pub skill_accessed: Option<String>,
     /// Query parameter `attribute`. `None` omits this parameter.
     pub attribute: Option<Vec<String>>,
     /// Query parameter `started_after`. Required; an empty string is rejected locally.
@@ -19053,7 +19096,7 @@ impl<'a> TracesSearchResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.session_id {
             request = query(request, "session_id", value)?;
         }
@@ -19065,6 +19108,12 @@ impl<'a> TracesSearchResource<'a> {
         }
         if let Some(value) = &options.agent_id {
             request = query(request, "agent_id", value)?;
+        }
+        if let Some(value) = &options.skill_available {
+            request = query(request, "skill_available", value)?;
+        }
+        if let Some(value) = &options.skill_accessed {
+            request = query(request, "skill_accessed", value)?;
         }
         if let Some(value) = &options.attribute {
             request = query(request, "attribute", value)?;
@@ -19156,7 +19205,7 @@ impl<'a> TraceResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -19244,7 +19293,7 @@ impl<'a> TraceSpansResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.view {
             request = query(request, "view", value)?;
         }
@@ -19309,7 +19358,7 @@ impl<'a> TraceSpanResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -19354,7 +19403,7 @@ impl<'a> TraceSpanContentResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.section {
             request = query(request, "section", value)?;
         }
@@ -19409,7 +19458,7 @@ impl<'a> UploadsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("Idempotency-Key", &options.idempotency_key);
         request = request.multipart(file.form()?);
         let response = self.0.client.json(request, &[200, 201]).await?;
@@ -19487,7 +19536,7 @@ impl<'a> UsageResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.run_id {
             request = query(request, "run_id", value)?;
         }
@@ -19562,7 +19611,7 @@ impl<'a> UsageAgentsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "start", &options.start)?;
         request = query(request, "end", &options.end)?;
         if let Some(value) = &options.principal_id {
@@ -19624,7 +19673,7 @@ impl<'a> UsageContextResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.thread_id {
             request = query(request, "thread_id", value)?;
         }
@@ -19693,7 +19742,7 @@ impl<'a> UsageMembersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "start", &options.start)?;
         request = query(request, "end", &options.end)?;
         if let Some(value) = &options.principal_id {
@@ -19775,7 +19824,7 @@ impl<'a> UsageModelsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "start", &options.start)?;
         request = query(request, "end", &options.end)?;
         if let Some(value) = &options.principal_id {
@@ -19843,7 +19892,7 @@ impl<'a> UsageOverviewResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "start", &options.start)?;
         request = query(request, "end", &options.end)?;
         if let Some(value) = &options.principal_id {
@@ -19912,7 +19961,7 @@ impl<'a> UsageRecordMetricsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -19976,7 +20025,7 @@ impl<'a> UsageRunsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.run_id {
             request = query(request, "run_id", value)?;
         }
@@ -20073,7 +20122,7 @@ impl<'a> UsageSessionsResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = query(request, "start", &options.start)?;
         request = query(request, "end", &options.end)?;
         if let Some(value) = &options.principal_id {
@@ -20687,7 +20736,7 @@ impl<'a> WebProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         if let Some(value) = &options.limit {
             request = query(request, "limit", value)?;
         }
@@ -20729,7 +20778,7 @@ impl<'a> WebProvidersResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.json(body);
         let response = self.0.client.json(request, &[201]).await?;
         Ok(response)
@@ -20789,7 +20838,7 @@ impl<'a> WebProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[204]).await?;
         Ok(response)
@@ -20813,7 +20862,7 @@ impl<'a> WebProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -20844,7 +20893,7 @@ impl<'a> WebProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
@@ -20869,7 +20918,7 @@ impl<'a> WebProviderResource<'a> {
         request = self
             .0
             .client
-            .scoped_request(request, options.x_workspace_id.as_deref());
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }

@@ -193,7 +193,7 @@ async fn domain_enums_keep_wire_values_for_paths_and_queries() {
     a13n::raw::resources(&client)
         .provider_types()
         .at(ProviderKind::Memory)
-        .list()
+        .list(Default::default())
         .await
         .unwrap();
     assert!(

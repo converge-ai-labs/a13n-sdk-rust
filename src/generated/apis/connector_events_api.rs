@@ -185,22 +185,20 @@ pub async fn configure_connector_event_webhook(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     if let Some(param_value) = p_header_if_match {
         req_builder = req_builder.header("If-Match", param_value.to_string());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
 
     let req = req_builder.build()?;
@@ -268,20 +266,18 @@ pub async fn create_connector_trigger(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     req_builder = req_builder.header("Idempotency-Key", p_header_idempotency_key.to_string());
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
     req_builder = req_builder.json(&p_body_trigger_create);
 
@@ -354,22 +350,20 @@ pub async fn delete_connector_event_webhook(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     if let Some(param_value) = p_header_if_match {
         req_builder = req_builder.header("If-Match", param_value.to_string());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
 
     let req = req_builder.build()?;
@@ -420,22 +414,20 @@ pub async fn enable_connector_trigger(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     if let Some(param_value) = p_header_if_match {
         req_builder = req_builder.header("If-Match", param_value.to_string());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
 
     let req = req_builder.build()?;
@@ -502,8 +494,11 @@ pub async fn get_connector_event(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
@@ -579,8 +574,11 @@ pub async fn get_connector_event_type(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
@@ -650,8 +648,11 @@ pub async fn get_connector_event_webhook(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
@@ -721,8 +722,11 @@ pub async fn get_connector_trigger(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
@@ -800,8 +804,11 @@ pub async fn list_connector_event_types(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
@@ -880,8 +887,11 @@ pub async fn list_connector_events(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
@@ -960,8 +970,11 @@ pub async fn list_connector_triggers(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
@@ -1036,22 +1049,20 @@ pub async fn pause_connector_trigger(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     if let Some(param_value) = p_header_if_match {
         req_builder = req_builder.header("If-Match", param_value.to_string());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
 
     let req = req_builder.build()?;
@@ -1123,22 +1134,20 @@ pub async fn reconcile_connector_trigger(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     if let Some(param_value) = p_header_if_match {
         req_builder = req_builder.header("If-Match", param_value.to_string());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
 
     let req = req_builder.build()?;
@@ -1210,22 +1219,20 @@ pub async fn retire_connector_trigger(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     if let Some(param_value) = p_header_if_match {
         req_builder = req_builder.header("If-Match", param_value.to_string());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
 
     let req = req_builder.build()?;
@@ -1296,22 +1303,20 @@ pub async fn retry_connector_event(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     if let Some(param_value) = p_header_if_match {
         req_builder = req_builder.header("If-Match", param_value.to_string());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
 
     let req = req_builder.build()?;
@@ -1384,22 +1389,20 @@ pub async fn update_connector_trigger(
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
     if let Some(param_value) = p_header_if_match {
         req_builder = req_builder.header("If-Match", param_value.to_string());
     }
-    if let Some(param_value) = p_header_x_workspace_id {
-        req_builder = req_builder.header("X-Workspace-ID", param_value.to_string());
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
     }
     if let Some(ref token) = configuration.bearer_access_token {
         req_builder = req_builder.bearer_auth(token.to_owned());
-    };
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("X-CSRF-Token", value);
     };
     req_builder = req_builder.json(&p_body_trigger_update);
 

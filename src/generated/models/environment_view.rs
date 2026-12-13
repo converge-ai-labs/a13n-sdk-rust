@@ -128,6 +128,12 @@ pub struct EnvironmentView {
     )]
     pub preparation_failed_at: Option<Option<chrono::DateTime<chrono::FixedOffset>>>,
 
+    #[serde(
+        rename = "provider_availability",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub provider_availability: Option<ProviderAvailability>,
+
     #[serde(rename = "provider_id", deserialize_with = "Option::deserialize")]
     pub provider_id: Option<String>,
 
@@ -149,6 +155,12 @@ pub struct EnvironmentView {
 
     #[serde(rename = "status")]
     pub status: String,
+
+    #[serde(rename = "supports_destroy", skip_serializing_if = "Option::is_none")]
+    pub supports_destroy: Option<bool>,
+
+    #[serde(rename = "supports_stop", skip_serializing_if = "Option::is_none")]
+    pub supports_stop: Option<bool>,
 
     #[serde(rename = "template_id", deserialize_with = "Option::deserialize")]
     pub template_id: Option<String>,
@@ -213,10 +225,13 @@ impl EnvironmentView {
             owner_principal_id,
             preparation_deadline: None,
             preparation_failed_at: None,
+            provider_availability: None,
             provider_id,
             reclamation: None,
             retirement_state: None,
             status,
+            supports_destroy: None,
+            supports_stop: None,
             template_id,
             updated_at,
             version,
@@ -300,5 +315,44 @@ impl<'de> Deserialize<'de> for Kind {
 impl Default for Kind {
     fn default() -> Kind {
         Self::Managed
+    }
+}
+///
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
+pub enum ProviderAvailability {
+    Available,
+
+    AppDisabled,
+
+    Unavailable,
+
+    Unknown(String),
+}
+impl Serialize for ProviderAvailability {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Available => "available",
+            Self::AppDisabled => "app_disabled",
+            Self::Unavailable => "unavailable",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for ProviderAvailability {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "available" => Self::Available,
+            "app_disabled" => Self::AppDisabled,
+            "unavailable" => Self::Unavailable,
+            _ => Self::Unknown(value),
+        })
+    }
+}
+
+impl Default for ProviderAvailability {
+    fn default() -> ProviderAvailability {
+        Self::Available
     }
 }

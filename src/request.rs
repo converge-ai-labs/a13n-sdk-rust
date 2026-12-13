@@ -7,7 +7,7 @@ use bytes::{Bytes, BytesMut};
 use futures_util::{Stream, TryStreamExt, future::BoxFuture, stream};
 use reqwest::{Method, RequestBuilder, StatusCode, header::HeaderMap};
 use serde::{Serialize, de::DeserializeOwned};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::{
     collections::{BTreeMap, HashSet},
     time::Duration,
@@ -23,6 +23,11 @@ pub struct RawResponse<T> {
     pub value: T,
 }
 impl<T> RawResponse<T> {
+    /// The entity tag supplied by the Service, when present.
+    pub fn etag(&self) -> Option<&str> {
+        text_header(&self.headers, "etag")
+    }
+
     pub(crate) fn new(status: StatusCode, headers: HeaderMap, value: T) -> Self {
         Self {
             status,
@@ -90,9 +95,11 @@ pub(crate) struct Request {
     client: Client,
     operation: Operation,
     ids: Vec<String>,
-    params: Map<String, Value>,
+    // Preserve query order independently of serde_json object ordering.
+    params: Vec<(&'static str, Value)>,
     headers: BTreeMap<&'static str, String>,
     body: Body,
+    device_credential: Option<(&'static str, crate::Secret)>,
     invalid: bool,
     pub timeout: Option<Duration>,
 }
@@ -108,17 +115,27 @@ impl Request {
             client,
             operation,
             ids,
-            params: Map::new(),
+            params: Vec::new(),
             headers: BTreeMap::new(),
             body: Body::Empty,
+            device_credential: None,
             invalid: false,
             timeout: None,
         }
     }
+    fn param(&self, name: &str) -> Option<&Value> {
+        self.params
+            .iter()
+            .find_map(|(key, value)| (*key == name).then_some(value))
+    }
     pub fn query(&mut self, key: &'static str, value: impl Serialize) {
         match serde_json::to_value(value) {
             Ok(value) => {
-                self.params.insert(key.to_owned(), value);
+                if let Some((_, previous)) = self.params.iter_mut().find(|(name, _)| *name == key) {
+                    *previous = value;
+                } else {
+                    self.params.push((key, value));
+                }
             }
             Err(_) => self.invalid = true,
         }
@@ -132,6 +149,10 @@ impl Request {
     }
     pub fn json(mut self, body: &impl Serialize) -> Self {
         self.body = serde_json::to_vec(body).map_or(Body::Invalid, |v| Body::Json(v.into()));
+        self
+    }
+    pub fn device_credential(mut self, header: &'static str, credential: crate::Secret) -> Self {
+        self.device_credential = Some((header, credential));
         self
     }
     pub fn multipart(mut self, file: UploadFile) -> Self {
@@ -156,9 +177,7 @@ impl Request {
             return Err(Error::MissingParameter("If-Match"));
         }
         for &name in self.operation.required {
-            if !self.params.contains_key(name)
-                && self.headers.get(name).is_none_or(String::is_empty)
-            {
+            if self.param(name).is_none() && self.headers.get(name).is_none_or(String::is_empty) {
                 return Err(Error::MissingParameter(name));
             }
         }
@@ -168,7 +187,10 @@ impl Request {
             &self.ids,
         )?;
         if self.operation.workspace {
-            request = client.scoped_request(request, None);
+            request = client.scoped_request(request, None)?;
+        }
+        if let Some((header, credential)) = &self.device_credential {
+            request = client.device_request(request, header, credential)?;
         }
         for (key, value) in &self.headers {
             request = request.header(*key, value);
@@ -370,47 +392,55 @@ fn retry_delay(error: &Error, attempt: u32, documented_retry_after: bool) -> Opt
 }
 
 pub(crate) fn paginate<T, P>(
-    mut request: Request,
-    split: fn(P) -> (Vec<T>, Option<String>),
+    request: Request,
+    items: fn(P) -> Vec<T>,
+    cursor: fn(&P) -> Option<String>,
 ) -> impl Stream<Item = Result<T, Error>> + Send + 'static
 where
     T: Send + 'static,
     P: DeserializeOwned + Default + Send + 'static,
 {
+    paginate_pages(request, cursor)
+        .map_ok(move |page| stream::iter(items(page).into_iter().map(Ok)))
+        .try_flatten()
+}
+
+pub(crate) fn paginate_pages<P>(
+    mut request: Request,
+    cursor: fn(&P) -> Option<String>,
+) -> impl Stream<Item = Result<P, Error>> + Send + 'static
+where
+    P: DeserializeOwned + Default + Send + 'static,
+{
     let mut seen = HashSet::new();
-    if let Some(cursor) = request.params.get("cursor").and_then(Value::as_str) {
-        seen.insert(cursor.to_owned());
+    if let Some(first) = request.param("cursor").and_then(Value::as_str) {
+        seen.insert(first.to_owned());
     }
-    if request.operation.name == "get_model_catalog" && !request.params.contains_key("limit") {
+    if request.operation.name == "get_model_catalog" && request.param("limit").is_none() {
         request.query("limit", 100);
     }
-    // A cursor loop only replays JSON or empty requests; take no live response across yields.
     stream::try_unfold(
-        (Some(request), Vec::new().into_iter(), seen),
-        move |(mut request, mut items, mut seen)| async move {
-            loop {
-                if let Some(item) = items.next() {
-                    return Ok(Some((item, (request, items, seen))));
+        (Some(request), seen),
+        move |(request, mut seen)| async move {
+            let Some(mut next) = request else {
+                return Ok(None);
+            };
+            let response: RawResponse<P> = next.for_page().send_json().await?;
+            let request = if let Some(cursor) = cursor(&response.value) {
+                if !seen.insert(cursor.clone()) {
+                    return Err(ProtocolError::response(
+                        ProtocolKind::RepeatedCursor,
+                        response.status.as_u16(),
+                        &response.headers,
+                    ));
                 }
-                let Some(mut next) = request.take() else {
-                    return Ok(None);
-                };
-                let response: RawResponse<P> = next.for_page().send_json().await?;
-                let (values, cursor) = split(response.value);
-                if let Some(cursor) = cursor {
-                    if !seen.insert(cursor.clone()) {
-                        return Err(ProtocolError::response(
-                            ProtocolKind::RepeatedCursor,
-                            response.status.as_u16(),
-                            &response.headers,
-                        ));
-                    }
-                    next.query("cursor", cursor);
-                    next.params.shift_remove("anchor");
-                    request = Some(next);
-                }
-                items = values.into_iter();
-            }
+                next.query("cursor", cursor);
+                next.params.retain(|(key, _)| *key != "anchor");
+                Some(next)
+            } else {
+                None
+            };
+            Ok(Some((response.value, (request, seen))))
         },
     )
 }
@@ -421,6 +451,7 @@ impl Request {
             ids: self.ids.clone(),
             params: self.params.clone(),
             headers: self.headers.clone(),
+            device_credential: self.device_credential.clone(),
             invalid: self.invalid,
             timeout: self.timeout,
             operation: Operation {

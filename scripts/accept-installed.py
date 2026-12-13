@@ -1,7 +1,7 @@
 """Accept the packaged Rust SDK as an independent, extracted-crate consumer.
 
 Run with --offline for the local TCP/serialization checks. Without it, the
-caller must provide the disposable Service 0.19.0 fixture through A13N_* variables.
+caller must provide the pinned disposable Service fixture through A13N_* variables.
 This never publishes the crate or resolves an SDK path into the source checkout.
 """
 
@@ -26,6 +26,61 @@ def packages(lock: Path) -> dict[tuple[str, str], str]:
         for package in data["package"]
         if package["name"] not in {"a13n", "a13n-consumer-acceptance"}
     }
+
+
+def cargo(consumer: Path, env: dict[str, str], *args: str) -> None:
+    subprocess.run(["cargo", *args], cwd=consumer, env=env, check=True, timeout=480)
+
+
+def check_feature_matrix(consumer: Path, env: dict[str, str]) -> None:
+    for flags in [(), ("--no-default-features",), ("--features", "raw"), ("--features", "realtime")]:
+        tree = subprocess.check_output(
+            ["cargo", "tree", "-e", "features", "-i", "serde_json", "--locked", "--offline", *flags],
+            cwd=consumer,
+            env=env,
+            text=True,
+        )
+        if 'feature "preserve_order"' in tree:
+            raise AssertionError(f"The SDK enabled serde_json/preserve_order under {flags}:\n{tree}")
+        cargo(
+            consumer,
+            env,
+            "clippy",
+            "--bin",
+            "a13n-consumer-acceptance",
+            "--locked",
+            "--offline",
+            *flags,
+            "--",
+            "-D",
+            "warnings",
+            "-D",
+            "clippy::large_enum_variant",
+        )
+
+    ordered = consumer.with_name("ordered-consumer")
+    (ordered / "src").mkdir(parents=True)
+    shutil.copyfile(consumer / "src/main.rs", ordered / "src/main.rs")
+    shutil.copyfile(consumer / "Cargo.lock", ordered / "Cargo.lock")
+    (ordered / "Cargo.toml").write_text(
+        (consumer / "Cargo.toml")
+        .read_text()
+        .replace('serde_json = "1"', 'serde_json = { version = "1", features = ["preserve_order"] }')
+    )
+    cargo(ordered, env, "metadata", "--offline", "--format-version", "1", "--no-deps")
+    tree = subprocess.check_output(
+        ["cargo", "tree", "-e", "features", "-i", "serde_json", "--offline"],
+        cwd=ordered,
+        env=env,
+        text=True,
+    )
+    if 'feature "preserve_order"' not in tree:
+        raise AssertionError("The explicit serde_json/preserve_order opt-in was not tested")
+    cargo(ordered, env, "clippy", "--locked", "--offline", "--", "-D", "warnings", "-D", "clippy::large_enum_variant")
+    print(
+        "Independent default, no-default, raw, realtime and explicitly ordered consumers passed strict Clippy",
+        flush=True,
+    )
 
 
 def main() -> None:
@@ -56,8 +111,9 @@ def main() -> None:
         shutil.copyfile(ROOT / "scripts/acceptance/main.rs", consumer / "src/main.rs")
         (consumer / "Cargo.toml").write_text(
             '[package]\nname = "a13n-consumer-acceptance"\nversion = "0.0.0"\n'
-            'edition = "2024"\n\n[workspace]\n\n[dependencies]\n'
-            f'a13n = {{ path = "{package.as_posix()}" }}\n'
+            'edition = "2024"\n\n[workspace]\n\n[features]\n'
+            'default = ["a13n/default"]\nraw = ["a13n/raw"]\nrealtime = ["a13n/realtime"]\n\n[dependencies]\n'
+            f'a13n = {{ path = "{package.as_posix()}", default-features = false }}\n'
             'futures-util = { version = "0.3", default-features = false, features = ["std"] }\n'
             'serde_json = "1"\n'
             'tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "net", "io-util"] }\n'
@@ -76,6 +132,8 @@ def main() -> None:
             if name_version not in source or source[name_version] != checksum:
                 raise AssertionError(f"Consumer changed SDK dependency resolution: {name_version}")
         env = {**os.environ, "CARGO_TARGET_DIR": str(temporary / "target")}
+        if args.offline:
+            check_feature_matrix(consumer, env)
         # Every SDK guide Rust block is a complete offline-compilable application.
         # Compile against the same extracted artifact, never the source checkout.
         examples = consumer / "src/bin"

@@ -46,7 +46,6 @@ pub type ThreadHandle = ThreadsHandle;
 
 /// Data models for the public resource methods.
 pub mod models {
-    // Wire-only acceptance receipts and deprecated transport helpers are not re-exported.
     include!("generated/public_models.rs");
 }
 

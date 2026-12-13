@@ -1,6 +1,7 @@
 """Emit callable dispatch tests alongside the resource graph for automatic sync."""
 
 import json
+import math
 from pathlib import Path
 
 
@@ -26,7 +27,11 @@ def sample(schema: dict, schemas: dict, depth: int = 0):
         }
     if kind == "array":
         return [sample(schema.get("items", {}), schemas, depth + 1) for _ in range(schema.get("minItems", 0))]
-    if kind in {"integer", "number"}:
+    if kind == "integer":
+        minimum = schema.get("minimum", 1)
+        multiple = int(schema.get("multipleOf", 1))
+        return math.ceil(minimum / multiple) * multiple
+    if kind == "number":
         return 1
     if kind == "boolean":
         return True
@@ -101,6 +106,8 @@ def generate_tests(document: dict, nodes: dict, tests: list, output: Path) -> No
                             value = "Default::default()"
                     fields.append(f"{field}:{value}")
                 args.append(typ + "{" + ",".join(fields) + "}")
+            elif name == "device_credential":
+                args.append('&a13n::Secret::new("device-token")')
             elif name == "file":
                 args.append(
                     'UploadFile{name:"sample.bin".into(),content_type:"application/octet-stream".into(),body:vec![1,2,3].into()}'
@@ -124,10 +131,30 @@ def generate_tests(document: dict, nodes: dict, tests: list, output: Path) -> No
             else:
                 reply = f'Reply::bytes({code},"application/octet-stream",Vec::new())'
             result = "response"
-            cases.append(
-                "{"
-                + f'let mut server=server(|_|{reply}).await;let client=client(&server);let response={invoke};assert_eq!({result}.status.as_u16(),{code});assert_eq!({result}.headers["x-request-id"],"req_test");let request=server.requests.recv().await.unwrap();assert_eq!(request.method,{json.dumps(op["verb"].upper())});assert_eq!(request.target.split(\'?\').next().unwrap(),{json.dumps("/prefix" + expected)});'
-                + "}"
-            )
+            scoped = any(p["in"] == "header" and p["name"] == "X-Workspace-ID" for p in op["parameters"])
+            if op["device_header"]:
+                clients = [("a13n::Client::public(&server.url).unwrap()", "None", "None")]
+            else:
+                clients = [
+                    ("client(&server)", "None", 'Some("bearer test-token")'),
+                    (
+                        'a13n::Client::builder(&server.url).session(Default::default(), || Some("matrix-csrf".into())).workspace("matrix-workspace").build().unwrap()',
+                        'Some("matrix-workspace")' if scoped else "None",
+                        "None",
+                    ),
+                ]
+            for make_client, workspace, authorization in clients:
+                device = 'Some("bearer device-token")' if op["device_header"] else "None"
+                cases.append(
+                    "{"
+                    + f'let mut server=server(|_|{reply}).await;let client={make_client};let response={invoke};assert_eq!({result}.status.as_u16(),{code});assert_eq!({result}.headers["x-request-id"],"req_test");let request=server.requests.recv().await.unwrap();assert_eq!(request.method,{json.dumps(op["verb"].upper())});assert_eq!(request.target.split(\'?\').next().unwrap(),{json.dumps("/prefix" + expected)});'
+                    + f'assert_eq!(request.header("x-workspace-id"),{workspace});assert_eq!(request.header("authorization"),{authorization});assert_eq!(request.header("x-a13n-device-credential"),{device});'
+                    + (
+                        'assert!(request.header("x-csrf-token").is_none());assert!(request.header("cookie").is_none());'
+                        if op["device_header"]
+                        else ""
+                    )
+                    + "}"
+                )
         source.append(f"#[tokio::test] async fn {snake(op['operationId'])}() {{" + "".join(cases) + "}")
     (output / "resource_tests.rs").write_text("\n".join(source) + "\n")

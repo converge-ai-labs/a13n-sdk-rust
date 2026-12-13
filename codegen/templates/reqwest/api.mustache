@@ -132,7 +132,7 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
 ### Option End
 }}{{^required}}>{{/required}}{{#required}}{{#isNullable}}>{{/isNullable}}{{/required}}{{!
 ### Comma for next arguement
-}}{{^-last}}, {{/-last}}{{/allParams}}{{!
+}}{{^-last}}, {{/-last}}{{/allParams}}{{#vendorExtensions.x-rust-device-header}}, device_credential: &str{{/vendorExtensions.x-rust-device-header}}{{!
 ### Function return type
 }}) -> Result<{{!
 ### Response File Support
@@ -300,22 +300,6 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{/required}}
     {{/queryParams}}
     {{#hasAuthMethods}}
-    {{#authMethods}}
-    {{#isApiKey}}
-    {{#isKeyInQuery}}
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.query(&[("{{{keyParamName}}}", value)]);
-    }
-    {{/isKeyInQuery}}
-    {{/isApiKey}}
-    {{/authMethods}}
-    {{/hasAuthMethods}}
-    {{#hasAuthMethods}}
     {{#withAWSV4Signature}}
     if let Some(ref aws_v4_key) = configuration.aws_v4_key {
         let new_headers = match aws_v4_key.sign(
@@ -342,8 +326,31 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
+    {{^vendorExtensions.x-rust-device-header}}
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    {{/vendorExtensions.x-rust-device-header}}
+    {{#vendorExtensions.x-rust-device-header}}
+    if !configuration.allow_device_auth {
+        return Err(Error::Io(std::io::Error::new(std::io::ErrorKind::InvalidInput, "device authentication requires a client without session or API-key credentials")));
+    }
+    let credential = crate::Secret::from(device_credential).device_header().map_err(std::io::Error::other)?;
+    req_builder = req_builder.header("{{{vendorExtensions.x-rust-device-header}}}", credential);
+    {{/vendorExtensions.x-rust-device-header}}
+    {{#vendorExtensions.x-rust-csrf-header}}
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("{{{vendorExtensions.x-rust-csrf-header}}}", csrf.clone());
+    }
+    {{/vendorExtensions.x-rust-csrf-header}}
     {{#hasHeaderParams}}
     {{#headerParams}}
+    {{#vendorExtensions.x-rust-workspace-header}}
+    if let Some(selected) = configuration.workspace_header({{{vendorExtensions.x-rust-param-identifier}}})? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
+    }
+    {{/vendorExtensions.x-rust-workspace-header}}
+    {{^vendorExtensions.x-rust-workspace-header}}
     {{#required}}
     {{^isNullable}}
     req_builder = req_builder.header("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}{{#isArray}}.join(","){{/isArray}}.to_string());
@@ -360,6 +367,7 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
         req_builder = req_builder.header("{{{baseName}}}", param_value{{#isArray}}.join(","){{/isArray}}.to_string());
     }
     {{/required}}
+    {{/vendorExtensions.x-rust-workspace-header}}
     {{/headerParams}}
     {{/hasHeaderParams}}
     {{#hasAuthMethods}}
@@ -372,18 +380,6 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     req_builder = req_builder.header(reqwest::header::AUTHORIZATION, token);
     {{/supportTokenSource}}
     {{^supportTokenSource}}
-    {{#isApiKey}}
-    {{#isKeyInHeader}}
-    if let Some(ref apikey) = configuration.api_key {
-        let key = apikey.key.clone();
-        let value = match apikey.prefix {
-            Some(ref prefix) => format!("{} {}", prefix, key),
-            None => key,
-        };
-        req_builder = req_builder.header("{{{keyParamName}}}", value);
-    };
-    {{/isKeyInHeader}}
-    {{/isApiKey}}
     {{#isBasic}}
     {{#isBasicBasic}}
     if let Some(ref auth_conf) = configuration.basic_auth {

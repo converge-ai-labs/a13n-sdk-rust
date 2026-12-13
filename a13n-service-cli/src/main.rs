@@ -66,6 +66,13 @@ fn required<'a>(matches: &'a ArgMatches, name: &str) -> Result<&'a str, CliError
         .map(String::as_str)
         .ok_or_else(|| CliError::input(format!("missing --{name}")))
 }
+fn device_credential() -> Result<Secret, CliError> {
+    env::var("A13N_DEVICE_CREDENTIAL")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .map(Secret::new)
+        .ok_or_else(|| CliError::input("set A13N_DEVICE_CREDENTIAL for device pairing"))
+}
 fn command() -> Command {
     let api = helpers::commands(generated::commands());
     Command::new("a13n-service-cli")
@@ -80,7 +87,7 @@ fn command() -> Command {
                 .help("Service origin"),
         )
         .arg(Arg::new("workspace").long("workspace").global(true).help(
-            "Session workspace ID; API keys already select their workspace (omit for API keys)",
+            "Default for workspace IDs in request paths; API keys select authentication scope",
         ))
         .arg(
             Arg::new("organization")
@@ -286,10 +293,10 @@ async fn run(args: impl IntoIterator<Item = OsString>) -> Result<(), CliError> {
         ));
     }
     let mut builder = Client::builder(&config.base_url);
-    if let Some(workspace) = &config.workspace {
-        builder = builder.workspace(workspace.clone());
-    }
-    if let Ok(token) = env::var(&config.token_env)
+    let device_operation = generated::selected(&matches)
+        .is_some_and(|(index, _)| generated::DEVICE_OPERATIONS.contains(&index));
+    if !device_operation
+        && let Ok(token) = env::var(&config.token_env)
         && !token.is_empty()
     {
         builder = builder.bearer(Secret::new(token));

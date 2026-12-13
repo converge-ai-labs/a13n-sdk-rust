@@ -13,9 +13,11 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DisplaySize {
+    #[serde(deserialize_with = "deserialize_bounded_height")]
     #[serde(rename = "height")]
     pub height: i32,
 
+    #[serde(deserialize_with = "deserialize_bounded_width")]
     #[serde(rename = "width")]
     pub width: i32,
 }
@@ -24,4 +26,46 @@ impl DisplaySize {
     pub fn new(height: i32, width: i32) -> DisplaySize {
         DisplaySize { height, width }
     }
+}
+fn deserialize_bounded_height<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<i32, D::Error> {
+    let value = <i32>::deserialize(deserializer)?;
+    if value < 320 {
+        return Err(serde::de::Error::custom(
+            "Integer is below its schema minimum",
+        ));
+    }
+    if value > 2160 {
+        return Err(serde::de::Error::custom(
+            "Integer is above its schema maximum",
+        ));
+    }
+    if value % 2 != 0 {
+        return Err(serde::de::Error::custom(
+            "Integer is not a multiple of its schema divisor",
+        ));
+    }
+    Ok(value)
+}
+fn deserialize_bounded_width<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<i32, D::Error> {
+    let value = <i32>::deserialize(deserializer)?;
+    if value < 320 {
+        return Err(serde::de::Error::custom(
+            "Integer is below its schema minimum",
+        ));
+    }
+    if value > 3840 {
+        return Err(serde::de::Error::custom(
+            "Integer is above its schema maximum",
+        ));
+    }
+    if value % 2 != 0 {
+        return Err(serde::de::Error::custom(
+            "Integer is not a multiple of its schema divisor",
+        ));
+    }
+    Ok(value)
 }

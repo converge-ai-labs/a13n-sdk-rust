@@ -5,12 +5,64 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "codegen"))
 SPEC = importlib.util.spec_from_file_location("sdk_codegen", ROOT / "codegen/generate.py")
 assert SPEC and SPEC.loader
 codegen = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(codegen)
+
+
+def merge_input() -> dict:
+    document = json.loads((ROOT / "contract/openapi.json").read_text())
+    session = json.loads((ROOT / "contract/session-stream.schema.json").read_text())
+    return codegen.with_session_models(codegen.project_operations(document), session)
+
+
+@pytest.mark.parametrize("direction", ["Input", "Output"])
+@pytest.mark.parametrize("location", ["name", "reference", "mapping"])
+def test_merge_rejects_residual_directional_names(direction: str, location: str) -> None:
+    name = f"Single-{direction}"
+    ref = f"#/components/schemas/{name}"
+    schema = {"type": "string"}
+    schemas = {"Example": schema}
+    if location == "name":
+        schemas[name] = {"type": "object"}
+    elif location == "reference":
+        schema["items"] = {"$ref": ref}
+    else:
+        schema["discriminator"] = {"propertyName": "kind", "mapping": {"example": ref}}
+    with pytest.raises(ValueError, match=f"Unmerged directional schema: .*{name}"):
+        codegen.merge_models({"components": {"schemas": schemas}, "paths": {}})
+
+
+def test_merge_rejects_unlisted_directional_difference() -> None:
+    document = merge_input()
+    schemas = document["components"]["schemas"]
+    schemas["Unknown-Input"] = {"properties": {"value": {"type": "integer"}}}
+    schemas["Unknown-Output"] = {"properties": {"value": {"type": "string"}}}
+    with pytest.raises(ValueError, match=r"Unexpected input/output divergence: Unknown\.value"):
+        codegen.merge_models(document)
+
+
+def test_merge_rejects_stale_directional_difference() -> None:
+    document = merge_input()
+    schemas = document["components"]["schemas"]
+    response = schemas["PriceComponent-Output"]["properties"]["price"]
+    schemas["PriceComponent-Input"]["properties"]["price"] = response.copy()
+    with pytest.raises(ValueError, match=r"Stale input/output divergence allowlist: PriceComponent\.price"):
+        codegen.merge_models(document)
+
+
+@pytest.mark.parametrize("direction", ["Input", "Output"])
+def test_merge_rejects_unexpected_allowlisted_shape(direction: str) -> None:
+    document = merge_input()
+    prop = document["components"]["schemas"][f"PriceComponent-{direction}"]["properties"]
+    prop["price"] = {"type": "boolean"}
+    with pytest.raises(ValueError, match=r"Unexpected allowlisted input/output shapes: PriceComponent\.price"):
+        codegen.merge_models(document)
 
 
 def test_adapter_keeps_typed_unions_and_contract_unchanged() -> None:

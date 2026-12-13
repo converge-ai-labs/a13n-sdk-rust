@@ -2,8 +2,9 @@
 use a13n::{
     Answer, Client, Delivery, Error, Patch, PreviewInterruptedKind,
     models::{
-        AgentUpdate, ConnectionUpdate, ItemState, ResponseListRunItems, ResponseListThreads,
-        RunStatus, RunView, ScheduleState,
+        AgentUpdate, AppView, ConnectionUpdate, EntryStatus, ItemState, ProviderKind,
+        ResponseListRunItems, ResponseListThreads, RunEnvironment, RunOptions, RunStatus, RunView,
+        ScheduleState,
     },
     streaming::ThreadFrame,
 };
@@ -71,7 +72,7 @@ async fn offline() -> Result<()> {
                     .any(|line| line.eq_ignore_ascii_case("authorization: Bearer offline-key"))
             );
             let reply = format!(
-                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nX-Request-ID: offline-request\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nX-Request-ID: offline-request\r\nETag: \"offline:1\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                 body.len()
             );
             socket.write_all(reply.as_bytes()).await.unwrap();
@@ -87,6 +88,14 @@ async fn offline() -> Result<()> {
     let raw = tokio::spawn(async move { threads.list().send_raw().await }).await??;
     assert_eq!(raw.status.as_u16(), 200);
     assert_eq!(raw.request_id.as_deref(), Some("offline-request"));
+    assert_eq!(raw.etag(), Some("\"offline:1\""));
+    let app: AppView = serde_json::from_value(json!({
+        "app_id":"acceptance.provider", "name":"Acceptance Provider", "distribution":"fixture",
+        "version":"1.0.0", "enabled":true, "factory_keys":[], "frontend":null,
+        "provider_types":[{"kind":"model", "type":"sdk-fixture"}]
+    }))?;
+    assert_eq!(app.provider_types[0].kind, ProviderKind::Model);
+    assert_eq!(app.provider_types[0].r#type, "sdk-fixture");
     assert!(matches!(raw.value, ResponseListThreads::AnyOf0(page) if page.items.is_empty()));
     let deployments = client
         .providers()
@@ -134,7 +143,7 @@ async fn service_1_contract(client: &Client, agent_id: String, run: &RunView) ->
             description: Patch::from("SDK acceptance".to_owned()),
             ..Default::default()
         })
-        .if_match(current.headers["etag"].to_str()?)
+        .if_match(current.etag().expect("agent ETag"))
         .send_raw()
         .await?;
     let preserved = agent
@@ -142,7 +151,7 @@ async fn service_1_contract(client: &Client, agent_id: String, run: &RunView) ->
             name: Some(set.value.name.clone()),
             ..Default::default()
         })
-        .if_match(set.headers["etag"].to_str()?)
+        .if_match(set.etag().expect("updated agent ETag"))
         .send_raw()
         .await?;
     assert_eq!(preserved.value.description, "SDK acceptance");
@@ -151,7 +160,7 @@ async fn service_1_contract(client: &Client, agent_id: String, run: &RunView) ->
             description: Patch::Null,
             ..Default::default()
         })
-        .if_match(preserved.headers["etag"].to_str()?)
+        .if_match(preserved.etag().expect("updated agent ETag"))
         .await?;
     assert!(cleared.description.is_empty());
     let invalid = agent
@@ -193,7 +202,7 @@ async fn service_1_contract(client: &Client, agent_id: String, run: &RunView) ->
         .assets()
         .handle(&asset.value.id)
         .retire()
-        .if_match(asset.headers["etag"].to_str()?)
+        .if_match(asset.etag().expect("updated agent ETag"))
         .await?;
     assert!(retired.retired_at.is_some());
 
@@ -251,7 +260,67 @@ async fn live() -> Result<()> {
     let tool_agent = client.agents().handle(env::var("A13N_CLIENT_TOOL_AGENT")?);
     let async_agent = client.agents().handle(env::var("A13N_ASYNC_TOOL_AGENT")?);
 
-    let hello = agent.run("say hello").await?;
+    assert_eq!(
+        client
+            .providers()
+            .types()
+            .handle("model")
+            .list()
+            .send_raw()
+            .await?
+            .status,
+        200
+    );
+    assert_eq!(
+        client
+            .models()
+            .catalog()
+            .list()
+            .limit(1)
+            .send_raw()
+            .await?
+            .status,
+        200
+    );
+    let disabled_trace = client
+        .traces()
+        .list()
+        .skill_available("sdk-fixture")
+        .limit(1)
+        .await
+        .unwrap_err();
+    assert!(matches!(disabled_trace, Error::Api(error)
+        if error.status == 503 && error.code == "unavailable" && error.details["dependency"] == "trace"));
+
+    // The scripted fixture has no Environments. Valid wire selectors must
+    // reach Service resolution and report a failed Entry for absent targets.
+    for environment in [
+        RunEnvironment::fresh("envtpl_00000000000000000000"),
+        RunEnvironment::existing("env_00000000000000000000"),
+    ] {
+        let result = agent
+            .run("unavailable environment")
+            .options(RunOptions {
+                environment: Patch::from(Box::new(environment)),
+                ..Default::default()
+            })
+            .await;
+        let Err(Error::InboxEntry { entry, run: None }) = result else {
+            panic!("an absent Environment target must return a failed Entry");
+        };
+        assert_eq!(entry.status, EntryStatus::Failed);
+        assert!(entry.assigned_run_id.is_none());
+        assert!(entry.failure.is_some_and(|failure| {
+            !failure.code.trim().is_empty() && !failure.message.trim().is_empty()
+        }));
+    }
+    let hello = agent
+        .run("say hello")
+        .options(RunOptions {
+            environment: Patch::from(Box::new(RunEnvironment::none())),
+            ..Default::default()
+        })
+        .await?;
     assert_eq!(hello.text(), Some("Hello from a13n scripted model."));
     service_1_contract(&client, env::var("A13N_AGENT")?, &hello).await?;
     let structured = agent.run("[json]").await?;
@@ -406,9 +475,59 @@ async fn live() -> Result<()> {
             .login_session(field("email")?, field("password")?)
             .await?;
         assert_eq!(field("workspace_id")?, workspace);
-        human.with_workspace(&workspace)?.agents().list().await?;
+        let missing_scope = |result: Error| {
+            assert!(matches!(result, Error::Api(error) if error.status == 400));
+        };
+        missing_scope(
+            human
+                .providers()
+                .types()
+                .handle("model")
+                .list()
+                .await
+                .unwrap_err(),
+        );
+        missing_scope(human.models().catalog().list().limit(1).await.unwrap_err());
+        let scoped = human.with_workspace(&workspace)?;
+        assert_eq!(
+            scoped
+                .providers()
+                .types()
+                .handle("model")
+                .list()
+                .send_raw()
+                .await?
+                .status,
+            200
+        );
+        assert_eq!(
+            scoped
+                .models()
+                .catalog()
+                .list()
+                .limit(1)
+                .send_raw()
+                .await?
+                .status,
+            200
+        );
+        let organization = scoped
+            .workspaces()
+            .handle(&workspace)
+            .get()
+            .await?
+            .organization_id;
+        let apps = scoped
+            .organizations()
+            .handle(organization)
+            .app_plugins()
+            .list()
+            .await?;
+        for app in apps.items {
+            assert!(serde_json::to_value(app)?["provider_types"].is_array());
+        }
     }
-    println!("Installed crate verified Service 0.9.0 workflow fixtures");
+    println!("Installed crate verified the pinned Service workflow fixtures");
     Ok(())
 }
 

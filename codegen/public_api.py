@@ -131,9 +131,13 @@ def generate_public(document: dict, overlay: dict, raw_tests: list[dict], output
             f" workspace:{str(policy['workspace_scoped']).lower()}, retry_after:{retry_after}, required:&{json.dumps(required)} }})"
         )
         args = []
-        if test["args"] and not test["args"][0].startswith("options:"):
-            argument = test["args"][0]
-            if argument.startswith("body:&"):
+        for argument in test["args"]:
+            if argument.startswith("options:"):
+                continue
+            if argument.startswith("device_credential:"):
+                args.append("device_credential:impl Into<crate::Secret>")
+                request += f".device_credential({json.dumps(op['device_header'])},device_credential.into())"
+            elif argument.startswith("body:&"):
                 args.append(argument.replace("body:&", "body:"))
                 request += ".json(&body)"
             elif argument.startswith("file:"):
@@ -147,7 +151,7 @@ def generate_public(document: dict, overlay: dict, raw_tests: list[dict], output
             request += '.with_query("view", "detailed")'
         output_type = f"models::{detailed}" if detailed else op["result"] or "BinaryResponse"
         raw = "send_binary" if op["result"] is None else "send_json"
-        private = operation in {"resume_run", "session_stream", "thread_stream"}
+        private = operation in {"session_stream", "thread_stream"}
         abi = "pub(crate)" if private else "pub"
         description = op.get("summary", "Perform this Service operation.") + "."
         if mode == "Required":
@@ -159,28 +163,42 @@ def generate_public(document: dict, overlay: dict, raw_tests: list[dict], output
             f"{{{builder}({request})}}"
         )
         send_body = f"self.0.{raw}().await"
+        receipt_methods = []
         if output_type == "models::Submitted":
             output_type = "crate::InboxEntryHandle"
             thread = "Some(thread.as_str())" if "{thread_id}" in node else "None"
             entry = "Some(entry.as_str())" if "{entry_id}" in node else "None"
             target = "let thread=self.0.id(0).to_owned();" if thread != "None" else ""
             target += "let entry=self.0.id(1).to_owned();" if entry != "None" else ""
+            public_receipt = operation in {"create_thread", "submit_message", "fork_run"}
+            receipt_body = (
+                target
+                + "self.0.send_json_checked(move |value| "
+                + f"crate::InboxEntryHandle::valid_receipt(value,{thread},{entry})).await"
+            )
+            receipt_methods.append(
+                "/// Submit once and return the validated Service receipt with HTTP metadata.\n"
+                + ("pub " if public_receipt else "")
+                + "async fn send_receipt(self)->Result<RawResponse<models::Submitted>,Error> "
+                + f"{{ {receipt_body} }}"
+            )
             send_body = (
-                "let client=self.0.client().clone();"
-                + target
-                + "let response=self.0.send_json_checked(move |value| "
-                + f"crate::InboxEntryHandle::valid_receipt(value,{thread},{entry})).await?;"
+                "let client=self.0.client().clone();let response=self.send_receipt().await?;"
                 + "let value=crate::InboxEntryHandle::bind(&client,response.value);"
                 + "Ok(RawResponse::new(response.status,response.headers,value))"
             )
         if operation == "resume_run":
-            send_body = (
+            receipt_methods.append(
+                "/// Resume once and return the validated successor Run with HTTP metadata.\n"
+                "pub async fn send_receipt(self)->Result<RawResponse<models::RunView>,Error> {"
                 "let predecessor=self.0.id(0).to_owned();"
-                f"self.0.send_json_checked(move |run:&{output_type}|"
-                "!run.id.is_empty() && run.id != predecessor && !run.thread_id.is_empty()).await"
+                "self.0.send_json_checked(move |run:&models::RunView|"
+                "!run.id.is_empty() && run.id != predecessor && !run.thread_id.is_empty()).await }"
             )
+            send_body = "self.send_receipt().await"
         methods = [
             f"pub async fn send_raw(self)->Result<RawResponse<{output_type}>,Error> {{ {send_body} }}",
+            *receipt_methods,
         ]
         if operation not in {"session_stream", "thread_stream"}:
             methods.append("pub fn timeout(mut self,timeout:Duration)->Self { self.0.timeout=Some(timeout);self }")
@@ -224,7 +242,7 @@ def generate_public(document: dict, overlay: dict, raw_tests: list[dict], output
                 assert field is not None, (operation, page_name)
                 item = field[1]
                 cursor = (
-                    "page.next_cursor" + ("" if "next_cursor" in page.get("required", []) else ".flatten()")
+                    "page.next_cursor.clone()" + ("" if "next_cursor" in page.get("required", []) else ".flatten()")
                     if "next_cursor" in props
                     else "None"
                 )
@@ -240,22 +258,32 @@ def generate_public(document: dict, overlay: dict, raw_tests: list[dict], output
             else:
                 item_type = "models::" + pascal(item_names[0])
             if len(variants) == 1:
-                split = f"(page.items,{item_variants[0][2]})"
+                item_projection = "page.items"
+                cursor_projection = item_variants[0][2]
             else:
-                arms = []
+                items, cursors = [], []
                 for i, item, cursor in item_variants:
                     values = (
                         "page.items"
                         if len(item_names) == 1
                         else f"page.items.into_iter().map({item_type}::{pascal(item)}).collect()"
                     )
-                    arms.append(f"{output_type}::AnyOf{i}(page)=>({values},{cursor})")
+                    items.append(f"{output_type}::AnyOf{i}(page)=>{values}")
+                    binding = "_" if cursor == "None" else "page"
+                    cursors.append(f"{output_type}::AnyOf{i}({binding})=>{cursor}")
                 if len(item_variants) < len(variants):
-                    arms.append("_=>(Vec::new(),None)")
-                split = "match page {" + ",".join(arms) + "}"
-            methods.append(
-                f"pub fn all(self)->impl Stream<Item=Result<{item_type},Error>> + Send + 'static {{ paginate(self.0, |page: {output_type}| {split}) }}"
-            )
+                    items.append("_=>Vec::new()")
+                    cursors.append("_=>None")
+                item_projection = "match page {" + ",".join(items) + "}"
+                cursor_projection = "match page {" + ",".join(cursors) + "}"
+            cursor_fn = f"|page: &{output_type}| {cursor_projection}"
+            methods += [
+                "/// Read one cursor page per poll, preserving the page and its continuation.\n"
+                f"pub fn pages(self)->impl Stream<Item=Result<{output_type},Error>> + Send + 'static "
+                f"{{ paginate_pages(self.0, {cursor_fn}) }}",
+                f"pub fn all(self)->impl Stream<Item=Result<{item_type},Error>> + Send + 'static "
+                f"{{ paginate(self.0, |page: {output_type}| {item_projection}, {cursor_fn}) }}",
+            ]
             all_name = "list_all" if name in {"list", "get"} else f"{name}_all"
             nodes[node][all_name] = (
                 "/// Lazily read all cursor pages, including empty pages with a continuation.\n"
@@ -292,7 +320,7 @@ def generate_model_exports(document: dict, output: Path) -> None:
     lines = [
         line.replace("pub use self::", "pub use crate::generated::models::")
         for line in mod.splitlines()
-        if line.startswith("pub use self::") and not line.endswith("::Submitted;")
+        if line.startswith("pub use self::")
     ]
     # Expose the variant namespaces of struct-scoped enums, without exposing the wire module itself.
     lines += [

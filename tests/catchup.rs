@@ -221,10 +221,8 @@ async fn logout_preserves_both_success_shapes_and_metadata() {
             }
         })
         .await;
-        let config = Configuration {
-            base_path: fixture.url.clone(),
-            ..Default::default()
-        };
+        let mut config = Configuration::default();
+        config.base_path.clone_from(&fixture.url);
         let native = auth_api::logout(&config).await.unwrap();
         assert_eq!(native.status.as_u16(), status);
         assert_eq!(native.headers["x-request-id"], "req_test");
@@ -256,10 +254,8 @@ async fn logout_preserves_both_success_shapes_and_metadata() {
 async fn logout_rejects_null_json_for_object_success() {
     use a13n::raw::apis::{auth_api, configuration::Configuration};
     let fixture = server(|_| Reply::json(200, Value::Null)).await;
-    let config = Configuration {
-        base_path: fixture.url.clone(),
-        ..Default::default()
-    };
+    let mut config = Configuration::default();
+    config.base_path.clone_from(&fixture.url);
     assert!(auth_api::logout(&config).await.is_err());
     assert!(matches!(
         a13n::raw::resources(&client(&fixture))
@@ -274,10 +270,8 @@ async fn logout_rejects_null_json_for_object_success() {
 async fn generated_app_filter_query_is_unquoted_and_omittable() {
     use a13n::raw::apis::{browsers_api, configuration::Configuration};
     let mut fixture = server(|_| Reply::json(200, sample("BrowserPage"))).await;
-    let config = Configuration {
-        base_path: fixture.url.clone(),
-        ..Default::default()
-    };
+    let mut config = Configuration::default();
+    config.base_path.clone_from(&fixture.url);
     browsers_api::list_browsers(&config, None, None, Some("demo.app"), None)
         .await
         .unwrap();

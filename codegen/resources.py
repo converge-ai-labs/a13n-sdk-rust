@@ -142,6 +142,18 @@ def resource_name(path: str) -> str:
     return "".join(pascal(part) for part in parts) + "Resource"
 
 
+def device_header(document: dict, operation: dict) -> str | None:
+    security = operation.get("security", document.get("security", []))
+    if not any("deviceCredential" in alternative for alternative in security):
+        return None
+    if security != [{"deviceCredential": []}]:
+        raise ValueError(f"Device credential must be the only auth scheme: {operation['operationId']}")
+    scheme = document["components"]["securitySchemes"]["deviceCredential"]
+    if scheme["type"] != "apiKey" or scheme["in"] != "header":
+        raise ValueError("Device credential must use a dedicated header")
+    return scheme["name"]
+
+
 def if_match_mode(operation: dict) -> str:
     match = operation.get("x-a13n-if-match")
     return ("required" if match["required"] else "conditional") if match is not None else "none"
@@ -177,6 +189,7 @@ def generate_resources(document: dict, output: Path) -> tuple[dict, list[dict]]:
             signature, result = signatures[snake(operation["operationId"])]
             op = dict(operation, path=path, relative=relative, verb=verb, signature=signature, result=result)
             op["parameters"] = item.get("parameters", []) + operation.get("parameters", [])
+            op["device_header"] = device_header(document, operation)
             operations.append(op)
             nodes[parent]["ops"].append(op)
     for key, node in nodes.items():
@@ -324,10 +337,15 @@ def generate_resources(document: dict, output: Path) -> tuple[dict, list[dict]]:
                 )
                 call.append(line if required else f"if let Some(value)=&options.{field} {{{line}}}")
             if scoped:
-                call.insert(1, "request=self.0.client.scoped_request(request,options.x_workspace_id.as_deref());")
+                call.insert(1, "request=self.0.client.scoped_request(request,options.x_workspace_id.as_deref())?;")
+            if op["device_header"]:
+                args.append("device_credential:&crate::Secret")
+                call.append(
+                    f"request=self.0.client.device_request(request,{json.dumps(op['device_header'])},device_credential)?;"
+                )
             media = op.get("requestBody", {}).get("content", {})
             if "application/json" in media:
-                excluded = {snake(p["name"]) for p in op["parameters"]} | {"configuration"}
+                excluded = {snake(p["name"]) for p in op["parameters"]} | {"configuration", "device_credential"}
                 body_type = next(t for param, t in op["signature"].items() if param not in excluded)
                 args.append(f"body:&{body_type}")
                 call.append("request=request.json(body);")

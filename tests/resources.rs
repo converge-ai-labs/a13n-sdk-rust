@@ -208,6 +208,7 @@ async fn explicit_workspace_header_replaces_session_default_once_and_unscoped_st
     })
     .await;
     let client = Client::builder(&server.url)
+        .session(Default::default(), || None)
         .workspace("workspace_A")
         .build()
         .unwrap();

@@ -14,17 +14,17 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum RunEnvironment {
-    #[serde(rename = "FreshRunEnvironment")]
-    FreshRunEnvironment(Box<models::FreshRunEnvironment>),
-    #[serde(rename = "ExistingRunEnvironment")]
-    ExistingRunEnvironment(Box<models::ExistingRunEnvironment>),
+    #[serde(rename = "fresh")]
+    Fresh(Box<models::FreshRunEnvironment>),
+    #[serde(rename = "existing")]
+    Existing(Box<models::ExistingRunEnvironment>),
     #[serde(rename = "none")]
     None(Box<models::NoPrimaryEnvironment>),
 }
 
 impl Default for RunEnvironment {
     fn default() -> Self {
-        Self::FreshRunEnvironment(Default::default())
+        Self::Fresh(Default::default())
     }
 }
 
@@ -34,11 +34,11 @@ impl<'de> Deserialize<'de> for RunEnvironment {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = serde_json::Value::deserialize(deserializer)?;
         match value.get("mode").and_then(serde_json::Value::as_str) {
-            Some("FreshRunEnvironment") => serde_json::from_value(value)
-                .map(Self::FreshRunEnvironment)
+            Some("fresh") => serde_json::from_value(value)
+                .map(Self::Fresh)
                 .map_err(serde::de::Error::custom),
-            Some("ExistingRunEnvironment") => serde_json::from_value(value)
-                .map(Self::ExistingRunEnvironment)
+            Some("existing") => serde_json::from_value(value)
+                .map(Self::Existing)
                 .map_err(serde::de::Error::custom),
             Some("none") => serde_json::from_value(value)
                 .map(Self::None)

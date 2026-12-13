@@ -222,10 +222,8 @@ async fn generated_native_nullable_responses_still_reject_invalid_json_and_nonnu
         }
     })
     .await;
-    let config = Configuration {
-        base_path: fixture.url.clone(),
-        ..Default::default()
-    };
+    let mut config = Configuration::default();
+    config.base_path.clone_from(&fixture.url);
     let response = usage_api::context_usage(&config, None, None, Some("none"), None)
         .await
         .unwrap();

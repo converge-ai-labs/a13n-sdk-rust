@@ -80,28 +80,13 @@ pub enum RealtimeEvent {
 impl Realtime {
     /// Redeem a single-use PCM ticket. Do not reuse tickets after disconnect.
     pub async fn connect(&self, ticket: RealtimeSessionTicket) -> Result<RealtimeSession, Error> {
-        if !ticket.websocket_path.starts_with('/')
-            || ticket.websocket_path.starts_with("//")
-            || ticket.websocket_path.contains('\\')
-            || ticket.subprotocol
-                != crate::generated::models::realtime_session_ticket::Subprotocol::A13nRealtimeV1
+        if ticket.subprotocol
+            != crate::generated::models::realtime_session_ticket::Subprotocol::A13nRealtimeV1
         {
             return Err(Error::InvalidInput);
         }
         let client = &self.0.client;
-        let base = client.base_url();
-        let mut url = base
-            .join(&ticket.websocket_path)
-            .map_err(|_| Error::InvalidInput)?;
-        if url.origin() != base.origin() || url.query().is_some() || url.fragment().is_some() {
-            return Err(Error::InvalidInput);
-        }
-        let scheme = if base.scheme() == "https" {
-            "wss"
-        } else {
-            "ws"
-        };
-        url.set_scheme(scheme).map_err(|_| Error::InvalidInput)?;
+        let url = websocket_url(client.base_url(), &ticket.websocket_path)?;
         let mut request = url
             .as_str()
             .into_client_request()
@@ -113,7 +98,7 @@ impl Realtime {
         request
             .headers_mut()
             .insert(SEC_WEBSOCKET_PROTOCOL, protocols);
-        let connector = if scheme == "wss" {
+        let connector = if url.scheme() == "wss" {
             Some(tls(client)?)
         } else {
             None
@@ -140,6 +125,47 @@ impl Realtime {
         })
     }
 }
+fn websocket_url(base: &url::Url, path: &str) -> Result<url::Url, Error> {
+    if !path.starts_with('/')
+        || path.contains("//")
+        || path.contains(['\\', '?', '#'])
+        || path.bytes().any(|byte| byte.is_ascii_control())
+    {
+        return Err(Error::InvalidInput);
+    }
+    // The route in the ticket is Service-relative, even when its path starts with `/`.
+    let prefix = base.path().trim_end_matches('/');
+    let lower = path.to_ascii_lowercase();
+    if lower.contains("%2f")
+        || lower.contains("%5c")
+        || lower
+            .split('/')
+            .any(|segment| matches!(segment.replace("%2e", ".").as_str(), "." | ".."))
+    {
+        return Err(Error::InvalidInput);
+    }
+    let mut url = base
+        .join(&format!("{prefix}{path}"))
+        .map_err(|_| Error::InvalidInput)?;
+    if url.origin() != base.origin()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !url
+            .path()
+            .strip_prefix(prefix)
+            .is_some_and(|suffix| suffix.starts_with('/'))
+    {
+        return Err(Error::InvalidInput);
+    }
+    let scheme = if base.scheme() == "https" {
+        "wss"
+    } else {
+        "ws"
+    };
+    url.set_scheme(scheme).map_err(|_| Error::InvalidInput)?;
+    Ok(url)
+}
+
 fn tls(client: &Client) -> Result<Connector, Error> {
     use rustls::pki_types::{CertificateDer, pem::PemObject};
     let mut roots = rustls::RootCertStore::empty();
@@ -183,6 +209,9 @@ impl RealtimeSession {
             .map_err(|_| Error::RealtimeConnection)
     }
     pub async fn input(&mut self, text: &str, asset_ids: &[String]) -> Result<(), Error> {
+        if text.trim().is_empty() && asset_ids.is_empty() {
+            return Err(Error::InvalidInput);
+        }
         self.command(json!({"type":"input","text":text,"asset_ids":asset_ids}))
             .await
     }
