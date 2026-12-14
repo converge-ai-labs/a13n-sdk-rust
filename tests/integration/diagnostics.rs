@@ -1,10 +1,9 @@
-#![cfg(feature = "raw")]
-mod common;
+use crate::common;
+use crate::common::{Reply, sample, server};
 use a13n::{
     Client, Error, ProtocolKind, TransportKind, TransportStage, raw::resources::*,
     streaming::StreamOptions,
 };
-use common::{Reply, sample, server};
 use std::{error::Error as _, time::Duration};
 
 fn redacted(error: &Error) {

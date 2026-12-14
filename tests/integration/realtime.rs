@@ -1,8 +1,6 @@
-#![cfg(feature = "realtime")]
-mod common;
+use crate::common::{Reply, sample, server};
 use a13n::{RealtimeEvent, models::RealtimeSessionTicket};
 use bytes::Bytes;
-use common::{Reply, sample, server};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tokio_tungstenite::{
@@ -31,8 +29,8 @@ async fn realtime_tls_handshake_keeps_the_service_base_path() {
     use tokio_rustls::TlsAcceptor;
 
     // Self-signed loopback material for this fixture only; the client validates TLS.
-    let cert = include_bytes!("fixtures/realtime-loopback-cert.pem");
-    let key = include_bytes!("fixtures/realtime-loopback-key.pem");
+    let cert = include_bytes!("../fixtures/realtime-loopback-cert.pem");
+    let key = include_bytes!("../fixtures/realtime-loopback-key.pem");
     let config = rustls::ServerConfig::builder()
         .with_no_client_auth()
         .with_single_cert(
@@ -116,7 +114,7 @@ async fn realtime_pcm_and_stop_use_the_ticket_and_fall_back_to_the_http_run() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     let http_origin = http.url.clone();
     let raw: Value =
-        serde_json::from_str(include_str!("../contract/realtime-stream.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../../contract/realtime-stream.schema.json")).unwrap();
     let definitions = &raw["$defs"];
     let limit_arms = definitions["LimitReason"]["anyOf"].as_array().unwrap();
     let mut reasons = definitions["RealtimeCompletionReason"]["enum"]

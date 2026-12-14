@@ -1,6 +1,5 @@
-mod common;
+use crate::common::{Reply, client, sample, server};
 use a13n::{Answer, Delivery, Error, RunStatus, ToolLoopConfig, models};
-use common::{Reply, client, sample, server};
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -385,26 +384,37 @@ fn run_and_thread_are_data_and_handles_can_cross_tasks() {
 
 #[tokio::test]
 async fn a_foreign_success_receipt_preserves_key_and_never_rebinds_chat() {
-    let mut fixture = server(|_| Reply::json(200, receipt("other-thread"))).await;
-    let sdk = client(&fixture);
-    let chat = sdk.agents().handle("agent").chat(Some("thread"));
-    let outcome = chat.submit("hello").idempotency_key("fixed-key").await;
-    assert!(
-        matches!(outcome, Err(Error::UnknownOutcome { idempotency_key, http_status: Some(200), cause, .. })
-        if idempotency_key == "fixed-key" && matches!(cause.as_ref(), Error::UnexpectedResponse(error)
-            if error.kind == a13n::ProtocolKind::InvalidReceipt && error.request_id.as_deref() == Some("req_test")))
-    );
-    assert_eq!(chat.thread_id().await.as_deref(), Some("thread"));
-    assert!(
-        fixture
-            .requests
-            .recv()
-            .await
-            .unwrap()
-            .target
-            .ends_with("/threads/thread/inbox")
-    );
-    assert!(fixture.requests.try_recv().is_err());
+    for (reply, kind) in [
+        (
+            Reply::json(200, receipt("other-thread")),
+            a13n::ProtocolKind::InvalidReceipt,
+        ),
+        (
+            Reply::bytes(200, "application/json", b"{".to_vec()),
+            a13n::ProtocolKind::InvalidJson,
+        ),
+    ] {
+        let mut fixture = server(move |_| reply.clone()).await;
+        let sdk = client(&fixture);
+        let chat = sdk.agents().handle("agent").chat(Some("thread"));
+        let outcome = chat.submit("hello").idempotency_key("fixed-key").await;
+        assert!(
+            matches!(outcome, Err(Error::UnknownOutcome { idempotency_key, http_status: Some(200), cause, .. })
+            if idempotency_key == "fixed-key" && matches!(cause.as_ref(), Error::UnexpectedResponse(error)
+                if error.kind == kind && error.request_id.as_deref() == Some("req_test")))
+        );
+        assert_eq!(chat.thread_id().await.as_deref(), Some("thread"));
+        assert!(
+            fixture
+                .requests
+                .recv()
+                .await
+                .unwrap()
+                .target
+                .ends_with("/threads/thread/inbox")
+        );
+        assert!(fixture.requests.try_recv().is_err());
+    }
 }
 
 #[tokio::test]

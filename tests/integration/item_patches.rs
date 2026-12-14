@@ -1,4 +1,4 @@
-mod common;
+use crate::common;
 use a13n::{
     Error, ProtocolKind, apply_item_patch,
     models::{Item, ItemPatch, ItemState},
@@ -22,7 +22,7 @@ struct Step {
 #[test]
 fn upstream_snapshot_cuts_and_patch_suffixes_match() {
     let scenarios: Vec<Scenario> =
-        serde_json::from_str(include_str!("fixtures/item-patches.json")).unwrap();
+        serde_json::from_str(include_str!("../fixtures/item-patches.json")).unwrap();
     assert_eq!(scenarios.len(), 2);
     for scenario in scenarios {
         let expected: HashMap<_, _> = scenario

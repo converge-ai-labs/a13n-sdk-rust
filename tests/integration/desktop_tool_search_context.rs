@@ -1,8 +1,6 @@
-#![cfg(feature = "raw")]
 //! Semantic boundaries introduced by Service 647371c. Desktop execution is mocked.
-mod common;
+use crate::common::{Reply, client, server};
 use a13n::{Patch, raw::models as m, raw::resources::*};
-use common::{Reply, client, server};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 

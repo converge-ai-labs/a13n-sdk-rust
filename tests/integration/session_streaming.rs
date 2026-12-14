@@ -1,10 +1,8 @@
-#![cfg(feature = "raw")]
-mod common;
+use crate::common::*;
 use a13n::{
     Error, ProtocolKind,
     streaming::{SessionFrame, SessionStreamOptions},
 };
-use common::*;
 use serde_json::{Value, json};
 use std::time::Duration;
 
@@ -25,9 +23,9 @@ fn frame(name: &str, value: Value) -> String {
 #[tokio::test]
 async fn session_schedule_and_occurrence_frames_preserve_native_payloads() {
     let schedule: Value =
-        serde_json::from_str(include_str!("fixtures/ScheduleEvent.json")).unwrap();
+        serde_json::from_str(include_str!("../fixtures/ScheduleEvent.json")).unwrap();
     let occurrence: Value =
-        serde_json::from_str(include_str!("fixtures/OccurrenceEvent.json")).unwrap();
+        serde_json::from_str(include_str!("../fixtures/OccurrenceEvent.json")).unwrap();
     let body = format!(
         "{}{}",
         frame("schedule", schedule.clone()),

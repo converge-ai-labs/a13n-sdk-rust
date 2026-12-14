@@ -1,7 +1,5 @@
-#![cfg(feature = "raw")]
-mod common;
+use crate::common::{Reply, client, sample, server};
 use a13n::{raw::models as m, raw::resources::*};
-use common::{Reply, client, sample, server};
 use serde_json::{Value, json};
 
 #[tokio::test]

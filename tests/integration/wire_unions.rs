@@ -27,7 +27,7 @@ fn assert_retained(input: &Value, output: &Value, site: &str) {
     }
 }
 
-include!("../src/generated/wire_tests.rs");
+include!("../../src/generated/wire_tests.rs");
 
 #[test]
 fn generated_inventory_covers_all_raw_union_sites() {
@@ -55,18 +55,18 @@ fn generated_inventory_covers_all_raw_union_sites() {
     }
     let mut expected = BTreeSet::new();
     for (name, input) in [
-        ("openapi.json", include_str!("../contract/openapi.json")),
+        ("openapi.json", include_str!("../../contract/openapi.json")),
         (
             "session-stream.schema.json",
-            include_str!("../contract/session-stream.schema.json"),
+            include_str!("../../contract/session-stream.schema.json"),
         ),
         (
             "thread-stream.schema.json",
-            include_str!("../contract/thread-stream.schema.json"),
+            include_str!("../../contract/thread-stream.schema.json"),
         ),
         (
             "realtime-stream.schema.json",
-            include_str!("../contract/realtime-stream.schema.json"),
+            include_str!("../../contract/realtime-stream.schema.json"),
         ),
     ] {
         visit(

@@ -1,10 +1,9 @@
-#![cfg(feature = "raw")]
-mod common;
+use crate::common;
+use crate::common::*;
 use a13n::{
     Error,
     streaming::{StreamOptions, ThreadFrame},
 };
-use common::*;
 use std::{
     sync::{
         Arc,

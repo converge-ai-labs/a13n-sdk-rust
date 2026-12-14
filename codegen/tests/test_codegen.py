@@ -468,6 +468,60 @@ def test_generated_cli_inventory_covers_exact_supported_operations() -> None:
     assert {"OIDCSignIn", "OIDCBrand", "AuthConfiguration"} <= set(schemas)
 
 
+def test_generated_dispatch_matrix_covers_each_transport_shape() -> None:
+    import re
+
+    from resource_tests import dispatch_shapes, representative_tests
+
+    document = codegen.project_operations(json.loads((ROOT / "contract/openapi.json").read_text()))
+    tests = [
+        {
+            "op": {
+                **operation,
+                "verb": method,
+                "parameters": item.get("parameters", []) + operation.get("parameters", []),
+                "device_header": codegen.device_header(document, operation),
+            }
+        }
+        for item in document["paths"].values()
+        for method, operation in item.items()
+        if method in {"get", "post", "put", "patch", "delete"}
+    ]
+    selected = representative_tests(tests)
+    assert selected == representative_tests(tests[::-1])
+    shapes = set().union(*(dispatch_shapes(test["op"]) for test in selected))
+    assert shapes == set().union(*(dispatch_shapes(test["op"]) for test in tests))
+    assert {
+        "method:get",
+        "method:post",
+        "method:put",
+        "method:patch",
+        "method:delete",
+        "path:string",
+        "query:string",
+        "body:json",
+        "body:multipart",
+        "body:binary",
+        "response:binary",
+        "status:204",
+        "status:303",
+        "workspace:scoped",
+        "workspace:unscoped",
+        "device:claim_client_pairing",
+        "device:recognize_client_pairing",
+        "if-match:required",
+        "if-match:conditional",
+        "idempotency-key",
+    } <= shapes
+    rust = (ROOT / "src/generated/resource_tests.rs").read_text()
+    emitted = re.findall(r"async fn (\w+)\(", rust)
+    assert len(emitted) <= 25
+    assert emitted.count("raw_keyed_write_is_not_retried") == 1
+    assert sorted(name for name in emitted if name != "raw_keyed_write_is_not_retried") == [
+        test["op"]["operationId"] for test in selected
+    ]
+
+
 def test_overlay_covers_every_operation_and_rejects_collisions() -> None:
     import pytest
 

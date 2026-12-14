@@ -1,8 +1,6 @@
-#![cfg(feature = "raw")]
 //! Semantic regressions for the pinned Service beyond generated operation coverage.
-mod common;
+use crate::common::{Reply, client, sample, server};
 use a13n::{Patch, raw::models as m, raw::resources::*};
-use common::{Reply, client, sample, server};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 

@@ -1,7 +1,5 @@
-#![cfg(feature = "raw")]
-mod common;
+use crate::common::*;
 use a13n::raw::resources::ThreadRunsListOptions;
-use common::*;
 use serde_json::json;
 
 #[tokio::test]

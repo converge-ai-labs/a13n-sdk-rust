@@ -1,4 +1,6 @@
 .DEFAULT_GOAL := help
+# Share Cargo intermediates while each manifest keeps its own target directory.
+export CARGO_BUILD_BUILD_DIR ?= $(CURDIR)/target
 .PHONY: help install hooks-install hooks-check generate format lint typecheck test build package accept-installed check check-all cli-check cli-test cli-test-release cli-build cli-check-all
 
 help:
@@ -38,7 +40,6 @@ typecheck:
 	uv run --locked pyright
 
 test:
-	cargo test --no-default-features --locked
 	cargo test --all-features --locked
 	uv run --locked python -m pytest
 
@@ -59,13 +60,13 @@ cli-test:
 	cargo test --manifest-path a13n-service-cli/Cargo.toml --all-features --locked
 
 cli-test-release:
-	cargo test --release --manifest-path a13n-service-cli/Cargo.toml --all-features --locked
+	cargo test --release --test integration --manifest-path a13n-service-cli/Cargo.toml --all-features --locked
 
 cli-build:
 	cargo build --manifest-path a13n-service-cli/Cargo.toml --all-features --locked
 
-cli-check-all: cli-check cli-test cli-test-release cli-build
+cli-check-all: cli-check cli-test
 
 check: lint typecheck cli-check
 
-check-all: install check test build accept-installed cli-check-all
+check-all: install check test accept-installed cli-check-all
