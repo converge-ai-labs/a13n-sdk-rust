@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   acceptance:
-    name: Pinned Service SDK and CLI acceptance
+    name: Service 0.20.0 SDK and CLI acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -44,11 +44,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: converge-ai-labs/agent-foundation
-          ref: 3de0b8f210682c36b029b4d2a5b3e45bf971b5bf
+          ref: 59e5036e137d28244ac2d2902adce03142571487
           path: _sdk_env
           persist-credentials: false
-          fetch-depth: 0
-      - name: Build and run the pinned Service source and verify teardown
+          sparse-checkout: |
+            dev/sdk_env
+            dev/fixtures
+      - name: Run the published Service 0.20.0 image and verify teardown
         working-directory: _sdk_env
         shell: bash
         run: |
@@ -100,7 +102,9 @@ jobs:
             set +m
             # Keep the pipeline and log sink alive while the interrupted runner tears down Service.
             trap ':' INT
-            python3 -m dev.sdk_env run --source-ref 3de0b8f210682c36b029b4d2a5b3e45bf971b5bf --profile human --cwd "$GITHUB_WORKSPACE" --timeout 900 -- \
+            python3 -m dev.sdk_env run \
+              --image ghcr.io/converge-ai-labs/a13n-service@sha256:0bf58c0e67533b8689964f59f1c56cb0c4e34790a3f6c3e48d18e40586d68b60 \
+              --profile human --cwd "$GITHUB_WORKSPACE" --timeout 900 -- \
               bash -ec '
                 while [[ ! -f "$1" ]]; do
                   if ! kill -0 "$2" 2>/dev/null && [[ ! -f "$1" ]]; then
