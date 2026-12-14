@@ -402,12 +402,14 @@ mod tests {
             .collect();
         assert_eq!(expected, actual);
         assert_eq!(actual.len(), generated::OPERATIONS.len());
+        // Parse in place instead of cloning the full generated command tree per route.
+        let mut root = command();
         for (name, _, _) in generated::OPERATIONS {
             let arguments = std::iter::once("a13n-service-cli".to_owned())
                 .chain(name.split_whitespace().map(str::to_owned))
                 .chain(std::iter::once("--schema".to_owned()));
-            let matches = command()
-                .try_get_matches_from(arguments)
+            let matches = root
+                .try_get_matches_from_mut(arguments)
                 .unwrap_or_else(|error| panic!("{name}: {error}"));
             let (index, leaf) = generated::selected(&matches).expect("dispatch mapping");
             assert!(leaf.get_flag("schema"));
@@ -417,10 +419,11 @@ mod tests {
     }
     #[test]
     fn binary_operation_metadata_matches_generated_output_arguments() {
+        let root = command();
         for (index, (name, _, _)) in generated::OPERATIONS.iter().enumerate() {
-            let mut definition = command();
+            let mut definition = &root;
             for segment in name.split_whitespace() {
-                definition = definition.find_subcommand(segment).unwrap().clone();
+                definition = definition.find_subcommand(segment).unwrap();
             }
             let has_output = definition
                 .get_arguments()

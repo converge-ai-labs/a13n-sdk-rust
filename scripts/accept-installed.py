@@ -1,7 +1,8 @@
 """Accept the packaged Rust SDK as an independent, extracted-crate consumer.
 
-Run with --offline for the local TCP/serialization checks. Without it, the
-caller must provide the pinned disposable Service fixture through A13N_* variables.
+Run with --check-only for offline package, feature, and Clippy checks, or
+--offline to also run the local TCP/serialization checks. Live execution requires
+the pinned disposable Service fixture through A13N_* variables.
 Use --prepare-only --prepared-dir to compile before starting the fixture, then
 --prepared-dir alone to run acceptance without invoking Cargo.
 """
@@ -97,9 +98,9 @@ def write_examples(consumer: Path) -> int:
     return count
 
 
-def build_binary(consumer: Path, package: Path, env: dict[str, str]) -> Path:
+def compile_artifacts(consumer: Path, package: Path, env: dict[str, str], *args: str) -> Path | None:
     output = subprocess.check_output(
-        ["cargo", "build", "--bin", BINARY, "--locked", "--offline", "--message-format=json-render-diagnostics"],
+        ["cargo", *args],
         cwd=consumer,
         env=env,
         text=True,
@@ -120,15 +121,36 @@ def build_binary(consumer: Path, package: Path, env: dict[str, str]) -> Path:
             binary = Path(artifact["executable"])
     if not compiled_sdk:
         raise AssertionError("Cargo did not compile the extracted SDK")
-    if binary is None or not binary.resolve().is_relative_to(Path(env["CARGO_TARGET_DIR"])):
-        raise AssertionError("Cargo did not build the installed-crate acceptance binary in its own target")
     print("Cargo compiled the SDK from the fresh archive extraction", flush=True)
     return binary
 
 
+def build_binary(consumer: Path, package: Path, env: dict[str, str]) -> Path:
+    binary = compile_artifacts(
+        consumer,
+        package,
+        env,
+        "build",
+        "--bin",
+        BINARY,
+        "--locked",
+        "--offline",
+        "--message-format=json-render-diagnostics",
+    )
+    if binary is None or not binary.resolve().is_relative_to(Path(env["CARGO_TARGET_DIR"])):
+        raise AssertionError("Cargo did not build the installed-crate acceptance binary in its own target")
+    return binary
+
+
 def prepare(
-    directory: Path, archive_path: Path, build_dir: Path, *, offline: bool, skip_examples: bool
-) -> tuple[Path, Path]:
+    directory: Path,
+    archive_path: Path,
+    build_dir: Path,
+    *,
+    offline: bool,
+    skip_examples: bool,
+    check_only: bool = False,
+) -> tuple[Path, Path | None]:
     package = package_from(archive_path, directory)
     consumer = directory / "consumer"
     (consumer / "src").mkdir(parents=True)
@@ -154,17 +176,19 @@ def prepare(
         timeout=480,
     )
     verify_consumer(consumer, package)
-    if offline:
+    if offline or check_only:
         check_feature_matrix(consumer, env)
     count = None if skip_examples else write_examples(consumer)
-    if offline or count is not None:
-        cargo(
+    if offline or check_only or count is not None:
+        compile_artifacts(
             consumer,
+            package,
             env,
             "clippy",
             "--bins",
             "--locked",
             "--offline",
+            "--message-format=json-render-diagnostics",
             "--",
             "-D",
             "warnings",
@@ -173,7 +197,7 @@ def prepare(
         )
     if count is not None:
         print(f"Installed crate checked {count} complete documentation examples", flush=True)
-    return package, build_binary(consumer, package, env)
+    return package, None if check_only else build_binary(consumer, package, env)
 
 
 def receipt(directory: Path, package: Path, binary: Path) -> dict[str, object]:
@@ -211,6 +235,9 @@ def run_binary(binary: Path, directory: Path, *, offline: bool) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument(
+        "--check-only", action="store_true", help="Check the packaged crate without linking or running it"
+    )
     parser.add_argument("--archive", type=Path, help="Use an already packaged SDK instead of running cargo package")
     parser.add_argument(
         "--build-dir", "--target-dir", type=Path, help="Shared Cargo intermediate build directory (default: target)"
@@ -221,6 +248,8 @@ def main() -> None:
         "--skip-examples", action="store_true", help="Skip documentation examples when building the consumer"
     )
     args = parser.parse_args()
+    if args.check_only and (args.prepare_only or args.prepared_dir is not None or args.skip_examples):
+        parser.error("--check-only cannot be combined with --prepare-only, --prepared-dir, or --skip-examples")
     prepared = args.prepared_dir
     if args.prepare_only and prepared is None:
         parser.error("--prepare-only requires --prepared-dir")
@@ -263,6 +292,7 @@ def main() -> None:
             package, binary = prepare(
                 directory, archive_path, build_dir, offline=args.offline, skip_examples=args.skip_examples
             )
+            assert binary is not None
             (directory / RECEIPT).write_text(json.dumps(receipt(directory, package, binary)) + "\n")
         except BaseException:
             shutil.rmtree(directory)
@@ -273,8 +303,17 @@ def main() -> None:
     scratch.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="a13n-rust-consumer-", dir=scratch) as name:
         directory = Path(name)
-        _, binary = prepare(directory, archive_path, build_dir, offline=args.offline, skip_examples=args.skip_examples)
-        run_binary(binary, directory, offline=args.offline)
+        _, binary = prepare(
+            directory,
+            archive_path,
+            build_dir,
+            offline=args.offline,
+            skip_examples=args.skip_examples,
+            check_only=args.check_only,
+        )
+        if not args.check_only:
+            assert binary is not None
+            run_binary(binary, directory, offline=args.offline)
 
 
 if __name__ == "__main__":

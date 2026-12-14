@@ -55,6 +55,8 @@ pub mod models {
 pub mod raw {
     pub use crate::client::{CallError, Response};
     pub use crate::generated::{apis, models};
+    #[doc(hidden)]
+    pub use crate::request::retry_delay;
     pub mod resources {
         pub use crate::resources::*;
     }

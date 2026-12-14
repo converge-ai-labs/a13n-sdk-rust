@@ -40,8 +40,8 @@ def test_feature_matrix_checks_every_graph_for_preserve_order(accept_installed, 
         accept_installed.check_feature_matrix(tmp_path, {})
 
 
-@pytest.mark.parametrize("live_prepare", [False, True])
-def test_prepare_checks_examples_and_builds_one_binary(accept_installed, tmp_path, monkeypatch, live_prepare):
+@pytest.mark.parametrize("mode", ["offline", "live", "check-only"])
+def test_prepare_checks_examples_and_only_builds_for_execution(accept_installed, tmp_path, monkeypatch, mode):
     package = tmp_path / "package-test" / accept_installed.PACKAGE
     (package / "src").mkdir(parents=True)
     (package / "src/lib.rs").touch()
@@ -51,37 +51,68 @@ def test_prepare_checks_examples_and_builds_one_binary(accept_installed, tmp_pat
     monkeypatch.setattr(accept_installed.subprocess, "run", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(accept_installed, "check_feature_matrix", lambda *_args: commands.append("trees"))
 
-    def cargo(consumer, env, *args):
+    def compile_artifacts(consumer, extracted, env, *args):
+        assert extracted == package
         assert (consumer / "src/bin").is_dir()
         assert env["CARGO_BUILD_BUILD_DIR"] == str(tmp_path / "cache")
         commands.append(args)
 
     def build(consumer, extracted, env):
         assert extracted == package
-        assert (consumer / "src/bin").is_dir() == (not live_prepare)
+        assert (consumer / "src/bin").is_dir() == (mode != "live")
         assert env["CARGO_BUILD_BUILD_DIR"] == str(tmp_path / "cache")
         assert env["CARGO_TARGET_DIR"] == str(tmp_path / "target")
         commands.append("build")
         return binary
 
-    monkeypatch.setattr(accept_installed, "cargo", cargo)
+    monkeypatch.setattr(accept_installed, "compile_artifacts", compile_artifacts)
     monkeypatch.setattr(accept_installed, "build_binary", build)
     assert accept_installed.prepare(
         tmp_path,
         tmp_path / "archive.crate",
         tmp_path / "cache",
-        offline=not live_prepare,
-        skip_examples=live_prepare,
-    ) == (package, binary)
-    expected = (
-        []
-        if live_prepare
-        else [
-            "trees",
-            ("clippy", "--bins", "--locked", "--offline", "--", "-D", "warnings", "-D", "clippy::large_enum_variant"),
-        ]
-    )
-    assert commands == [*expected, "build"]
+        offline=mode == "offline",
+        skip_examples=mode == "live",
+        check_only=mode == "check-only",
+    ) == (package, None if mode == "check-only" else binary)
+    expected = []
+    if mode != "live":
+        expected.extend(
+            [
+                "trees",
+                (
+                    "clippy",
+                    "--bins",
+                    "--locked",
+                    "--offline",
+                    "--message-format=json-render-diagnostics",
+                    "--",
+                    "-D",
+                    "warnings",
+                    "-D",
+                    "clippy::large_enum_variant",
+                ),
+            ]
+        )
+    if mode != "check-only":
+        expected.append("build")
+    assert commands == expected
+
+
+def test_check_only_packages_but_does_not_run_the_consumer(accept_installed, tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(accept_installed, "ROOT", tmp_path)
+    monkeypatch.setattr(accept_installed, "cargo", lambda _cwd, _env, *args: calls.append(args[0]))
+
+    def prepare(_directory, _archive, _build_dir, **options):
+        assert options == {"offline": False, "skip_examples": False, "check_only": True}
+        calls.append("check")
+        return tmp_path / "extraction", None
+
+    monkeypatch.setattr(accept_installed, "prepare", prepare)
+    monkeypatch.setattr(sys, "argv", ["accept-installed.py", "--check-only"])
+    accept_installed.main()
+    assert calls == ["package", "check"]
 
 
 def test_each_extraction_has_its_own_cargo_package_identity(accept_installed, tmp_path):
@@ -96,9 +127,10 @@ def test_each_extraction_has_its_own_cargo_package_identity(accept_installed, tm
     assert (first / "src/lib.rs").read_text() == (second / "src/lib.rs").read_text() == marker.read_text()
 
 
+@pytest.mark.parametrize("check_only", [False, True])
 @pytest.mark.parametrize("source, fresh", [("archive", False), ("archive", True), ("checkout", False)])
 def test_shared_cargo_cache_cannot_supply_a_stale_or_checkout_sdk(
-    accept_installed, tmp_path, monkeypatch, source, fresh
+    accept_installed, tmp_path, monkeypatch, check_only, source, fresh
 ):
     extracted = tmp_path / "package-independent" / accept_installed.PACKAGE
     final_target = tmp_path / "target"
@@ -108,16 +140,26 @@ def test_shared_cargo_cache_cannot_supply_a_stale_or_checkout_sdk(
     cargo_events = [
         {"reason": "compiler-artifact", "target": {"name": "serde"}, "fresh": True},
         {"reason": "compiler-artifact", "target": {"name": "a13n"}, "fresh": fresh, "manifest_path": str(manifest)},
-        {"reason": "compiler-artifact", "target": {"name": accept_installed.BINARY}, "executable": str(binary)},
+        {
+            "reason": "compiler-artifact",
+            "target": {"name": accept_installed.BINARY},
+            "executable": None if check_only else str(binary),
+        },
     ]
     monkeypatch.setattr(
         accept_installed.subprocess, "check_output", lambda *_args, **_kwargs: "\n".join(map(json.dumps, cargo_events))
     )
+
+    def compile_sdk():
+        if check_only:
+            return accept_installed.compile_artifacts(tmp_path / "consumer", extracted, env, "clippy")
+        return accept_installed.build_binary(tmp_path / "consumer", extracted, env)
+
     if source == "archive" and not fresh:
-        assert accept_installed.build_binary(tmp_path / "consumer", extracted, env) == binary
+        assert compile_sdk() == (None if check_only else binary)
     else:
         with pytest.raises(AssertionError, match="compile a13n from this archive extraction"):
-            accept_installed.build_binary(tmp_path / "consumer", extracted, env)
+            compile_sdk()
 
 
 def write_prepared_consumer(accept_installed, directory):

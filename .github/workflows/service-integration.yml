@@ -33,15 +33,13 @@ jobs:
         with:
           enable-cache: true
       - uses: dtolnay/rust-toolchain@1.97.0
-        with:
-          components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: service-integration
           workspaces: |
             . -> target
             a13n-service-cli -> target
-          # Workspace targets are pruned against individual dependency graphs.
+          # Cache SDK intermediates separately from the CLI's native target cache.
           cache-directories: tmp/cargo-build
       - uses: actions/checkout@v6
         with:
@@ -90,6 +88,7 @@ jobs:
             }
             trap 'finish "$?"' EXIT
             cd "$GITHUB_WORKSPACE"
+            export CARGO_BUILD_JOBS=2
             make install
             cargo package --no-verify --locked --allow-dirty --offline
             make cli-build

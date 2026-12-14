@@ -39,6 +39,9 @@ mod realtime;
 #[path = "integration/resources.rs"]
 mod resources;
 #[cfg(feature = "raw")]
+#[path = "integration/retry_after.rs"]
+mod retry_after;
+#[cfg(feature = "raw")]
 #[path = "integration/run_listings.rs"]
 mod run_listings;
 #[cfg(feature = "raw")]
