@@ -1,13 +1,11 @@
-#![cfg(feature = "raw")]
 //! Behavioral coverage for the current Service snapshot's new native shapes.
-mod common;
+use crate::common::{Reply, client, sample, server};
 use a13n::{
     Patch,
     raw::models,
     raw::resources::SessionMessageAuthorsListOptions,
     streaming::{StreamOptions, ThreadFrame},
 };
-use common::{Reply, client, sample, server};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 

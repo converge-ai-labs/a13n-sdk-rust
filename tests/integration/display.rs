@@ -1,12 +1,10 @@
-#![cfg(feature = "raw")]
-mod common;
+use crate::common::*;
 use a13n::{
     Error,
     raw::models,
     raw::resources::RunItemsGetOptions,
     streaming::{StreamOptions, ThreadFrame},
 };
-use common::*;
 use serde_json::{Value, json};
 
 fn window(complete: bool, ordinals: &[i32]) -> Value {

@@ -1,4 +1,4 @@
-// Generated from raw OpenAPI and stream schemas. Included by tests/wire_unions.rs.
+// Generated from raw OpenAPI and stream schemas. Included by tests/integration/wire_unions.rs.
 #[test]
 fn wire_1() {
     const SITE: &str =

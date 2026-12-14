@@ -1,7 +1,6 @@
-#![cfg(feature = "raw")]
-mod common;
+use crate::common;
+use crate::common::*;
 use a13n::{raw::models, raw::resources::*, *};
-use common::*;
 use serde_json::json;
 use std::{
     sync::{

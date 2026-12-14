@@ -66,11 +66,9 @@ async fn more(socket: &mut TcpStream, raw: &mut Vec<u8>) -> bool {
     raw.extend_from_slice(&bytes[..n]);
     n > 0
 }
-async fn serve(
-    mut socket: TcpStream,
-    sender: mpsc::UnboundedSender<Request>,
-    handler: Arc<impl Fn(&Request) -> Reply + Send + Sync + 'static>,
-) {
+type Handler = Arc<dyn Fn(&Request) -> Reply + Send + Sync>;
+
+async fn serve(mut socket: TcpStream, sender: mpsc::UnboundedSender<Request>, handler: Handler) {
     let mut raw = Vec::new();
     let end = loop {
         if let Some(i) = raw.windows(4).position(|v| v == b"\r\n\r\n") {
@@ -151,10 +149,12 @@ async fn serve(
     }
 }
 pub async fn server(handler: impl Fn(&Request) -> Reply + Send + Sync + 'static) -> Server {
+    server_boxed(Arc::new(handler)).await
+}
+async fn server_boxed(handler: Handler) -> Server {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/prefix", listener.local_addr().unwrap());
     let (sender, requests) = mpsc::unbounded_channel();
-    let handler = Arc::new(handler);
     let task = tokio::spawn(async move {
         let mut children = JoinSet::new();
         loop {
@@ -236,9 +236,10 @@ pub fn sample(name: &str) -> Value {
             _ => json!({}),
         }
     }
-    let document: Value = serde_json::from_str(include_str!("../contract/openapi.json")).unwrap();
+    let document: Value =
+        serde_json::from_str(include_str!("../../contract/openapi.json")).unwrap();
     let session: Value =
-        serde_json::from_str(include_str!("../contract/session-stream.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../../contract/session-stream.schema.json")).unwrap();
     let defs = if document["components"]["schemas"].get(name).is_some() {
         &document["components"]["schemas"]
     } else {

@@ -1,5 +1,4 @@
-#![cfg(feature = "raw")]
-mod common;
+use crate::common::*;
 use a13n::{
     Patch, Secret,
     raw::CallError,
@@ -8,7 +7,6 @@ use a13n::{
         models::*,
     },
 };
-use common::*;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 fn roundtrip<T: DeserializeOwned + Serialize>(value: Value) {

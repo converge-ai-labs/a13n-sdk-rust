@@ -196,7 +196,7 @@ def select_variant(model: str, code: str, index: int, key: str, tag: str | None,
 def generate_wire_tests(raw: dict, streams: dict, tests: list[dict], output: Path) -> None:
     models = enum_models(output)
     operations = {(test["op"]["path"], test["op"]["verb"]): test for test in tests}
-    lines = ["// Generated from raw OpenAPI and stream schemas. Included by tests/wire_unions.rs."]
+    lines = ["// Generated from raw OpenAPI and stream schemas. Included by tests/integration/wire_unions.rs."]
     inventory = []
     for source, document in {"openapi.json": raw, **streams}.items():
         definitions = document["components"]["schemas"] if source == "openapi.json" else document["$defs"]

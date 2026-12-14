@@ -20,9 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      CARGO_BUILD_JOBS: '2'
-      RUST_TEST_THREADS: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_BUILD_BUILD_DIR: ${{ github.workspace }}/tmp/cargo-build
     steps:
       - uses: actions/checkout@v6
         with:
@@ -34,18 +33,14 @@ jobs:
         with:
           enable-cache: true
       - uses: dtolnay/rust-toolchain@1.97.0
-        with:
-          components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
+          shared-key: service-integration
           workspaces: |
             . -> target
             a13n-service-cli -> target
-      - name: Package SDK and build CLI
-        run: |
-          make install
-          cargo package --no-verify --locked --allow-dirty --offline
-          make cli-build
+          # Cache SDK intermediates separately from the CLI's native target cache.
+          cache-directories: tmp/cargo-build
       - uses: actions/checkout@v6
         with:
           repository: converge-ai-labs/agent-foundation
@@ -58,10 +53,89 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          log="$RUNNER_TEMP/a13n-service-integration.log"
+          handoff=$(mktemp -d "$RUNNER_TEMP/rust-preparation.XXXXXX")
+          log="$handoff/service.log"
+          prepare_log="$handoff/prepare.log"
+          prepared="$handoff/consumer"
+          prepare_status="$handoff/status"
+          prepare_pid=
+          service_pid=
+
+          stop_preparation() {
+            kill -TERM -- "-$prepare_pid" 2>/dev/null || true
+          }
+          cleanup() {
+            trap '' INT TERM
+            if [[ -n "$prepare_pid" ]]; then stop_preparation; fi
+            if [[ -n "$service_pid" ]]; then
+              kill -INT -- "-$service_pid" 2>/dev/null || true
+              wait "$service_pid" || true
+            fi
+            if [[ -n "$prepare_pid" ]]; then wait "$prepare_pid" || true; fi
+            rm -rf -- "$handoff"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+
+          # Use separate process groups and wait in the entry shell so its signal traps run promptly.
+          set -m
+          (
+            set +m
+            finish() {
+              printf '%s\n' "$1" > "$prepare_status.tmp"
+              mv -- "$prepare_status.tmp" "$prepare_status"
+            }
+            trap 'finish "$?"' EXIT
+            cd "$GITHUB_WORKSPACE"
+            export CARGO_BUILD_JOBS=2
+            make install
+            cargo package --no-verify --locked --allow-dirty --offline
+            make cli-build
+            uv run --locked python scripts/accept-installed.py \
+              --archive target/package/a13n-0.0.0.crate --prepare-only --prepared-dir "$prepared" --skip-examples
+          ) > "$prepare_log" 2>&1 &
+          prepare_pid=$!
+          (
+            set +m
+            # Keep the pipeline and log sink alive while the interrupted runner tears down Service.
+            trap ':' INT
+            python3 -m dev.sdk_env run --source-ref 3de0b8f210682c36b029b4d2a5b3e45bf971b5bf --profile human --cwd "$GITHUB_WORKSPACE" --timeout 900 -- \
+              bash -ec '
+                while [[ ! -f "$1" ]]; do
+                  if ! kill -0 "$2" 2>/dev/null && [[ ! -f "$1" ]]; then
+                    cat "$3"
+                    echo "Rust preparation exited without a status" >&2
+                    exit 1
+                  fi
+                  sleep 0.2
+                done
+                cat "$3"
+                read -r status < "$1"
+                if (( status != 0 )); then exit "$status"; fi
+                uv run --locked python scripts/accept-installed.py --prepared-dir "$4"
+                uv run --locked python scripts/accept-cli.py
+              ' _ "$prepare_status" "$prepare_pid" "$prepare_log" "$prepared" \
+              2>&1 | (trap '' INT; exec tee "$log")
+          ) &
+          service_pid=$!
+          set +m
+
           status=0
-          python3 -m dev.sdk_env run --source-ref 3de0b8f210682c36b029b4d2a5b3e45bf971b5bf --profile human --cwd "$GITHUB_WORKSPACE" --timeout 900 -- \
-            bash -ec 'uv run --locked python scripts/accept-installed.py --archive target/package/a13n-0.0.0.crate && uv run --locked python scripts/accept-cli.py' \
-            2>&1 | tee "$log" || status=$?
-          bash "$GITHUB_WORKSPACE/scripts/verify-service-cleanup.sh" "$log"
+          wait "$service_pid" || status=$?
+          service_pid=
+          if [[ ! -f "$prepare_status" ]]; then
+            stop_preparation
+            cat "$prepare_log" || true
+          fi
+          prepare_exit=0
+          wait "$prepare_pid" || prepare_exit=$?
+          prepare_pid=
+          if (( status == 0 )); then status=$prepare_exit; fi
+          cleanup_status=0
+          bash "$GITHUB_WORKSPACE/scripts/verify-service-cleanup.sh" "$log" || cleanup_status=$?
+          if (( status == 0 )); then status=$cleanup_status; fi
           exit "$status"
+      - name: Prune shared build directory before saving the cache
+        if: always()
+        run: python3 scripts/prune-cargo-build-cache.py tmp/cargo-build

@@ -1,6 +1,5 @@
-mod common;
+use crate::common::{Reply, client, sample, server};
 use a13n::{Client, Error, Patch, models};
-use common::{Reply, client, sample, server};
 use futures_util::{StreamExt, pin_mut};
 use serde_json::{Value, json};
 use std::{

@@ -1,12 +1,10 @@
-#![cfg(feature = "raw")]
-mod common;
-include!("../src/generated/resource_tests.rs");
+include!("../../src/generated/resource_tests.rs");
 
 #[test]
 fn inventory_covers_the_exact_pinned_operations() {
     use std::collections::BTreeSet;
     let document: serde_json::Value =
-        serde_json::from_str(include_str!("../contract/openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../contract/openapi.json")).unwrap();
     let mut expected = BTreeSet::new();
     let mut excluded = BTreeSet::new();
     for (path, item) in document["paths"].as_object().unwrap() {

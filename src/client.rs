@@ -1,4 +1,5 @@
 use crate::{ProtocolError, ProtocolKind, TransportError, TransportStage};
+use bytes::Bytes;
 use reqwest::{Method, Url, header};
 use serde::{Serialize, Serializer, de::DeserializeOwned};
 use serde_json::Value;
@@ -18,6 +19,26 @@ pub struct Response<T> {
     pub data: T,
     pub status: reqwest::StatusCode,
     pub headers: header::HeaderMap,
+}
+
+impl Response<Option<Bytes>> {
+    pub(crate) fn decode_json<T: DeserializeOwned + Default>(self) -> Result<Response<T>, Error> {
+        let data = match self.data {
+            None => T::default(),
+            Some(raw) => serde_json::from_slice(&raw).map_err(|_| {
+                ProtocolError::response(
+                    ProtocolKind::InvalidJson,
+                    self.status.as_u16(),
+                    &self.headers,
+                )
+            })?,
+        };
+        Ok(Response {
+            data,
+            status: self.status,
+            headers: self.headers,
+        })
+    }
 }
 
 /// Credentials serialize only through the authenticated transport.
@@ -694,23 +715,24 @@ impl Client {
         request: reqwest::RequestBuilder,
         statuses: &[u16],
     ) -> Result<Response<T>, Error> {
+        self.json_bytes(request, statuses).await?.decode_json()
+    }
+    pub(crate) async fn json_bytes(
+        &self,
+        request: reqwest::RequestBuilder,
+        statuses: &[u16],
+    ) -> Result<Response<Option<Bytes>>, Error> {
         self.observe(async {
             let mut response = self.send(request, statuses).await?;
-            let data = if response.status.as_u16() == 204 || response.status.as_u16() == 303 {
-                T::default()
+            let data = if matches!(response.status.as_u16(), 204 | 303) {
+                None
             } else {
                 let raw = read_bounded(
                     response.response.as_mut().ok_or(Error::Closed)?,
                     self.inner.response_limit,
                 )
                 .await?;
-                serde_json::from_slice(&raw).map_err(|_| {
-                    ProtocolError::response(
-                        ProtocolKind::InvalidJson,
-                        response.status.as_u16(),
-                        &response.headers,
-                    )
-                })?
+                Some(raw.into())
             };
             Ok(Response {
                 data,

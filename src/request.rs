@@ -1,10 +1,11 @@
 //! Request dispatch and the cursor loop shared by generated builders.
 use crate::{
-    BinaryResponse, Client, Error, ProtocolError, ProtocolKind, UploadFile, client::text_header,
+    BinaryResponse, Client, Error, ProtocolError, ProtocolKind, UploadFile,
+    client::{Response, text_header},
     resources::query,
 };
 use bytes::{Bytes, BytesMut};
-use futures_util::{Stream, TryStreamExt, future::BoxFuture, stream};
+use futures_util::{Stream, TryStreamExt, stream};
 use reqwest::{Method, RequestBuilder, StatusCode, header::HeaderMap};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
@@ -89,6 +90,36 @@ enum Body {
     Multipart(UploadFile),
     EncodedMultipart { content_type: String, bytes: Bytes },
     Invalid,
+}
+
+type JsonReceiver<'a> = dyn FnMut(Response<Option<Bytes>>) -> Result<(), Error> + Send + 'a;
+
+enum Receiver<'a> {
+    Json(&'a mut JsonReceiver<'a>),
+    Binary(&'a mut Option<BinaryResponse>),
+}
+impl Receiver<'_> {
+    async fn receive(
+        &mut self,
+        client: &Client,
+        request: RequestBuilder,
+        statuses: &[u16],
+    ) -> Result<StatusCode, Error> {
+        match self {
+            Self::Json(decode) => {
+                let response = client.json_bytes(request, statuses).await?;
+                let status = response.status;
+                decode(response)?;
+                Ok(status)
+            }
+            Self::Binary(output) => {
+                let response = client.send(request, statuses).await?;
+                let status = response.status;
+                **output = Some(response);
+                Ok(status)
+            }
+        }
+    }
 }
 
 pub(crate) struct Request {
@@ -239,14 +270,7 @@ impl Request {
         };
         if safe { self.client.max_retries() } else { 0 }
     }
-    async fn dispatch<T>(
-        mut self,
-        send: impl Fn(
-            Client,
-            RequestBuilder,
-            &'static [u16],
-        ) -> BoxFuture<'static, Result<RawResponse<T>, Error>>,
-    ) -> Result<RawResponse<T>, Error> {
+    async fn dispatch(mut self, mut receiver: Receiver<'_>) -> Result<(), Error> {
         let client = self.client.clone();
         let key = self.key()?;
         let deadline = self.deadline();
@@ -276,13 +300,17 @@ impl Request {
         let mut work = async |transport: &Client| {
             for attempt in 0..=retries {
                 let request = self.build(transport)?;
-                let result = send(transport.clone(), request, self.operation.statuses).await;
+                // Decode and validate before leaving the tracked mutation, so a bad
+                // acknowledgement retains the attempted status and idempotency key.
+                let result = receiver
+                    .receive(transport, request, self.operation.statuses)
+                    .await;
                 tracing::debug!(
                     operation = self.operation.name,
                     attempt,
                     status = result
                         .as_ref()
-                        .map(|r| r.status.as_u16())
+                        .map(StatusCode::as_u16)
                         .unwrap_or_else(|e| e.status().unwrap_or(0)),
                     "Service request"
                 );
@@ -291,13 +319,13 @@ impl Request {
                     .err()
                     .and_then(|err| retry_delay(err, attempt, self.operation.retry_after))
                 else {
-                    return result;
+                    return result.map(|_| ());
                 };
                 if attempt == retries
                     || deadline
                         .is_some_and(|end| end.saturating_duration_since(Instant::now()) <= delay)
                 {
-                    return result;
+                    return result.map(|_| ());
                 }
                 tokio::time::sleep(delay).await;
             }
@@ -313,52 +341,48 @@ impl Request {
             work(&client).await
         }
     }
-    pub async fn send_json<T: DeserializeOwned + Default + 'static>(
+    pub async fn send_json<T: DeserializeOwned + Default + Send + 'static>(
         self,
     ) -> Result<RawResponse<T>, Error> {
         self.send_json_checked(|_| true).await
     }
-    pub async fn send_json_checked<T: DeserializeOwned + Default + 'static>(
+    pub async fn send_json_checked<T: DeserializeOwned + Default + Send + 'static>(
         self,
         valid: impl Fn(&T) -> bool + Send + Sync + 'static,
     ) -> Result<RawResponse<T>, Error> {
-        let valid = std::sync::Arc::new(valid);
-        self.dispatch(move |client, request, statuses| {
-            let valid = valid.clone();
-            Box::pin(async move {
-                let response = client.json(request, statuses).await?;
-                if !valid(&response.data) {
-                    return Err(crate::ProtocolError::response(
-                        crate::ProtocolKind::InvalidReceipt,
-                        response.status.as_u16(),
-                        &response.headers,
-                    ));
-                }
-                Ok(RawResponse::new(
-                    response.status,
-                    response.headers,
-                    response.data,
-                ))
-            })
-        })
-        .await
+        let mut output = None;
+        self.dispatch(Receiver::Json(&mut |response| {
+            let response = response.decode_json()?;
+            if !valid(&response.data) {
+                return Err(ProtocolError::response(
+                    ProtocolKind::InvalidReceipt,
+                    response.status.as_u16(),
+                    &response.headers,
+                ));
+            }
+            output = Some(RawResponse::new(
+                response.status,
+                response.headers,
+                response.data,
+            ));
+            Ok(())
+        }))
+        .await?;
+        Ok(output.expect("successful JSON dispatch decoded a response"))
     }
     pub async fn send_binary(self) -> Result<RawResponse<BinaryResponse>, Error> {
-        self.dispatch(|client, request, statuses| {
-            Box::pin(async move {
-                let response = client.send(request, statuses).await?;
-                Ok(RawResponse::new(
-                    response.status,
-                    response.headers.clone(),
-                    response,
-                ))
-            })
-        })
-        .await
+        let mut output = None;
+        self.dispatch(Receiver::Binary(&mut output)).await?;
+        let response = output.expect("successful binary dispatch received a response");
+        Ok(RawResponse::new(
+            response.status,
+            response.headers.clone(),
+            response,
+        ))
     }
 }
 
-fn retry_delay(error: &Error, attempt: u32, documented_retry_after: bool) -> Option<Duration> {
+pub fn retry_delay(error: &Error, attempt: u32, documented_retry_after: bool) -> Option<Duration> {
     match error {
         Error::Api(e) if matches!(e.status, 408 | 429 | 500..=599) => {
             if let Some(value) = &e.retry_after {
@@ -460,59 +484,5 @@ impl Request {
             },
             body: Body::Empty,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn documented_throttle_only_retries_when_the_server_supplies_a_valid_delay() {
-        let error = |header: Option<&str>| {
-            Error::Api(Box::new(crate::ApiError {
-                status: 429,
-                code: "rate_limited".into(),
-                message: String::new(),
-                details: Value::Null,
-                reason: None,
-                request_id: None,
-                retry_after: header.map(str::to_owned),
-                headers: Default::default(),
-            }))
-        };
-        assert_eq!(retry_delay(&error(None), 0, true), None);
-        assert_eq!(retry_delay(&error(Some("invalid")), 0, true), None);
-        assert_eq!(
-            retry_delay(&error(Some("0")), 0, true),
-            Some(Duration::ZERO)
-        );
-        assert_eq!(
-            retry_delay(&error(None), 0, false),
-            Some(Duration::from_millis(100))
-        );
-    }
-
-    #[test]
-    fn retry_after_waits_longer_than_the_budget_are_not_retried_early() {
-        let error = |value: String| {
-            Error::Api(Box::new(crate::ApiError {
-                status: 429,
-                code: "rate_limited".into(),
-                message: String::new(),
-                details: Value::Null,
-                reason: None,
-                request_id: None,
-                retry_after: Some(value),
-                headers: Default::default(),
-            }))
-        };
-        let future = (chrono::Utc::now() + chrono::TimeDelta::minutes(5)).to_rfc2822();
-        assert_eq!(retry_delay(&error(future), 0, true), None);
-        assert_eq!(retry_delay(&error("61".into()), 0, true), None);
-        assert_eq!(
-            retry_delay(&error("60".into()), 0, true),
-            Some(Duration::from_secs(60))
-        );
     }
 }

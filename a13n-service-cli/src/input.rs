@@ -3,7 +3,7 @@ use a13n::UploadFile;
 use clap::ArgMatches;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use std::path::Path;
+use std::{path::Path, sync::LazyLock};
 use tokio::io::AsyncReadExt;
 use tokio_util::io::ReaderStream;
 
@@ -50,9 +50,12 @@ pub fn many<T: DeserializeOwned>(
         .map(|values| values.map(|value| option(value)).collect())
         .transpose()
 }
+static SCHEMA_DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("schemas.json")).expect("generated JSON schemas")
+});
+
 pub fn schema(index: usize) -> Value {
-    let doc: Value =
-        serde_json::from_str(include_str!("schemas.json")).expect("generated JSON schemas");
+    let doc = &*SCHEMA_DOCUMENT;
     let mut request = doc["requests"][index.to_string()].clone();
     if let Some(object) = request.as_object_mut() {
         object.insert("components".into(), json!({"schemas": doc["components"]}));

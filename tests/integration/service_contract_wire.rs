@@ -1,8 +1,6 @@
-#![cfg(feature = "raw")]
 //! Service contract wire regression; no live Service required.
-mod common;
+use crate::common::{self, Reply, client, server};
 use a13n::{raw::models, raw::resources::OrganizationAppPluginReplaceOptions};
-use common::{Reply, client, server};
 use serde_json::json;
 
 #[tokio::test]
