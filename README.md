@@ -1,6 +1,6 @@
 # a13n Rust SDK
 
-`a13n` is the async Rust client for a13n Service. The tested Service revision is pinned in [`contract/source.json`](contract/source.json). A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
+`a13n` is the async Rust client for a13n Service. Integration CI targets the published Service 0.20.0 image. [`contract/source.json`](contract/source.json) records the source revision of the vendored API contract. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
 
 ```toml
 [dependencies]

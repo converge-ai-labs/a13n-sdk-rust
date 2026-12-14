@@ -1,4 +1,4 @@
-# Migrate to the Service 0.19.0 SDK
+# Migrate to the SDK for Service 0.20.0
 
 Bind resources directly on the client with `client.agents().handle(id)` and `client.runs().handle(id)`. For Agent conversations, use `run` for a terminal Run, `stream` for local preview, or `submit` to keep a durable inbox identity. Resume blocking calls through the Run handle; use the successor handle to observe the next Run.
 
