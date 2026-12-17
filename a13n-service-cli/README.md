@@ -1,6 +1,6 @@
 # a13n-service-cli
 
-Use this command-line companion to ask an existing a13n Service Agent to work and read the result. It is a separate pre-public source project, not a published binary or part of the SDK crate.
+Use this command-line companion to ask an existing a13n Service Agent to work and read the result. Integration CI targets Service 0.23.0. It is a separate pre-public source project, not a published binary or part of the SDK crate.
 
 ## Build and connect
 
@@ -63,3 +63,7 @@ From the repository root: `make generate` refreshes SDK and CLI-owned generated 
 The current catalogue includes Memory Spaces and Session memory selection, Run search/executed Agent/Attempt readback, usage timing, exact Environment permission ceilings, explicit Computer readiness probes and binary retained screenshot reads. `--options` keeps `builtin_skills` independent from `toolsets`; omitted/null/empty selections retain their wire values. See [files and CAS](docs/files-and-cas.md#select-memory-spaces-for-a-session) and [readback](docs/events-and-readback.md#read-execution-configuration-attempts-metrics-and-screenshots). Cloud desktop execution, provider readiness and screenshot acquisition have deterministic offline coverage and require separate real infrastructure for live acceptance.
 
 The CLI is not packaged inside the `a13n` SDK crate and is not published to crates.io. `release/a13n-service-cli-v<version>` publishes immutable Linux, macOS and Windows x86_64/ARM64 archives and checksums. Licensed under Apache-2.0.
+
+## Inspect and edit budgets
+
+Run `a13n-service-cli budgets list --scope workspace`, or `budgets create --schema` for the body contract. Set `limit_amount` to a JSON number or a decimal string. With a workspace admin key, use `--include-meta` when you create or fetch a budget, then pass the returned `etag` to `budgets update`, `budgets reset`, or `budgets delete` as `--if-match`. A stale tag returns HTTP `412` and exit code `4`. In an update body, use `"warning_percent": null` to clear the warning threshold. `reset_day` accepts an integer from `1` to `28` for monthly budgets and must be null for daily budgets. Omit it to preserve the reset day when the period stays the same. When you change the period, omission applies the new default: day `1` for monthly budgets or null for daily budgets.

@@ -1,5 +1,5 @@
 //! Typed AG-UI text and Service custom events, without a display reducer.
-use crate::{Error, ProtocolError, ProtocolKind, generated::models};
+use crate::{DesktopOverlaySnapshot, Error, ProtocolError, ProtocolKind, generated::models};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -73,6 +73,7 @@ pub enum AgUiEvent {
     TextMessageContent { message_id: String, delta: String },
     TextMessageEnd { message_id: String },
     TextCitations(TextCitationsEvent),
+    DesktopOverlay(DesktopOverlaySnapshot),
     UnknownEvent(Map<String, Value>),
 }
 impl AgUiEvent {
@@ -105,6 +106,12 @@ impl AgUiEvent {
                     )
                     .map_err(|_| invalid())?,
                 )
+            }
+            Some("CUSTOM")
+                if event.get("name").and_then(Value::as_str) == Some("a13n.desktop.overlay") =>
+            {
+                let payload = event.get("value").ok_or_else(invalid)?["event"]["payload"].clone();
+                Self::DesktopOverlay(serde_json::from_value(payload).map_err(|_| invalid())?)
             }
             _ => Self::UnknownEvent(event.clone()),
         })

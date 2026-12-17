@@ -33,3 +33,9 @@ A generated builder borrows neither the client nor the ID. `.send_raw()` returns
 `with_bearer(key)` derives an API-key client sharing the same connection pool and shutdown lifetime. Set transport timeouts with `.connect_timeout(...)` and `.timeout(...)`, opt into a request proxy with `.proxy(...)`, or disable SDK retries with `.no_retries()`.
 
 For prices, use an exact decimal string (such as `"0.000000123456789"`). The `Price::AnyOf1(String)` variant preserves every decimal digit; the numeric variant uses `f64`.
+
+## Manage periodic budgets
+
+Use `client.budgets().list().scope("workspace").all()` for paged discovery and `client.budgets().handle(id)` for detail, update, reset, and delete. Workspace administrators create and edit budgets. Extract the ETag with `.send_raw().await?.etag()` and pass it as `.if_match(etag)` on each mutation of an existing budget. After a stale `412`, read the latest record and decide whether to reapply your change.
+
+Use `BudgetLimitAmount::AnyOf1("25.50".into())` for an exact decimal string or `BudgetLimitAmount::AnyOf0(50.into())` for a JSON number. Budget reads return decimal strings. Set `BudgetUpdate.warning_percent` to `a13n::Patch::Null` to clear the warning threshold. For `reset_day`, monthly budgets accept days `1`–`28` and reject explicit null; daily budgets require null. `Patch::Omit` preserves the reset day if the period stays the same. When you change the period, omission applies the new period's default: day `1` for monthly budgets or null for daily budgets. A budget admission conflict is HTTP `409` and carries `kind`, `reason`, and `resets_at` in the error details. Subscriptions can deliver `budget.warning` and `budget.exceeded`; `a13n::webhooks::unwrap` verifies either delivery and exposes a typed `Event::Budget`.

@@ -13,9 +13,12 @@ import subprocess
 import tempfile
 import time
 import uuid
+from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 from selectors import EVENT_READ, DefaultSelector
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,6 +44,56 @@ def session_snapshot_ready(frames: list[dict[str, Any]], thread: str, run: str) 
         frame["type"] == "items" and frame["data"]["thread_id"] == thread and frame["data"]["run_id"] == run
         for frame in frames[1:]
     )
+
+
+def exercise_budgets(call: Callable[..., dict[str, Any]]) -> None:
+    def budgets(*args: str, **kwargs: Any) -> dict[str, Any]:
+        return call("budgets", *args, **kwargs)
+
+    created = budgets(
+        "create",
+        body={
+            "scope": "workspace",
+            "period": "month",
+            "metric": "usd",
+            "mode": "notify",
+            "limit_amount": "25.50",
+            "warning_percent": 80,
+        },
+        include_meta=True,
+    )
+    budget_id = created["data"]["id"]
+    deleted = False
+    try:
+        assert created["status"] == 201 and created["etag"]
+        assert Decimal(created["data"]["limit_amount"]) == Decimal("25.50")
+        page = budgets("list", "--scope", "workspace", "--limit", "10")
+        assert any(item["id"] == budget_id for item in page["items"])
+        current = budgets("get", budget_id, include_meta=True)
+        assert current["etag"] == created["etag"] and current["data"]["warning_percent"] == 80
+        updated = budgets(
+            "update",
+            budget_id,
+            "--if-match",
+            current["etag"],
+            body={"limit_amount": 50, "warning_percent": None},
+            include_meta=True,
+        )
+        assert updated["etag"] and updated["etag"] != current["etag"]
+        assert Decimal(updated["data"]["limit_amount"]) == Decimal(50)
+        assert updated["data"]["warning_percent"] is None
+        reset = budgets("reset", budget_id, "--if-match", updated["etag"], include_meta=True)
+        assert reset["etag"] and reset["etag"] != updated["etag"]
+        assert reset["data"]["last_reset_at"] is not None
+        budgets("delete", budget_id, "--if-match", updated["etag"], expected_error=412)
+        removed = budgets("delete", budget_id, "--if-match", reset["etag"], include_meta=True)
+        deleted = True
+        assert removed["status"] == 204
+        budgets("get", budget_id, expected_error=404)
+    finally:
+        if not deleted:
+            current = budgets("get", budget_id, include_meta=True)
+            budgets("delete", budget_id, "--if-match", current["etag"])
 
 
 def offline(source: Path) -> None:
@@ -138,11 +191,14 @@ def offline(source: Path) -> None:
         ]
         png = bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 255, 128])
 
-        request_count = 66
+        request_count = 75
 
         def serve() -> None:
             agent = sample(schemas["Agent"])
             agent.update({"id": "patch-target", "description": "preserve me"})
+            budget = sample(schemas["Budget"])
+            budget.update(id="bgt_fixture", workspace_id="path-default", version=0, last_reset_at=None)
+            budget_deleted = False
             try:
                 for _ in range(request_count):
                     connection, _ = listener.accept()
@@ -170,6 +226,7 @@ def offline(source: Path) -> None:
                         captured.append((method, path, json.loads(body) if body else None))
                         status = 409
                         content_type = "application/json"
+                        response_headers = ""
                         response: Any = {
                             "error": {
                                 "code": "conflict",
@@ -178,6 +235,54 @@ def offline(source: Path) -> None:
                                 "request_id": None,
                             }
                         }
+                        if path == "/api/v1/budgets/bgt_blocked":
+                            response["error"]["details"] = {
+                                "kind": "budget",
+                                "reason": "budget_exceeded",
+                                "resets_at": "2027-01-01T00:00:00Z",
+                                "internal": "do not export arbitrary details",
+                            }
+                        elif path.startswith("/api/v1/budgets"):
+                            assert b"x-workspace-id:" not in headers.lower()
+                            assert b"authorization: bearer " in headers.lower()
+                            target = urlsplit(path)
+                            if target.path == "/api/v1/budgets" and method == "POST":
+                                payload = captured[-1][2]
+                                assert payload["limit_amount"] == "25.50"
+                                budget.update(payload, version=1)
+                                status, response = 201, budget
+                            elif target.path == "/api/v1/budgets" and method == "GET":
+                                assert parse_qs(target.query) == {"scope": ["workspace"], "limit": ["10"]}
+                                status, response = 200, {"items": [budget], "next_cursor": None}
+                            else:
+                                assert target.path in {
+                                    "/api/v1/budgets/bgt_fixture",
+                                    "/api/v1/budgets/bgt_fixture/reset",
+                                }
+                                required_tag = f'if-match: "bgt_fixture:{budget["version"]}"'.encode()
+                                if method == "GET" and not budget_deleted:
+                                    status, response = 200, budget
+                                elif method == "GET":
+                                    status, response["error"]["code"] = 404, "not_found"
+                                elif method == "DELETE" and required_tag not in headers.lower():
+                                    assert b'if-match: "bgt_fixture:2"' in headers.lower()
+                                    status, response["error"]["code"] = 412, "precondition_failed"
+                                else:
+                                    assert required_tag in headers.lower()
+                                    if method == "PATCH":
+                                        assert captured[-1][2] == {"limit_amount": 50, "warning_percent": None}
+                                        budget.update(limit_amount="50", warning_percent=None, version=2)
+                                        status, response = 200, budget
+                                    elif method == "POST":
+                                        assert target.path.endswith("/reset") and not body
+                                        budget.update(last_reset_at="2026-12-16T00:00:00Z", version=3)
+                                        status, response = 200, budget
+                                    else:
+                                        assert method == "DELETE" and not body
+                                        budget_deleted = True
+                                        status, response = 204, b""
+                            if response is budget:
+                                response_headers = f'ETag: "bgt_fixture:{budget["version"]}"\r\n'
                         if path in {"/api/v1/provider-types/model", "/api/v1/model-catalog?limit=1"}:
                             assert b"x-workspace-id:" not in headers.lower()
                             assert b"authorization: bearer " in headers.lower()
@@ -241,8 +346,6 @@ def offline(source: Path) -> None:
                         if path == "/api/v1/models/native/pricing":
                             status, response = 200, {"status": "missing", "effective_pricing": None, "source": None}
                         if path.startswith("/api/v1/cloudflare-deployments?"):
-                            from urllib.parse import parse_qs, urlsplit
-
                             assert parse_qs(urlsplit(path).query)["limit"] == ["1"]
                             status, response = (
                                 200,
@@ -296,8 +399,6 @@ def offline(source: Path) -> None:
                             elif method == "DELETE":
                                 response = {"local_tokens_cleared": True, "revocation_confirmed": None}
                         if path.startswith("/api/v1/runs/r/items?"):
-                            from urllib.parse import parse_qs, urlsplit
-
                             query = parse_qs(urlsplit(path).query)
                             status = 200
                             response = json.loads(json.dumps(window))
@@ -440,7 +541,7 @@ def offline(source: Path) -> None:
                             else json.dumps(response).encode()
                         )
                         connection.sendall(
-                            f"HTTP/1.1 {status} Test\r\nContent-Type: {content_type}\r\nCache-Control: no-store\r\nContent-Length: {len(encoded)}\r\nConnection: close\r\n\r\n".encode()
+                            f"HTTP/1.1 {status} Test\r\nContent-Type: {content_type}\r\nCache-Control: no-store\r\nContent-Length: {len(encoded)}\r\n{response_headers}Connection: close\r\n\r\n".encode()
                             + encoded
                         )
             except Exception as error:
@@ -474,6 +575,42 @@ def offline(source: Path) -> None:
         execute("--workspace", "path-default", "provider-types", "list", "model")
         execute("--workspace", "path-default", "model-catalog", "list", "--limit", "1")
         execute("traces", "list", "--skill-available", "fixture")
+
+        for operation in ("list", "create", "get", "update", "delete", "reset"):
+            exposed = execute("budgets", operation, "--schema")
+            if operation in {"create", "update"}:
+                components = exposed["components"]["schemas"]
+                model = components["BudgetCreate" if operation == "create" else "BudgetUpdate"]
+                assert {arm["type"] for arm in model["properties"]["limit_amount"]["anyOf"]} == {"number", "string"}
+            else:
+                assert exposed["requestBody"] is None
+
+        def offline_call(
+            *arguments: str, body: Any = None, include_meta: bool = False, expected_error: int | None = None
+        ) -> dict[str, Any]:
+            args = list(arguments)
+            if include_meta:
+                args.insert(0, "--include-meta")
+            if expected_error is not None:
+                args.insert(0, "--error-format=json")
+            if body is not None:
+                args.extend(["--body", "@-"])
+            result = execute(
+                *args,
+                stdin=json.dumps(body).encode() if body is not None else None,
+                code=4 if expected_error == 412 else 2 if expected_error is not None else 0,
+            )
+            if expected_error is not None:
+                assert result["status"] == expected_error
+            return result
+
+        exercise_budgets(offline_call)
+        conflict = execute("--error-format=json", "budgets", "get", "bgt_blocked", code=4)
+        assert conflict["details"] == {
+            "kind": "budget",
+            "reason": "budget_exceeded",
+            "resets_at": "2027-01-01T00:00:00Z",
+        }
 
         for branch in [
             {"mode": "native"},
@@ -772,7 +909,7 @@ def offline(source: Path) -> None:
         flush=True,
     )
     print(
-        "Copied CLI pinned-contract fixtures: PATCH presence, structured validation failures, archive and retire, Run summary, browser bindings, Connection archive view, Model pricing, and Cloudflare pagination passed",
+        "Copied CLI Service 0.23.0 contract fixtures: Budgets schemas and lifecycle, PATCH presence, structured validation failures, archive and retire, Run summary, browser bindings, Connection archive view, Model pricing, and Cloudflare pagination passed",
         flush=True,
     )
 
@@ -843,13 +980,15 @@ def main() -> None:
             )
             assert token.encode() not in result.stdout + result.stderr, "CLI exposed its fixture credential"
             if expected_error is not None:
-                assert result.returncode == 2
+                assert result.returncode == (4 if expected_error == 412 else 2)
                 error = json.loads(result.stderr)["error"]
                 assert error["status"] == expected_error
                 return error
             if result.returncode:
                 raise AssertionError(f"CLI failed on {' '.join(arguments[:2])}: exit {result.returncode}")
             return json.loads(result.stdout)
+
+        exercise_budgets(call)
 
         def start(agent_id: str, text: str, *, wait: bool = True) -> dict[str, Any]:
             message = json.dumps({"content": [{"type": "text", "text": text}]})
@@ -1053,7 +1192,7 @@ def main() -> None:
         )
         call("threads", "tool-executions", "result", "get", "--thread", thread, "--execution", identifier)
         call("threads", "tool-executions", "observation", "get", "--thread", thread, "--execution", identifier)
-    print("Independent CLI binary verified pinned Service workflow fixtures", flush=True)
+    print("Independent CLI binary verified Service 0.23.0 workflow fixtures", flush=True)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 `agent.stream(input).await?` returns a Run preview. Consume `stream.text_stream()` for root assistant text, `stream.next_ag_ui_event().await?` for typed text and citation events, or `stream.next_event().await?` for native Thread frames. Choose one view per pass; these share a single reader. The preview connection opens on the first read. After a quiet stream and a settled Run readback, the reader briefly drains pending frames. If the terminal event and its commit boundary are unavailable, it reports `PreviewInterruptedKind::MissingTerminalBoundary`. The text-only reader reports `CompactedText` if the Service supplies a display patch without a raw text suffix. Call `stream.result().await?` for the authoritative Run after preview completes or is interrupted. Dropping a stream closes local observation. To change server execution, explicitly call `client.runs().handle(run_id).cancel().await?`.
 
-`client.sessions().handle(session_id).stream().await?` yields eight typed Session frame kinds. Session deltas expose `ag_ui_event()` and reassemble fragmented custom events. Use `item.text_message()?` to decode a committed text item and its citations. `reconnect().await?` returns a snapshot reset marker; clear dependent display state before applying the new snapshot. Session streams have no resume cursor.
+`client.sessions().handle(session_id).stream().await?` yields eight typed Session frame kinds. Session deltas expose `ag_ui_event()` and reassemble fragmented custom events. Both Session and Thread deltas expose the `a13n.desktop.overlay` custom event as `AgUiEvent::DesktopOverlay`; apply it as a transient snapshot, separate from persisted Items. Use `item.text_message()?` to decode a committed text item and its citations. `reconnect().await?` returns a snapshot reset marker; clear dependent display state before applying the new snapshot. Session streams have no resume cursor.
 
 ## Apply display patches
 
@@ -11,3 +11,5 @@
 ## Realtime PCM
 
 Enable `a13n`'s `realtime` feature. Use `client.realtime().availability()` to check workspace capabilities, `.create_session(body)` to request a single-use ticket, and `.connect(ticket).await?` to open its WebSocket. After `RealtimeEvent::Ready { .. }`, use `audio_input_hz` and `audio_output_hz` for the respective audio directions. Send mono PCM16 little-endian chunks of 2–16,384 bytes with `pcm`, or use `input` for text. `interrupt(played_bytes)` takes the actual playback coordinate, including any `PlaybackPosition` discontinuities. `stop()` asks the server to seal the Run; `result().await?` reads back the HTTP Run if the socket closes before `Sealed`.
+
+Service 0.23.0 also sends `RealtimeEvent::DesktopOverlay(frame)` on the Realtime WebSocket. Both transports use the same `DesktopOverlaySnapshot`: apply its revision, target, items, optional virtual cursor, and optional TTL. `OverlayItem::Box` and `OverlayItem::Ellipse` share `OverlayShape` geometry while preserving the distinct wire tags.

@@ -14,6 +14,10 @@ use serde::{Deserialize, Serialize};
 /// HarnessModelCharacteristics : Resolved Harness characteristics of the active Agent model.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HarnessModelCharacteristics {
+    #[serde(default, deserialize_with = "deserialize_non_null_audio_input")]
+    #[serde(rename = "audio_input", skip_serializing_if = "Option::is_none")]
+    pub audio_input: Option<Box<models::AudioInputPolicy>>,
+
     #[serde(rename = "capabilities", skip_serializing_if = "Option::is_none")]
     pub capabilities: Option<Vec<String>>,
 
@@ -61,6 +65,7 @@ impl HarnessModelCharacteristics {
     /// Resolved Harness characteristics of the active Agent model.
     pub fn new() -> HarnessModelCharacteristics {
         HarnessModelCharacteristics {
+            audio_input: None,
             capabilities: None,
             compact_threshold: None,
             context_window_tokens: crate::Patch::Omit,
@@ -71,4 +76,9 @@ impl HarnessModelCharacteristics {
             video_input: None,
         }
     }
+}
+fn deserialize_non_null_audio_input<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

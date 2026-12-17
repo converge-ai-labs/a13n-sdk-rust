@@ -46,12 +46,12 @@ impl std::fmt::Display for {{{classname}}} {
 {{#isEnum}}
 {{^isInteger}}
 /// {{{description}}}
-#[derive(Clone, {{^vendorExtensions.x-rust-unknown-enum}}Copy, {{/vendorExtensions.x-rust-unknown-enum}}Debug, Eq, PartialEq, Ord, PartialOrd, Hash{{^vendorExtensions.x-rust-unknown-enum}}, Serialize, Deserialize{{/vendorExtensions.x-rust-unknown-enum}})]
+#[derive(Clone, {{^vendorExtensions.x-rust-unknown-enum}}Copy, {{/vendorExtensions.x-rust-unknown-enum}}Debug, Eq, PartialEq, Ord, PartialOrd, Hash{{^vendorExtensions.x-rust-unknown-enum}}{{^vendorExtensions.x-rust-boolean-const}}, Serialize, Deserialize{{/vendorExtensions.x-rust-boolean-const}}{{/vendorExtensions.x-rust-unknown-enum}})]
 {{#vendorExtensions.x-rust-unknown-enum}}#[non_exhaustive]{{/vendorExtensions.x-rust-unknown-enum}}
 pub enum {{{classname}}} {
 {{#allowableValues}}
 {{#enumVars}}
-    {{^vendorExtensions.x-rust-unknown-enum}}#[serde(rename = "{{{value}}}")]{{/vendorExtensions.x-rust-unknown-enum}}
+    {{^vendorExtensions.x-rust-unknown-enum}}{{^vendorExtensions.x-rust-boolean-const}}#[serde(rename = "{{{value}}}")]{{/vendorExtensions.x-rust-boolean-const}}{{/vendorExtensions.x-rust-unknown-enum}}
     {{{name}}},
 {{/enumVars}}{{/allowableValues}}
 {{#vendorExtensions.x-rust-unknown-enum}}    Unknown(String),
@@ -87,6 +87,22 @@ impl<'de> Deserialize<'de> for {{{classname}}} {
     }
 }
 {{/vendorExtensions.x-rust-unknown-enum}}
+{{#vendorExtensions.x-rust-boolean-const}}
+impl Serialize for {{classname}} {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bool({{vendorExtensions.x-rust-boolean-value}})
+    }
+}
+impl<'de> Deserialize<'de> for {{classname}} {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        if {{^vendorExtensions.x-rust-boolean-true}}!{{/vendorExtensions.x-rust-boolean-true}}bool::deserialize(deserializer)? {
+            Ok(Self::default())
+        } else {
+            Err(serde::de::Error::custom("Invalid boolean constant"))
+        }
+    }
+}
+{{/vendorExtensions.x-rust-boolean-const}}
 {{/isInteger}}
 impl Default for {{{classname}}} {
     fn default() -> {{{classname}}} {
@@ -168,6 +184,11 @@ impl<'de> Deserialize<'de> for {{classname}} {
     {{#description}}
     /// {{{.}}}
     {{/description}}
+    {{#vendorExtensions.x-rust-default-empty-array}}
+    #[serde(rename = "{{{baseName}}}", default, skip_serializing_if = "Vec::is_empty")]
+    pub {{{name}}}: {{{dataType}}},
+    {{/vendorExtensions.x-rust-default-empty-array}}
+    {{^vendorExtensions.x-rust-default-empty-array}}
     {{#isByteArray}}
     {{#vendorExtensions.isMandatory}}#[serde_as(as = "serde_with::base64::Base64")]{{/vendorExtensions.isMandatory}}{{^vendorExtensions.isMandatory}}#[serde_as(as = "{{^serdeAsDoubleOption}}Option{{/serdeAsDoubleOption}}{{#serdeAsDoubleOption}}super::DoubleOption{{/serdeAsDoubleOption}}<serde_with::base64::Base64>")]{{/vendorExtensions.isMandatory}}
     {{/isByteArray}}
@@ -191,6 +212,7 @@ impl<'de> Deserialize<'de> for {{classname}} {
     }}{{/isEnum}}{{!
     ### Option End (and trailing comma)
     }}{{#vendorExtensions.x-rust-patch}}>{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-non-null}}{{#isNullable}}>{{/isNullable}}{{/vendorExtensions.x-rust-non-null}}{{^required}}>{{/required}}{{/vendorExtensions.x-rust-patch}},
+    {{/vendorExtensions.x-rust-default-empty-array}}
 {{/vars}}
 }
 
@@ -214,7 +236,7 @@ impl {{{classname}}} {
     }}{{^-last}}, {{/-last}}{{/requiredVars}}) -> {{{classname}}} {
         {{{classname}}} {
             {{#vars}}
-            {{{name}}}{{^required}}: {{#vendorExtensions.x-rust-patch}}crate::Patch::Omit{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}None{{/vendorExtensions.x-rust-patch}}{{/required}}{{#required}}{{^isEnum}}{{#isModel}}{{^avoidBoxedModels}}: {{^isNullable}}Box::new({{{name}}}){{/isNullable}}{{#isNullable}}if let Some(x) = {{{name}}} {Some(Box::new(x))} else {None}{{/isNullable}}{{/avoidBoxedModels}}{{/isModel}}{{/isEnum}}{{/required}},
+            {{{name}}}{{^required}}: {{#vendorExtensions.x-rust-patch}}crate::Patch::Omit{{/vendorExtensions.x-rust-patch}}{{^vendorExtensions.x-rust-patch}}{{#vendorExtensions.x-rust-default-empty-array}}Vec::new(){{/vendorExtensions.x-rust-default-empty-array}}{{^vendorExtensions.x-rust-default-empty-array}}None{{/vendorExtensions.x-rust-default-empty-array}}{{/vendorExtensions.x-rust-patch}}{{/required}}{{#required}}{{^isEnum}}{{#isModel}}{{^avoidBoxedModels}}: {{^isNullable}}Box::new({{{name}}}){{/isNullable}}{{#isNullable}}if let Some(x) = {{{name}}} {Some(Box::new(x))} else {None}{{/isNullable}}{{/avoidBoxedModels}}{{/isModel}}{{/isEnum}}{{/required}},
             {{/vars}}
         }
     }
@@ -253,7 +275,7 @@ pub enum {{classname}} {
 }
 impl Default for {{classname}} {
     fn default() -> Self {
-        {{#composedSchemas.anyOf}}{{#-first}}Self::{{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}(Default::default()){{/-first}}{{/composedSchemas.anyOf}}
+        {{#composedSchemas.anyOf}}{{#-first}}Self::{{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}({{#vendorExtensions.x-rust-default}}{{{vendorExtensions.x-rust-default}}}{{/vendorExtensions.x-rust-default}}{{^vendorExtensions.x-rust-default}}Default::default(){{/vendorExtensions.x-rust-default}}){{/-first}}{{/composedSchemas.anyOf}}
     }
 }
 impl<'de> Deserialize<'de> for {{classname}} {

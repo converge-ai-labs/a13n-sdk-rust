@@ -343,6 +343,9 @@ async fn main() {
                 .collect();
             if !fields.is_empty() {
                 data["details"] = json!({"fields": fields});
+            } else if let Some(resets_at) = api.and_then(ApiError::budget_resets_at) {
+                data["details"] =
+                    json!({"kind": "budget", "reason": "budget_exceeded", "resets_at": resets_at});
             }
             eprintln!("{}", json!({"error": data}));
         } else {

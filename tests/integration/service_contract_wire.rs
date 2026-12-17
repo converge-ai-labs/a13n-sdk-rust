@@ -352,3 +352,312 @@ async fn device_auth_remains_separate_on_owned_and_raw_requests() {
     ));
     assert!(fixture.requests.try_recv().is_err());
 }
+
+#[test]
+fn budget_amount_preserves_wire_number_or_decimal_and_patch_presence() {
+    use a13n::Patch;
+    use models::{BudgetCreate, BudgetLimitAmount, BudgetUpdate};
+    let empty = BudgetUpdate::default();
+    assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
+    assert_eq!(empty.warning_percent, Patch::Omit);
+    assert_eq!(empty.reset_day, Patch::Omit);
+    for amount in [json!(10), json!(25.5), json!("10.50")] {
+        let limit: BudgetLimitAmount = serde_json::from_value(amount.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&limit).unwrap(), amount);
+        let create = BudgetCreate::new(
+            limit,
+            models::BudgetMetric::Usd,
+            models::BudgetMode::Notify,
+            models::BudgetPeriod::Month,
+            models::BudgetScope::Workspace,
+        );
+        let create_wire = serde_json::to_value(&create).unwrap();
+        assert_eq!(create_wire["limit_amount"], amount);
+        assert_eq!(
+            serde_json::from_value::<BudgetCreate>(create_wire).unwrap(),
+            create
+        );
+        let patch = json!({"limit_amount": amount,"enabled":false,"reset_hour":0,"reset_day":null,"warning_percent":80});
+        let model: BudgetUpdate = serde_json::from_value(patch.clone()).unwrap();
+        assert_eq!(model.reset_day, Patch::Null);
+        assert_eq!(model.warning_percent, Patch::Value(80));
+        assert_eq!(serde_json::to_value(model).unwrap(), patch);
+    }
+    let swapped = json!({"reset_day":1,"warning_percent":null});
+    let patch: BudgetUpdate = serde_json::from_value(swapped.clone()).unwrap();
+    assert_eq!(patch.reset_day, Patch::Value(1));
+    assert_eq!(patch.warning_percent, Patch::Null);
+    assert_eq!(serde_json::to_value(patch).unwrap(), swapped);
+    for field in [
+        "enabled",
+        "limit_amount",
+        "mode",
+        "period",
+        "reset_hour",
+        "timezone",
+    ] {
+        assert!(
+            serde_json::from_value::<BudgetUpdate>(json!({field:null})).is_err(),
+            "{field}"
+        );
+    }
+}
+
+#[test]
+fn budget_create_only_accepts_non_null_default_overrides() {
+    let minimal = json!({"scope":"workspace", "period":"day", "metric":"usd",
+        "limit_amount":"25.50", "mode":"block"});
+    let create: models::BudgetCreate = serde_json::from_value(minimal.clone()).unwrap();
+    assert_eq!(serde_json::to_value(create).unwrap(), minimal);
+    let mut explicit = minimal.clone();
+    for (field, value) in [
+        ("enabled", json!(false)),
+        ("reset_hour", json!(0)),
+        ("timezone", json!("UTC")),
+    ] {
+        explicit[field] = value;
+        let mut invalid = minimal.clone();
+        invalid[field] = json!(null);
+        assert!(
+            serde_json::from_value::<models::BudgetCreate>(invalid).is_err(),
+            "{field}"
+        );
+    }
+    let create: models::BudgetCreate = serde_json::from_value(explicit.clone()).unwrap();
+    assert_eq!(serde_json::to_value(create).unwrap(), explicit);
+}
+
+#[test]
+fn budget_reads_bigint_counters() {
+    let count = 2_147_483_648_i64;
+    let timestamp = "2026-12-16T12:00:00Z";
+    let wire = json!({"id":"bgt_fixture", "organization_id":"org_fixture",
+        "workspace_id":"ws_fixture", "scope":"workspace", "agent_id":null, "principal_id":null,
+        "target_name":"Workspace", "target_active":true, "period":"day", "timezone":"UTC",
+        "reset_day":null, "reset_hour":0, "metric":"usd", "limit_amount":"25.50",
+        "spent_amount":"0", "progress_percent":0., "requests":count, "unpriced_requests":count,
+        "mode":"notify", "enabled":true, "state":"normal", "blocking":false,
+        "warning_percent":null, "period_start":timestamp, "period_end":timestamp,
+        "effective_start":timestamp, "as_of":timestamp, "last_reset_at":null,
+        "created_at":timestamp, "created_by_id":"usr_fixture", "updated_at":timestamp,
+        "updated_by_id":"usr_fixture", "version":1});
+    let budget: models::Budget = serde_json::from_value(wire).unwrap();
+    assert_eq!((budget.requests, budget.unpriced_requests), (count, count));
+    let encoded = serde_json::to_value(budget).unwrap();
+    assert_eq!(encoded["requests"], count);
+    assert_eq!(encoded["unpriced_requests"], count);
+}
+
+#[test]
+fn tool_prefix_wire_shapes_and_platform_groups_are_typed() {
+    use models::{
+        ConnectionSelection, ConnectorConfig, DiscoverySource, McpConfig, PlatformGroup,
+        ToolSearchGroup,
+    };
+    for value in [json!("github"), json!(true), json!(false), json!(null)] {
+        let mcp = serde_json::from_value::<McpConfig>(
+            json!({"url":"https://example.invalid/mcp","tool_prefix":value}),
+        );
+        let connector = serde_json::from_value::<ConnectorConfig>(
+            json!({"app":"github","actions":[],"tool_prefix":value}),
+        );
+        if value.is_null() {
+            assert!(mcp.is_err() && connector.is_err());
+        } else {
+            assert_eq!(
+                serde_json::to_value(mcp.unwrap()).unwrap()["tool_prefix"],
+                value
+            );
+            assert_eq!(
+                serde_json::to_value(connector.unwrap()).unwrap()["tool_prefix"],
+                value
+            );
+        }
+        let selection: ConnectionSelection = serde_json::from_value(json!({
+            "connection_id":"con_fixture","tool_prefix":value,"tool_prefix_explicit":false
+        }))
+        .unwrap();
+        assert_eq!(selection.tool_prefix_explicit, Some(false));
+        let output = serde_json::to_value(selection).unwrap();
+        assert_eq!(output.get("tool_prefix"), Some(&value));
+        assert_eq!(output["tool_prefix_explicit"], false);
+        let source = serde_json::from_value::<DiscoverySource>(json!({
+            "kind":"connections","id":"con_fixture","display_name":"GitHub","description":"test",
+            "group_name":"github","fallback_group_name":"conn-fallback","default_tool_prefix":value
+        }));
+        if value == true {
+            assert!(source.is_err());
+        } else {
+            let source = source.unwrap();
+            assert_eq!(source.fallback_group_name.as_deref(), Some("conn-fallback"));
+            let output = serde_json::to_value(source).unwrap();
+            assert_eq!(output.get("default_tool_prefix"), Some(&value));
+            assert_eq!(output["fallback_group_name"], "conn-fallback");
+        }
+    }
+    let mcp: McpConfig =
+        serde_json::from_value(json!({"url":"https://example.invalid/mcp"})).unwrap();
+    assert!(
+        serde_json::to_value(mcp)
+            .unwrap()
+            .get("tool_prefix")
+            .is_none()
+    );
+    let flags = json!({"connection_id":"con_fixture","tool_prefix_explicit":null});
+    let selection = serde_json::from_value::<ConnectionSelection>(flags).unwrap();
+    assert_eq!(selection.tool_prefix_explicit, None);
+    let raw: serde_json::Value =
+        serde_json::from_str(include_str!("../../contract/openapi.json")).unwrap();
+    let groups = &raw["components"]["schemas"]["PlatformGroup"]["enum"];
+    let decoded = serde_json::from_value::<ToolSearchGroup>(
+        json!({"description":"Platform","platform_groups":groups}),
+    )
+    .unwrap();
+    assert_eq!(decoded.platform_groups.len(), 13);
+    assert!(
+        decoded
+            .platform_groups
+            .contains(&PlatformGroup::EgressCredentials)
+    );
+    assert_eq!(
+        serde_json::to_value(decoded).unwrap()["platform_groups"],
+        *groups
+    );
+    let empty: ToolSearchGroup = serde_json::from_value(json!({"description":"Platform"})).unwrap();
+    assert!(empty.platform_groups.is_empty());
+    assert!(
+        serde_json::from_value::<ToolSearchGroup>(
+            json!({"description":"Platform","platform_groups":null})
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn audio_input_policy_and_lifecycle_kinds_round_trip() {
+    let wire = json!({"audio_input":{"max_audio_bytes":4294967296_u64}});
+    let model: models::HarnessModelCharacteristics = serde_json::from_value(wire.clone()).unwrap();
+    assert_eq!(
+        model
+            .audio_input
+            .as_ref()
+            .unwrap()
+            .max_audio_bytes
+            .unwrap()
+            .get(),
+        4294967296
+    );
+    assert_eq!(serde_json::to_value(model).unwrap(), wire);
+    for invalid in [
+        json!(null),
+        json!({"max_audio_bytes":null}),
+        json!({"max_audio_bytes":0}),
+    ] {
+        assert!(
+            serde_json::from_value::<models::HarnessModelCharacteristics>(
+                json!({"audio_input":invalid})
+            )
+            .is_err()
+        );
+    }
+    for (wire, kind) in [
+        ("budget.warning", models::LifecycleKind::BudgetWarning),
+        ("budget.exceeded", models::LifecycleKind::BudgetExceeded),
+    ] {
+        assert_eq!(
+            serde_json::from_value::<models::LifecycleKind>(json!(wire)).unwrap(),
+            kind
+        );
+        assert_eq!(serde_json::to_value(kind).unwrap(), wire);
+    }
+}
+
+#[tokio::test]
+async fn budget_conflict_details_remain_intact() {
+    let details =
+        json!({"kind":"budget","reason":"budget_exceeded","resets_at":"2027-01-01T00:00:00Z"});
+    let fixture_details = details.clone();
+    let fixture = server(move |_| Reply::json(409, json!({"error":{
+        "code":"conflict","message":"Budget exceeded","details":fixture_details,"request_id":null
+    }}))).await;
+    let Err(a13n::Error::Api(err)) = client(&fixture).budgets().list().await else {
+        panic!("budget conflict")
+    };
+    assert_eq!(err.status, 409);
+    assert_eq!(err.details, details);
+}
+
+#[test]
+fn verifies_warning_and_exceeded_budget_alerts() {
+    use a13n::webhooks::{self, BudgetAlertKind, Event};
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use reqwest::header::HeaderMap;
+    use ring::hmac;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let secret = b"budget-test-secret";
+    let key = hmac::Key::new(hmac::HMAC_SHA256, secret);
+    let delivery = "dlv_fixture";
+    let unwrap_signed = |body: &serde_json::Value| {
+        let body = body.to_string();
+        let tag = hmac::sign(&key, format!("{delivery}.{stamp}.{body}").as_bytes());
+        let mut headers = HeaderMap::new();
+        headers.insert("webhook-id", delivery.parse().unwrap());
+        headers.insert("webhook-timestamp", stamp.to_string().parse().unwrap());
+        headers.insert(
+            "webhook-signature",
+            format!("v1,{}", STANDARD.encode(tag)).parse().unwrap(),
+        );
+        webhooks::unwrap(
+            body.as_bytes(),
+            &headers,
+            &format!("whsec_{}", STANDARD.encode(secret)),
+            Duration::from_secs(60),
+        )
+    };
+    for (kind, threshold, alert_kind) in [
+        ("warning", 80, BudgetAlertKind::Warning),
+        ("exceeded", 100, BudgetAlertKind::Exceeded),
+    ] {
+        let body = json!({
+            "id": delivery, "type": format!("budget.{kind}"),
+            "occurred_at": "2026-12-16T12:00:00Z", "workspace_id": "ws_fixture",
+            "budget": {"id": "bgt_fixture", "scope": "workspace", "agent_id": null,
+                "principal_id": null, "metric": "usd", "mode": "notify", "period": "month",
+                "timezone": "UTC", "reset_day": null, "reset_hour": 0},
+            "alert": {"id": "bal_fixture", "kind": kind, "threshold_percent": threshold,
+                "period_start": "2026-12-01T00:00:00Z", "period_end": "2027-01-01T00:00:00Z",
+                "limit_amount": "10.00", "observed_amount": "10.50", "unpriced_requests": 0},
+        });
+        let event = unwrap_signed(&body).unwrap();
+        assert_eq!(event.kind, format!("budget.{kind}"));
+        let Event::Budget { budget, alert } = event.event else {
+            panic!("expected a typed budget alert")
+        };
+        assert_eq!(budget.scope, models::BudgetScope::Workspace);
+        assert_eq!(alert.kind, alert_kind);
+        assert_eq!(alert.threshold_percent, threshold);
+        assert_eq!(alert.observed_amount, "10.50");
+        for key in ["agent_id", "principal_id", "reset_day"] {
+            let mut missing = body.clone();
+            missing["budget"].as_object_mut().unwrap().remove(key);
+            assert!(
+                matches!(
+                    unwrap_signed(&missing),
+                    Err(webhooks::WebhookError::InvalidPayload)
+                ),
+                "{key}"
+            );
+        }
+    }
+    let unknown = json!({"id": delivery, "type": "budget.forecast",
+        "occurred_at": "2026-12-16T12:00:00Z", "workspace_id": "ws_fixture",
+        "budget": "future-budget-reference", "alert": {"forecast_hours": 6}});
+    assert!(
+        matches!(unwrap_signed(&unknown).unwrap().event, Event::Unknown(body) if body == unknown)
+    );
+}

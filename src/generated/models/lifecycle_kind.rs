@@ -15,6 +15,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[non_exhaustive]
 pub enum LifecycleKind {
+    BudgetWarning,
+
+    BudgetExceeded,
+
     RunAccepted,
 
     RunRunning,
@@ -63,6 +67,8 @@ pub enum LifecycleKind {
 impl std::fmt::Display for LifecycleKind {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
+            Self::BudgetWarning => write!(f, "budget.warning"),
+            Self::BudgetExceeded => write!(f, "budget.exceeded"),
             Self::RunAccepted => write!(f, "run.accepted"),
             Self::RunRunning => write!(f, "run.running"),
             Self::RunWaiting => write!(f, "run.waiting"),
@@ -98,6 +104,8 @@ impl<'de> Deserialize<'de> for LifecycleKind {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "budget.warning" => Self::BudgetWarning,
+            "budget.exceeded" => Self::BudgetExceeded,
             "run.accepted" => Self::RunAccepted,
             "run.running" => Self::RunRunning,
             "run.waiting" => Self::RunWaiting,
@@ -126,6 +134,6 @@ impl<'de> Deserialize<'de> for LifecycleKind {
 }
 impl Default for LifecycleKind {
     fn default() -> LifecycleKind {
-        Self::RunAccepted
+        Self::BudgetWarning
     }
 }

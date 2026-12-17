@@ -139,6 +139,63 @@ def prepare(document: dict) -> dict:
         if name in schemas:
             schemas[name]["properties"]["tool_search"]["title"] = "AgentToolSearchSelection"
 
+    # Budget create and update share one amount type. JSON Number retains integer
+    # representation and cannot serialize a non-finite float as JSON null.
+    if "BudgetCreate" in schemas:
+        create_fields = schemas["BudgetCreate"]["properties"]
+        update_fields = schemas["BudgetUpdate"]["properties"]
+        amount = create_fields["limit_amount"]
+        if wire_shape(amount) != wire_shape(update_fields["limit_amount"]):
+            raise ValueError("BudgetCreate and BudgetUpdate limit_amount shapes disagree")
+        numeric = next(branch for branch in amount["anyOf"] if branch.get("type") == "number")
+        numeric["x-rust-type"] = "serde_json::Number"
+        numeric["x-rust-default"] = "1.into()"
+        schemas["BudgetLimitAmount"] = {**amount, "title": "BudgetLimitAmount"}
+        amount_ref = {"$ref": "#/components/schemas/BudgetLimitAmount"}
+        create_fields["limit_amount"] = amount_ref
+        update_fields["limit_amount"] = {**amount_ref, "x-rust-non-null": True}
+        for field in ("enabled", "reset_hour", "timezone"):
+            create_fields[field]["x-rust-non-null"] = True
+
+    # The Service persists these counters as PostgreSQL bigint. Their raw
+    # OpenAPI integer schemas omit a format, which otherwise generates i32.
+    if "Budget" in schemas:
+        for field in ("requests", "unpriced_requests"):
+            schemas["Budget"]["properties"][field]["format"] = "int64"
+
+    # The generator drops inline boolean const constraints on anyOf arms.
+    if "DiscoverySource" in schemas:
+        fields = schemas["DiscoverySource"]["properties"]
+        arms = fields["default_tool_prefix"]["anyOf"]
+        if arms[1] != {"type": "boolean", "const": False}:
+            raise ValueError("DiscoverySource.default_tool_prefix no longer has a false-only arm")
+        schemas["DisabledToolPrefix"] = {
+            "type": "string",
+            "enum": ["false"],
+            "x-rust-boolean-const": True,
+            "x-rust-boolean-true": False,
+            "x-rust-boolean-value": "false",
+        }
+        arms[1] = {"$ref": "#/components/schemas/DisabledToolPrefix"}
+        fallback = fields["fallback_group_name"]
+        if fallback.get("anyOf") != [{"type": "string"}, {"type": "null"}]:
+            raise ValueError("DiscoverySource.fallback_group_name is no longer a nullable string")
+        # This response-only field is omitted by Service when null.
+        del fallback["anyOf"]
+        fallback["type"] = "string"
+
+    for name in ("McpConfig", "ConnectorConfig"):
+        if name in schemas:
+            schemas[name]["properties"]["tool_prefix"]["x-rust-non-null"] = True
+
+    if "ConnectionSelection" in schemas:
+        flag = schemas["ConnectionSelection"]["properties"]["tool_prefix_explicit"]
+        if flag.get("anyOf") != [{"type": "boolean"}, {"type": "null"}]:
+            raise ValueError("ConnectionSelection.tool_prefix_explicit is no longer a nullable boolean")
+        # The Service omits this flag when null. Keep false distinct from absent.
+        del flag["anyOf"]
+        flag["type"] = "boolean"
+
     def open_string_enum(schema: dict) -> None:
         # Single-value constants discriminate unions and must stay closed.
         if schema.get("type") == "string" and len(schema.get("enum", [])) > 1:
@@ -184,7 +241,11 @@ def prepare(document: dict) -> dict:
             schema["x-rust-deny-unknown-fields"] = schema.get("additionalProperties") is False
             for field, prop in schema.get("properties", {}).items():
                 nullable = any(branch.get("type") == "null" for branch in prop.get("anyOf", []))
-                if field not in schema.get("required", []) and not nullable:
+                if name == "ToolSearchGroup" and field == "platform_groups":
+                    # The Service uses an empty collection for absence and omits it on readback.
+                    prop.pop("x-rust-non-null", None)
+                    prop["x-rust-default-empty-array"] = True
+                elif field not in schema.get("required", []) and not nullable:
                     prop["x-rust-non-null"] = True
         if name in {"DisplaySize", "ViewportSize"}:
             # These anyOf arms have identical keys. Odd CSS viewport dimensions
@@ -199,6 +260,12 @@ def prepare(document: dict) -> dict:
                 prop["x-rust-maximum"] = math.floor(prop["maximum"])
                 if "multipleOf" in prop:
                     prop["x-rust-multiple"] = int(prop["multipleOf"])
+        if name == "AudioInputPolicy":
+            maximum = schema["properties"]["max_audio_bytes"]
+            maximum["x-rust-type"] = "std::num::NonZeroU64"
+            maximum["x-rust-non-null"] = True
+        if name == "HarnessModelCharacteristics" and "audio_input" in schema.get("properties", {}):
+            schema["properties"]["audio_input"]["x-rust-non-null"] = True
         if name in {"PriceComponent", "PriceTier"}:
             schema["properties"]["price"]["description"] = (
                 "Use a decimal string (for example `0.000000123456789`) to preserve exact digits. "

@@ -22,6 +22,10 @@ pub struct ConnectorConfig {
 
     #[serde(rename = "setup", skip_serializing_if = "Option::is_none")]
     pub setup: Option<std::collections::HashMap<String, serde_json::Value>>,
+
+    #[serde(default, deserialize_with = "deserialize_non_null_tool_prefix")]
+    #[serde(rename = "tool_prefix", skip_serializing_if = "Option::is_none")]
+    pub tool_prefix: Option<Box<models::ToolPrefix1>>,
 }
 
 impl ConnectorConfig {
@@ -31,6 +35,12 @@ impl ConnectorConfig {
             actions,
             app,
             setup: None,
+            tool_prefix: None,
         }
     }
+}
+fn deserialize_non_null_tool_prefix<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

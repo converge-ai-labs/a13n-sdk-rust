@@ -166,6 +166,31 @@ impl std::fmt::Display for AssetsOrder {
         f.write_str(self.as_str())
     }
 }
+/// Allowed values for the `scope` selector. Serialized using Service wire values.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum BudgetsScope {
+    #[serde(rename = "workspace")]
+    Workspace,
+    #[serde(rename = "agent")]
+    Agent,
+    #[serde(rename = "service_account")]
+    ServiceAccount,
+}
+impl BudgetsScope {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Workspace => "workspace",
+            Self::Agent => "agent",
+            Self::ServiceAccount => "service_account",
+        }
+    }
+}
+impl std::fmt::Display for BudgetsScope {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
 /// Allowed values for the `archive_view` selector. Serialized using Service wire values.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -956,6 +981,10 @@ impl<'a> ServiceResources<'a> {
     /// Access `browsers` locally, sharing the client and explicit scope.
     pub fn browsers(&self) -> BrowsersResource<'a> {
         BrowsersResource(self.0.clone())
+    }
+    /// Access `budgets` locally, sharing the client and explicit scope.
+    pub fn budgets(&self) -> BudgetsResource<'a> {
+        BudgetsResource(self.0.clone())
     }
     /// Access `builtin-skills` locally, sharing the client and explicit scope.
     pub fn builtin_skills(&self) -> BuiltinSkillsResource<'a> {
@@ -3119,6 +3148,272 @@ impl<'a> BrowserResource<'a> {
             .0
             .client
             .scoped_request(request, options.x_workspace_id.as_deref())?;
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct BudgetsResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`BudgetsResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct BudgetsListOptions {
+    /// Query parameter `scope`. `None` omits this parameter.
+    pub scope: Option<BudgetsScope>,
+    /// Query parameter `agent_id`. `None` omits this parameter.
+    pub agent_id: Option<String>,
+    /// Query parameter `principal_id`. `None` omits this parameter.
+    pub principal_id: Option<String>,
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Page source owned by [`BudgetsResource::pages`].
+pub struct BudgetsPages<'a> {
+    resource: BudgetsResource<'a>,
+    options: BudgetsListOptions,
+}
+impl PageSource for BudgetsPages<'_> {
+    type Page = models::BudgetPage;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
+}
+/// Query and header options for [`BudgetsResource::create`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct BudgetsCreateOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> BudgetsResource<'a> {
+    /// Bind `budget_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> BudgetResource<'a> {
+        BudgetResource(self.0.select(id.into()))
+    }
+    /// List Budgets.
+    ///
+    /// `GET /api/v1/budgets`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: BudgetsListOptions,
+    ) -> Result<Response<models::BudgetPage>, Error> {
+        let mut request =
+            self.0
+                .client
+                .request(reqwest::Method::GET, "/api/v1/budgets", &self.0.ids)?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        if let Some(value) = &options.scope {
+            request = query(request, "scope", value)?;
+        }
+        if let Some(value) = &options.agent_id {
+            request = query(request, "agent_id", value)?;
+        }
+        if let Some(value) = &options.principal_id {
+            request = query(request, "principal_id", value)?;
+        }
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(&self, options: BudgetsListOptions) -> Pages<BudgetsPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            BudgetsPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
+    }
+    /// Create Budget.
+    ///
+    /// `POST /api/v1/budgets`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        body: &models::BudgetCreate,
+        options: BudgetsCreateOptions,
+    ) -> Result<Response<models::Budget>, Error> {
+        let mut request =
+            self.0
+                .client
+                .request(reqwest::Method::POST, "/api/v1/budgets", &self.0.ids)?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        request = request.json(body);
+        let response = self.0.client.json(request, &[201]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct BudgetResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`BudgetResource::delete`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct BudgetDeleteOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`BudgetResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct BudgetGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`BudgetResource::update`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct BudgetUpdateOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`BudgetResource::reset`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct BudgetResetOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> BudgetResource<'a> {
+    /// Delete Budget.
+    ///
+    /// `DELETE /api/v1/budgets/{budget_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn delete(&self, options: BudgetDeleteOptions) -> Result<Response<()>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::DELETE,
+            "/api/v1/budgets/{budget_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[204]).await?;
+        Ok(response)
+    }
+    /// Get Budget.
+    ///
+    /// `GET /api/v1/budgets/{budget_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(&self, options: BudgetGetOptions) -> Result<Response<models::Budget>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/budgets/{budget_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Update Budget.
+    ///
+    /// `PATCH /api/v1/budgets/{budget_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn update(
+        &self,
+        body: &models::BudgetUpdate,
+        options: BudgetUpdateOptions,
+    ) -> Result<Response<models::Budget>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::PATCH,
+            "/api/v1/budgets/{budget_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        request = request.header("If-Match", &options.if_match);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Reset Budget.
+    ///
+    /// `POST /api/v1/budgets/{budget_id}/reset`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn reset(
+        &self,
+        options: BudgetResetOptions,
+    ) -> Result<Response<models::Budget>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/budgets/{budget_id}/reset",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        request = request.header("If-Match", &options.if_match);
         let response = self.0.client.json(request, &[200]).await?;
         Ok(response)
     }
@@ -22472,6 +22767,32 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/browsers/{browser_id}/viewer",
         "BrowserResource",
         "viewer",
+    ),
+    ("GET", "/api/v1/budgets", "BudgetsResource", "list"),
+    ("POST", "/api/v1/budgets", "BudgetsResource", "create"),
+    (
+        "DELETE",
+        "/api/v1/budgets/{budget_id}",
+        "BudgetResource",
+        "delete",
+    ),
+    (
+        "GET",
+        "/api/v1/budgets/{budget_id}",
+        "BudgetResource",
+        "get",
+    ),
+    (
+        "PATCH",
+        "/api/v1/budgets/{budget_id}",
+        "BudgetResource",
+        "update",
+    ),
+    (
+        "POST",
+        "/api/v1/budgets/{budget_id}/reset",
+        "BudgetResource",
+        "reset",
     ),
     (
         "GET",

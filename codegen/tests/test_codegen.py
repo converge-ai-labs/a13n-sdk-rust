@@ -529,10 +529,10 @@ def test_overlay_covers_every_operation_and_rejects_collisions() -> None:
     overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
     codegen.validate_overlay(document, overlay)
     operations = overlay["operations"]
-    assert len(operations) == 458
+    assert len(operations) == 464
     assert len(overlay["excluded"]) == 4
     assert overlay["schema_merges"] == {}
-    assert sum(row.get("pagination") == "cursor" for row in operations.values()) == 81
+    assert sum(row.get("pagination") == "cursor" for row in operations.values()) == 82
     assert sum(row.get("pagination") == "ordinal" for row in operations.values()) == 1
     assert sum(row.get("pagination") == "hybrid" for row in operations.values()) == 1
     operations["complete_authorization"]["retry"] = "safe_read"
@@ -576,5 +576,5 @@ def test_patch_presence_matches_every_frozen_request_field() -> None:
                 assert rust[1].startswith("Option<") and not rust[1].startswith(
                     ("Option<Option<", "Option<serde_json::Value>")
                 ), (model, field, rust[1])
-    assert operations == 36
-    assert counts == {"nullable": 30, "non_nullable": 99, "required": 5}
+    assert operations == 37
+    assert counts == {"nullable": 32, "non_nullable": 105, "required": 5}
