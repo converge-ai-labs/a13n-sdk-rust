@@ -21,6 +21,43 @@ fn frame(name: &str, value: Value) -> String {
 }
 
 #[tokio::test]
+async fn desktop_overlay_custom_event_decodes_in_session_and_thread_streams() {
+    let snapshot =
+        json!({"revision":4,"items":[],"target":null,"virtual_cursor":null,"ttl_ms":null});
+    let custom = json!({"type":"CUSTOM","name":"a13n.desktop.overlay","value":{"event":{
+        "source":"a13n.overlay", "payload": snapshot
+    }}});
+    let mut data = delta();
+    data["event"] = custom.clone();
+    let session_wire = frame("delta", data.clone());
+    let thread_wire = format!("event: delta\nid: 1-1\ndata: {data}\n\n");
+    let fixture = server(move |request| {
+        Reply::sse(if request.target.contains("/sessions/") {
+            &session_wire
+        } else {
+            &thread_wire
+        })
+    })
+    .await;
+    let sdk = client(&fixture);
+    let mut session = sdk.sessions().handle("s").stream().await.unwrap();
+    let Some(SessionFrame::Delta(delta)) = session.next().await.unwrap() else {
+        panic!("session delta")
+    };
+    let mut thread = sdk.threads().handle("t").stream().await.unwrap();
+    let Some(a13n::streaming::ThreadFrame::Delta { data, .. }) = thread.next().await.unwrap()
+    else {
+        panic!("thread delta")
+    };
+    for event in [delta.ag_ui_event().unwrap(), data.ag_ui_event().unwrap()] {
+        let a13n::AgUiEvent::DesktopOverlay(decoded) = event else {
+            panic!("desktop overlay")
+        };
+        assert_eq!(serde_json::to_value(decoded).unwrap(), snapshot);
+    }
+}
+
+#[tokio::test]
 async fn session_schedule_and_occurrence_frames_preserve_native_payloads() {
     let schedule: Value =
         serde_json::from_str(include_str!("../fixtures/ScheduleEvent.json")).unwrap();
@@ -461,8 +498,14 @@ async fn session_thread_preserves_no_environment_and_platform_groups() {
     let mut state = thread();
     let mut run = sample("RunView");
     run["options"]["environment"] = json!({"mode":"none"});
-    run["options"]["overrides"] =
-        json!({"toolsets":{"usage":{},"subscriptions":{},"egress_credentials":{}}});
+    let connection =
+        json!({"connection_id":"con_fixture","tool_prefix":true,"tool_prefix_explicit":false});
+    let group = json!({"description":"Recent usage","platform_groups":["usage","subscriptions","egress_credentials"]});
+    run["options"]["overrides"] = json!({
+        "toolsets":{"usage":{},"subscriptions":{},"egress_credentials":{}},
+        "connection_tools":[connection],
+        "tool_search":{"groups":{"usage":group}}
+    });
     state["current_run"] = run;
     let body = frame("thread", state);
     let fixture = server(move |_| Reply::sse(&body)).await;
@@ -476,6 +519,11 @@ async fn session_thread_preserves_no_environment_and_platform_groups() {
     let result = serde_json::to_value(value).unwrap();
     let options = &result["current_run"]["options"];
     assert_eq!(options["environment"], json!({"mode":"none"}));
+    assert_eq!(options["overrides"]["connection_tools"][0], connection);
+    assert_eq!(
+        options["overrides"]["tool_search"]["groups"]["usage"],
+        group
+    );
     for key in ["usage", "subscriptions", "egress_credentials"] {
         assert!(
             options["overrides"]["toolsets"].get(key).is_some(),

@@ -1,6 +1,9 @@
 //! Verify and decode a Standard Webhooks delivery from its original bytes.
-use crate::generated::models::{OccurrenceSummary, RunStatus};
+use crate::generated::models::{
+    BudgetMetric, BudgetMode, BudgetPeriod, BudgetScope, OccurrenceSummary, RunStatus,
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
+use chrono::{DateTime, FixedOffset};
 use reqwest::header::HeaderMap;
 use ring::hmac;
 use serde::{Deserialize, Serialize};
@@ -70,6 +73,43 @@ pub struct ScheduleSummary {
     pub pause_reason: Option<String>,
     pub version: u64,
 }
+/// Policy fields captured when a periodic budget emits an alert.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct BudgetSummary {
+    pub id: String,
+    pub scope: BudgetScope,
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub agent_id: Option<String>,
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub principal_id: Option<String>,
+    pub metric: BudgetMetric,
+    pub mode: BudgetMode,
+    pub period: BudgetPeriod,
+    pub timezone: String,
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub reset_day: Option<i32>,
+    pub reset_hour: i32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BudgetAlertKind {
+    Warning,
+    Exceeded,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct BudgetAlert {
+    pub id: String,
+    pub kind: BudgetAlertKind,
+    pub period_start: DateTime<FixedOffset>,
+    pub period_end: DateTime<FixedOffset>,
+    pub threshold_percent: i32,
+    pub limit_amount: String,
+    pub observed_amount: String,
+    pub unpriced_requests: u64,
+}
+
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum Event {
@@ -83,6 +123,10 @@ pub enum Event {
     },
     Schedule(ScheduleSummary),
     Occurrence(Box<OccurrenceSummary>),
+    Budget {
+        budget: BudgetSummary,
+        alert: BudgetAlert,
+    },
     Unknown(serde_json::Value),
 }
 #[derive(Clone, Debug)]
@@ -171,18 +215,33 @@ fn verify(
         return Err(WebhookError::InvalidPayload);
     }
     let invalid = WebhookError::InvalidPayload;
-    let event = match parsed.kind.split_once('.').map(|(domain, _)| domain) {
-        Some("run") => Event::Run {
-            run: parsed.run.ok_or(invalid)?,
-            attempt: parsed.attempt,
+    let event = match parsed.kind.as_str() {
+        "budget.warning" | "budget.exceeded" => {
+            #[derive(Deserialize)]
+            struct BudgetPayload {
+                budget: BudgetSummary,
+                alert: BudgetAlert,
+            }
+            let BudgetPayload { budget, alert } =
+                serde_json::from_slice(raw_body).map_err(|_| invalid)?;
+            if (parsed.kind == "budget.warning") != (alert.kind == BudgetAlertKind::Warning) {
+                return Err(invalid);
+            }
+            Event::Budget { budget, alert }
+        }
+        _ => match parsed.kind.split_once('.').map(|(domain, _)| domain) {
+            Some("run") => Event::Run {
+                run: parsed.run.ok_or(invalid)?,
+                attempt: parsed.attempt,
+            },
+            Some("run_attempt") => Event::RunAttempt {
+                run: parsed.run.ok_or(invalid)?,
+                attempt: parsed.attempt.ok_or(invalid)?,
+            },
+            Some("schedule") => Event::Schedule(parsed.schedule.ok_or(invalid)?),
+            Some("occurrence") => Event::Occurrence(parsed.occurrence.ok_or(invalid)?),
+            _ => Event::Unknown(serde_json::from_slice(raw_body).map_err(|_| invalid)?),
         },
-        Some("run_attempt") => Event::RunAttempt {
-            run: parsed.run.ok_or(invalid)?,
-            attempt: parsed.attempt.ok_or(invalid)?,
-        },
-        Some("schedule") => Event::Schedule(parsed.schedule.ok_or(invalid)?),
-        Some("occurrence") => Event::Occurrence(parsed.occurrence.ok_or(invalid)?),
-        _ => Event::Unknown(serde_json::from_slice(raw_body).map_err(|_| invalid)?),
     };
     Ok(WebhookEvent {
         delivery_id: delivery_id.into(),

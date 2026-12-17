@@ -2,9 +2,10 @@
 use a13n::{
     Answer, Client, Delivery, Error, Patch, PreviewInterruptedKind,
     models::{
-        AgentUpdate, AppView, ConnectionUpdate, EntryStatus, ItemState, ProviderKind,
-        ResponseListRunItems, ResponseListThreads, RunEnvironment, RunOptions, RunStatus, RunView,
-        ScheduleState,
+        AgentUpdate, AppView, BudgetCreate, BudgetLimitAmount, BudgetMetric, BudgetMode,
+        BudgetPeriod, BudgetScope, BudgetUpdate, ConnectionUpdate, DefaultToolPrefix,
+        DisabledToolPrefix, EntryStatus, ItemState, ProviderKind, ResponseListRunItems,
+        ResponseListThreads, RunEnvironment, RunOptions, RunStatus, RunView, ScheduleState,
     },
     streaming::ThreadFrame,
 };
@@ -135,7 +136,7 @@ fn check_validation_error(error: Error, expected_field: &str) {
     );
 }
 
-async fn service_1_contract(client: &Client, agent_id: String, run: &RunView) -> Result<()> {
+async fn service_contract(client: &Client, agent_id: String, run: &RunView) -> Result<()> {
     let agent = client.agents().handle(agent_id);
     let current = agent.get().send_raw().await?;
     let set = agent
@@ -229,10 +230,35 @@ async fn service_1_contract(client: &Client, agent_id: String, run: &RunView) ->
     let connection = connections
         .create(serde_json::from_value(json!({
             "type": "mcp", "name": "SDK archive acceptance",
-            "config": {"url": "http://model:8080/mcp"}
+            "config": {"url": "http://model:8080/mcp", "tool_prefix": false}
         }))?)
         .send_raw()
         .await?;
+    let catalog = client
+        .agents()
+        .toolsets()
+        .list()
+        .connection_ids(vec![connection.value.id.clone()])
+        .await?;
+    let source = catalog
+        .discovery_sources
+        .iter()
+        .find(|source| source.id == connection.value.id)
+        .expect("connection discovery source");
+    assert!(matches!(
+        source
+            .default_tool_prefix
+            .as_ref()
+            .and_then(Option::as_ref)
+            .map(Box::as_ref),
+        Some(DefaultToolPrefix::AnyOf1(DisabledToolPrefix::False))
+    ));
+    assert!(
+        source
+            .fallback_group_name
+            .as_deref()
+            .is_some_and(|name| name.starts_with("conn-"))
+    );
     let archived_connection = connections
         .handle(&connection.value.id)
         .update(ConnectionUpdate {
@@ -250,6 +276,96 @@ async fn service_1_contract(client: &Client, agent_id: String, run: &RunView) ->
             .iter()
             .any(|item| item.id == archived_connection.id)
     );
+    Ok(())
+}
+
+async fn budgets(client: &Client) -> Result<()> {
+    let budgets = client.budgets();
+    let mut create = BudgetCreate::new(
+        BudgetLimitAmount::AnyOf1("25.50".into()),
+        BudgetMetric::Usd,
+        BudgetMode::Notify,
+        BudgetPeriod::Month,
+        BudgetScope::Workspace,
+    );
+    create.warning_percent = Some(Some(80));
+    let created = budgets.create(create).send_raw().await?;
+    let budget = budgets.handle(&created.value.id);
+    // Capture assertion failures as errors so the cleanup below can still run.
+    let check =
+        |ok, message: &'static str| -> Result<()> { if ok { Ok(()) } else { Err(message.into()) } };
+    let acceptance: Result<()> = async {
+        check(created.status == 201, "budget create status")?;
+        let original_etag = created.etag().ok_or("budget create ETag")?;
+        check(
+            created.value.limit_amount.parse::<f64>()? == 25.5,
+            "budget decimal string",
+        )?;
+        let page = budgets.list().scope("workspace").limit(10).await?;
+        check(
+            page.items.iter().any(|item| item.id == created.value.id),
+            "budget list omitted workspace budget",
+        )?;
+        let original = budget.get().send_raw().await?;
+        check(
+            original.etag() == Some(original_etag) && original.value.warning_percent == Some(80),
+            "budget read state",
+        )?;
+        let updated = budget
+            .update(BudgetUpdate {
+                limit_amount: Some(Box::new(BudgetLimitAmount::AnyOf0(50.into()))),
+                warning_percent: Patch::Null,
+                ..Default::default()
+            })
+            .if_match(original_etag)
+            .send_raw()
+            .await?;
+        let update_etag = updated.etag().ok_or("budget update ETag")?;
+        check(
+            update_etag != original_etag
+                && updated.value.limit_amount.parse::<f64>()? == 50.0
+                && updated.value.warning_percent.is_none(),
+            "budget update state",
+        )?;
+        let reset = budget.reset().if_match(update_etag).send_raw().await?;
+        let reset_etag = reset.etag().ok_or("budget reset ETag")?;
+        check(
+            reset_etag != update_etag && reset.value.last_reset_at.is_some(),
+            "budget reset state",
+        )?;
+        let stale = budget.delete().if_match(update_etag).await;
+        check(
+            matches!(stale, Err(Error::Api(error)) if error.status == 412),
+            "stale budget ETag must return 412",
+        )?;
+        let deleted = budget.delete().if_match(reset_etag).send_raw().await?;
+        check(deleted.status == 204, "budget delete status")?;
+        check(
+            matches!(budget.get().await, Err(Error::Api(error)) if error.status == 404),
+            "deleted budget must return 404",
+        )
+    }
+    .await;
+    if let Err(error) = acceptance {
+        let cleanup: Result<()> = async {
+            match budget.get().send_raw().await {
+                Ok(current) => {
+                    budget
+                        .delete()
+                        .if_match(current.etag().ok_or("budget cleanup ETag")?)
+                        .await?
+                }
+                Err(Error::Api(error)) if error.status == 404 => {}
+                Err(error) => return Err(error.into()),
+            }
+            Ok(())
+        }
+        .await;
+        if let Err(cleanup_error) = cleanup {
+            return Err(format!("{error}; budget cleanup failed: {cleanup_error}").into());
+        }
+        return Err(error);
+    }
     Ok(())
 }
 
@@ -282,6 +398,7 @@ async fn live() -> Result<()> {
             .status,
         200
     );
+    budgets(&client).await?;
     let disabled_trace = client
         .traces()
         .list()
@@ -322,7 +439,7 @@ async fn live() -> Result<()> {
         })
         .await?;
     assert_eq!(hello.text(), Some("Hello from a13n scripted model."));
-    service_1_contract(&client, env::var("A13N_AGENT")?, &hello).await?;
+    service_contract(&client, env::var("A13N_AGENT")?, &hello).await?;
     let structured = agent.run("[json]").await?;
     assert_eq!(
         structured.output_as::<Value>()?,
@@ -527,7 +644,7 @@ async fn live() -> Result<()> {
             assert!(serde_json::to_value(app)?["provider_types"].is_array());
         }
     }
-    println!("Installed crate verified the pinned Service workflow fixtures");
+    println!("Installed crate verified the Service 0.23.0 workflow fixtures");
     Ok(())
 }
 

@@ -3,6 +3,7 @@
 mod assets;
 mod client;
 mod conversation;
+mod desktop_overlay;
 mod error;
 mod events;
 mod generated;
@@ -21,6 +22,11 @@ pub use client::{ApiError, BinaryResponse, Client, ClientBuilder, Error, Secret,
 pub use conversation::{
     ApprovalHandler, Chat, ConversationRequest, ResumeRequest, RunMode, RunStream, StepHandler,
     StreamMode, SubmitMode, ToolHandler, ToolLoopConfig,
+};
+pub use desktop_overlay::{
+    DesktopOverlayFrame, DesktopOverlaySnapshot, OverlayArrow, OverlayArrowKind, OverlayCursor,
+    OverlayItem, OverlayLabel, OverlayLabelKind, OverlayPoint, OverlayPointKind, OverlayShape,
+    OverlayShapeKind, OverlayTarget, OverlayTone,
 };
 pub use error::{ProtocolError, ProtocolKind, TransportError, TransportKind, TransportStage};
 pub use events::{

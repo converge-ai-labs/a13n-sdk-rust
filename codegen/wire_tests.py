@@ -9,7 +9,7 @@ from resource_tests import rust_json
 from resources import identifier, pascal
 
 # These flat query unions deliberately use the native query-string codec rather
-# than JSON enums. The two realtime unions live on the handmade WebSocket API.
+# than JSON enums. These realtime unions are exercised via the WebSocket API.
 QUERY_UNIONS = {"min_duration_seconds", "max_duration_seconds", "min_cost_usd", "max_cost_usd"}
 REALTIME_UNIONS = {"MessageInput", "LimitReason"}
 
@@ -193,6 +193,45 @@ def select_variant(model: str, code: str, index: int, key: str, tag: str | None,
     return pascal(value)
 
 
+def realtime_overlay_tests(schema: dict, definitions: dict, site: int) -> list[str]:
+    """Use the discriminator mapping: a schema branch can own more than one tag."""
+    discriminator = schema["discriminator"]
+    prop = discriminator["propertyName"]
+    mapping = discriminator["mapping"]
+    if set(mapping.values()) != {branch["$ref"] for branch in schema["oneOf"]}:
+        raise ValueError("Realtime OverlayItem discriminator and oneOf disagree")
+    lines = [f"#[test] fn wire_{site}() {{", "use a13n::OverlayItem;"]
+    for tag, ref in mapping.items():
+        payload = witness({"$ref": ref}, definitions)
+        payload[prop] = tag
+        model = ref.rsplit("/", 1)[-1]
+        variant = model.removeprefix("Overlay")
+        pattern = f"OverlayItem::{variant}(_)"
+        if variant == "Shape":
+            pattern = f"OverlayItem::Shape(shape) if shape.kind == a13n::OverlayShapeKind::{pascal(tag)}"
+        lines += [
+            "{",
+            f"let wire: serde_json::Value = {rust_json(payload)};",
+            "let parsed: OverlayItem = serde_json::from_value(wire.clone()).unwrap();",
+            f"assert!(matches!(&parsed, {pattern}));",
+            "assert_eq!(serde_json::to_value(parsed).unwrap(), wire);",
+            f"let standalone: a13n::{model} = serde_json::from_value(wire.clone()).unwrap();",
+            "assert_eq!(serde_json::to_value(standalone).unwrap(), wire);",
+            "let mut absent = wire.clone();",
+            f"absent.as_object_mut().unwrap().remove({json.dumps(prop)});",
+            "assert!(serde_json::from_value::<OverlayItem>(absent.clone()).is_err());",
+            f"assert!(serde_json::from_value::<a13n::{model}>(absent).is_err());",
+            "let mut unknown = wire.clone();",
+            f'unknown[{json.dumps(prop)}] = serde_json::json!("no-such-wire-tag");',
+            "assert!(serde_json::from_value::<OverlayItem>(unknown).is_err());",
+            "let mut wrong = wire;",
+            f"wrong[{json.dumps(prop)}] = serde_json::json!({json.dumps('label' if tag == 'point' else 'point')});",
+            f"assert!(serde_json::from_value::<a13n::{model}>(wrong).is_err());",
+            "}",
+        ]
+    return [*lines, "}"]
+
+
 def generate_wire_tests(raw: dict, streams: dict, tests: list[dict], output: Path) -> None:
     models = enum_models(output)
     operations = {(test["op"]["path"], test["op"]["verb"]): test for test in tests}
@@ -203,6 +242,15 @@ def generate_wire_tests(raw: dict, streams: dict, tests: list[dict], output: Pat
         for path, schema, key in sites(document):
             site = [source, *path]
             inventory.append(json.dumps(site))
+            if source == "realtime-stream.schema.json" and path == (
+                "$defs",
+                "DesktopOverlaySnapshot",
+                "properties",
+                "items",
+                "items",
+            ):
+                lines.extend(realtime_overlay_tests(schema, definitions, len(inventory)))
+                continue
             if source == "realtime-stream.schema.json":
                 if path[1] not in REALTIME_UNIONS:
                     raise ValueError(f"Unhandled realtime wire union: {path}")

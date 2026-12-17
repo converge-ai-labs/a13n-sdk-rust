@@ -1177,6 +1177,157 @@ impl IntoFuture for BrowserViewerRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct ListBudgetsRequest(pub(crate) Request);
+impl ListBudgetsRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::BudgetPage>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn scope(mut self, value: impl Into<String>) -> Self {
+        self.0.query("scope", value.into());
+        self
+    }
+    pub fn agent_id(mut self, value: impl Into<String>) -> Self {
+        self.0.query("agent_id", value.into());
+        self
+    }
+    pub fn principal_id(mut self, value: impl Into<String>) -> Self {
+        self.0.query("principal_id", value.into());
+        self
+    }
+    pub fn limit(mut self, value: i32) -> Self {
+        self.0.query("limit", value);
+        self
+    }
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        self.0.query("cursor", value.into());
+        self
+    }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(self) -> impl Stream<Item = Result<models::BudgetPage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::BudgetPage| page.next_cursor.clone())
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::Budget, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::BudgetPage| page.items,
+            |page: &models::BudgetPage| page.next_cursor.clone(),
+        )
+    }
+}
+impl IntoFuture for ListBudgetsRequest {
+    type Output = Result<models::BudgetPage, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct CreateBudgetRequest(pub(crate) Request);
+impl CreateBudgetRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Budget>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for CreateBudgetRequest {
+    type Output = Result<models::Budget, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct DeleteBudgetRequest(pub(crate) Request);
+impl DeleteBudgetRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<()>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for DeleteBudgetRequest {
+    type Output = Result<(), Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct GetBudgetRequest(pub(crate) Request);
+impl GetBudgetRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Budget>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for GetBudgetRequest {
+    type Output = Result<models::Budget, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct UpdateBudgetRequest(pub(crate) Request);
+impl UpdateBudgetRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Budget>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for UpdateBudgetRequest {
+    type Output = Result<models::Budget, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct ResetBudgetRequest(pub(crate) Request);
+impl ResetBudgetRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Budget>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for ResetBudgetRequest {
+    type Output = Result<models::Budget, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct ListBuiltinSkillsRequest(pub(crate) Request);
 impl ListBuiltinSkillsRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::BuiltinSkillCatalog>, Error> {
@@ -12071,6 +12222,9 @@ impl Client {
     pub fn browsers(&self) -> Browsers {
         Browsers(Binding::root(self.clone()))
     }
+    pub fn budgets(&self) -> Budgets {
+        Budgets(Binding::root(self.clone()))
+    }
     pub fn skills(&self) -> Skills {
         Skills(Binding::root(self.clone()))
     }
@@ -13331,6 +13485,135 @@ impl BrowsersHandle {
                 statuses: &[200],
                 retry: Retry::None,
                 if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+}
+#[derive(Clone)]
+pub struct Budgets(pub(crate) Binding);
+impl Budgets {
+    /// List Budgets.
+    pub fn list(&self) -> ListBudgetsRequest {
+        ListBudgetsRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "list_budgets",
+                method: reqwest::Method::GET,
+                path: "/api/v1/budgets",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Lazily read all cursor pages, including empty pages with a continuation.
+    pub fn list_all(&self) -> impl Stream<Item = Result<models::Budget, Error>> + Send + 'static {
+        self.list().all()
+    }
+    /// Create Budget.
+    pub fn create(&self, body: models::BudgetCreate) -> CreateBudgetRequest {
+        CreateBudgetRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "create_budget",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/budgets",
+                    statuses: &[201],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    pub fn handle(&self, id: impl Into<String>) -> BudgetsHandle {
+        BudgetsHandle(self.0.select(id.into()))
+    }
+}
+#[derive(Clone)]
+pub struct BudgetsHandle(pub(crate) Binding);
+impl BudgetsHandle {
+    /// Delete Budget. Set `.if_match(etag)` before sending.
+    pub fn delete(&self) -> DeleteBudgetRequest {
+        DeleteBudgetRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "delete_budget",
+                method: reqwest::Method::DELETE,
+                path: "/api/v1/budgets/{budget_id}",
+                statuses: &[204],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Get Budget.
+    pub fn get(&self) -> GetBudgetRequest {
+        GetBudgetRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "get_budget",
+                method: reqwest::Method::GET,
+                path: "/api/v1/budgets/{budget_id}",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Update Budget. Set `.if_match(etag)` before sending.
+    pub fn update(&self, body: models::BudgetUpdate) -> UpdateBudgetRequest {
+        UpdateBudgetRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "update_budget",
+                    method: reqwest::Method::PATCH,
+                    path: "/api/v1/budgets/{budget_id}",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::Required,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    /// Reset Budget. Set `.if_match(etag)` before sending.
+    pub fn reset(&self) -> ResetBudgetRequest {
+        ResetBudgetRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "reset_budget",
+                method: reqwest::Method::POST,
+                path: "/api/v1/budgets/{budget_id}/reset",
+                statuses: &[200],
+                retry: Retry::None,
+                if_match: Match::Required,
                 workspace: true,
                 retry_after: false,
                 required: &[],

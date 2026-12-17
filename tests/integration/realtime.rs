@@ -11,6 +11,21 @@ use tokio_tungstenite::{
     },
 };
 
+fn desktop_overlay() -> Value {
+    json!({"type":"desktop_overlay","snapshot":{
+        "revision":3,
+        "target":{"mount":"workspace","target_id":null,"share_epoch":4},
+        "virtual_cursor":{"x":1000,"y":0,"action":"move"},"ttl_ms":0,
+        "items":[
+            {"kind":"point","id":"p","label":null,"tone":"accent","x":1,"y":2},
+            {"kind":"label","id":"l","label":null,"tone":"info","x":1,"y":2,"text":"note"},
+            {"kind":"box","id":"b","label":"box","tone":"warning","x":1,"y":2,"width":3,"height":4},
+            {"kind":"ellipse","id":"e","label":null,"tone":"success","x":2,"y":1,"width":4,"height":3},
+            {"kind":"arrow","id":"a","label":null,"tone":"info","x1":1,"y1":2,"x2":3,"y2":4}
+        ]
+    }})
+}
+
 fn ticket(path: &str) -> RealtimeSessionTicket {
     let mut ticket = sample("RealtimeSessionTicket");
     ticket["ticket"] = json!("fixture-ticket");
@@ -168,6 +183,18 @@ async fn realtime_pcm_and_stop_use_the_ticket_and_fall_back_to_the_http_run() {
         ))
         .await
         .unwrap();
+        let tagged = desktop_overlay();
+        for frame in [
+            tagged.clone(),
+            json!({"snapshot": tagged["snapshot"]}),
+            json!({"type":"future", "snapshot": tagged["snapshot"]}),
+            json!({"type":null, "snapshot": tagged["snapshot"]}),
+            json!({"snapshot": {}}),
+        ] {
+            ws.send(Message::Text(frame.to_string().into()))
+                .await
+                .unwrap();
+        }
         for reason in received_reasons {
             ws.send(Message::Text(
                 json!({"type":"ending","reason":reason}).to_string().into(),
@@ -241,6 +268,37 @@ async fn realtime_pcm_and_stop_use_the_ticket_and_fall_back_to_the_http_run() {
     assert!(
         matches!(socket.next().await.unwrap(), Some(RealtimeEvent::ApprovalRequired { call_id, name, arguments }) if call_id == "call" && name == "review" && arguments == "{}")
     );
+    let Some(RealtimeEvent::DesktopOverlay(overlay)) = socket.next().await.unwrap() else {
+        panic!("expected typed desktop_overlay frame");
+    };
+    use a13n::{OverlayItem, OverlayShape, OverlayShapeKind};
+    assert!(matches!(
+        overlay.snapshot.items.as_slice(),
+        [
+            OverlayItem::Point(_),
+            OverlayItem::Label(_),
+            OverlayItem::Shape(OverlayShape {
+                kind: OverlayShapeKind::Box,
+                ..
+            }),
+            OverlayItem::Shape(OverlayShape {
+                kind: OverlayShapeKind::Ellipse,
+                ..
+            }),
+            OverlayItem::Arrow(_)
+        ]
+    ));
+    assert_eq!(serde_json::to_value(&overlay).unwrap(), desktop_overlay());
+    let Some(RealtimeEvent::DesktopOverlay(snapshot_only)) = socket.next().await.unwrap() else {
+        panic!("expected typed desktop_overlay frame with omitted type");
+    };
+    assert_eq!(snapshot_only, overlay);
+    for _ in 0..3 {
+        assert!(matches!(
+            socket.next().await,
+            Err(a13n::Error::RealtimeConnection)
+        ));
+    }
     for expected in reasons {
         assert!(
             matches!(socket.next().await.unwrap(), Some(RealtimeEvent::Ending { reason }) if expected == reason)

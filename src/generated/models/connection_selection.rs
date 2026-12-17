@@ -26,6 +26,20 @@ pub struct ConnectionSelection {
     pub permissions: Option<std::collections::HashMap<String, models::ToolPermissionSetting>>,
 
     #[serde(
+        rename = "tool_prefix",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub tool_prefix: Option<Option<Box<models::ToolPrefix>>>,
+
+    #[serde(
+        rename = "tool_prefix_explicit",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub tool_prefix_explicit: Option<bool>,
+
+    #[serde(
         rename = "tools",
         default,
         with = "::serde_with::rust::double_option",
@@ -41,6 +55,8 @@ impl ConnectionSelection {
             connection_id,
             permission: None,
             permissions: None,
+            tool_prefix: None,
+            tool_prefix_explicit: None,
             tools: None,
         }
     }

@@ -28,6 +28,12 @@ impl crate::generated::models::Browser {
         format!("\"{}:{}\"", self.id, self.version)
     }
 }
+impl crate::generated::models::Budget {
+    /// Compute the Service strong entity tag.
+    pub fn etag(&self) -> String {
+        format!("\"{}:{}\"", self.id, self.version)
+    }
+}
 impl crate::generated::models::Connection {
     /// Compute the Service strong entity tag.
     pub fn etag(&self) -> String {

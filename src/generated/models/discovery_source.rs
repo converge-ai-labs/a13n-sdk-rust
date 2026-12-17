@@ -13,11 +13,25 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DiscoverySource {
+    #[serde(
+        rename = "default_tool_prefix",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub default_tool_prefix: Option<Option<Box<models::DefaultToolPrefix>>>,
+
     #[serde(rename = "description")]
     pub description: String,
 
     #[serde(rename = "display_name")]
     pub display_name: String,
+
+    #[serde(
+        rename = "fallback_group_name",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fallback_group_name: Option<String>,
 
     #[serde(rename = "group_name", deserialize_with = "Option::deserialize")]
     pub group_name: Option<String>,
@@ -38,8 +52,10 @@ impl DiscoverySource {
         kind: Kind,
     ) -> DiscoverySource {
         DiscoverySource {
+            default_tool_prefix: None,
             description,
             display_name,
+            fallback_group_name: None,
             group_name,
             id,
             kind,

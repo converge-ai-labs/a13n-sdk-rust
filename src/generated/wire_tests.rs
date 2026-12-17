@@ -503,6 +503,54 @@ fn wire_15() {
 }
 #[test]
 fn wire_16() {
+    const SITE: &str = "openapi.json components schemas BudgetCreate properties limit_amount";
+    {
+        let wire: serde_json::Value = serde_json::from_str("1.25").unwrap();
+        let parsed: models::BudgetLimitAmount = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 0: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::BudgetLimitAmount::AnyOf0(_)),
+            "{SITE} arm 0: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
+        let parsed: models::BudgetLimitAmount = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 1: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::BudgetLimitAmount::AnyOf1(_)),
+            "{SITE} arm 1: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+}
+#[test]
+fn wire_17() {
+    const SITE: &str = "openapi.json components schemas BudgetUpdate properties limit_amount";
+    {
+        let wire: serde_json::Value = serde_json::from_str("1.25").unwrap();
+        let parsed: models::BudgetLimitAmount = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 0: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::BudgetLimitAmount::AnyOf0(_)),
+            "{SITE} arm 0: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
+        let parsed: models::BudgetLimitAmount = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 1: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::BudgetLimitAmount::AnyOf1(_)),
+            "{SITE} arm 1: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+}
+#[test]
+fn wire_18() {
     const SITE: &str = "openapi.json components schemas CallResult";
     {
         let wire: serde_json::Value =
@@ -564,7 +612,7 @@ fn wire_16() {
     }
 }
 #[test]
-fn wire_17() {
+fn wire_19() {
     const SITE: &str = "openapi.json components schemas CollectorStatus properties state";
     {
         let wire: serde_json::Value = serde_json::from_str("\"reload_requested\"").unwrap();
@@ -588,7 +636,7 @@ fn wire_17() {
     }
 }
 #[test]
-fn wire_18() {
+fn wire_20() {
     const SITE: &str = "openapi.json components schemas ConnectionConfig";
     {
         let wire: serde_json::Value =
@@ -614,7 +662,55 @@ fn wire_18() {
     }
 }
 #[test]
-fn wire_19() {
+fn wire_21() {
+    const SITE: &str = "openapi.json components schemas ConnectionSelection properties tool_prefix";
+    {
+        let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
+        let parsed: models::ToolPrefix = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 0: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::ToolPrefix::AnyOf0(_)),
+            "{SITE} arm 0: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("true").unwrap();
+        let parsed: models::ToolPrefix = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 1: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::ToolPrefix::AnyOf1(_)),
+            "{SITE} arm 1: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+}
+#[test]
+fn wire_22() {
+    const SITE: &str = "openapi.json components schemas ConnectorConfig properties tool_prefix";
+    {
+        let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
+        let parsed: models::ToolPrefix1 = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 0: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::ToolPrefix1::AnyOf0(_)),
+            "{SITE} arm 0: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("true").unwrap();
+        let parsed: models::ToolPrefix1 = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 1: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::ToolPrefix1::AnyOf1(_)),
+            "{SITE} arm 1: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+}
+#[test]
+fn wire_23() {
     const SITE: &str = "openapi.json components schemas CpuLimit";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"kind\": \"unlimited\"}").unwrap();
@@ -670,7 +766,32 @@ fn wire_19() {
     }
 }
 #[test]
-fn wire_20() {
+fn wire_24() {
+    const SITE: &str =
+        "openapi.json components schemas DiscoverySource properties default_tool_prefix";
+    {
+        let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
+        let parsed: models::DefaultToolPrefix = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 0: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::DefaultToolPrefix::AnyOf0(_)),
+            "{SITE} arm 0: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("false").unwrap();
+        let parsed: models::DefaultToolPrefix = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 1: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::DefaultToolPrefix::AnyOf1(_)),
+            "{SITE} arm 1: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+}
+#[test]
+fn wire_25() {
     const SITE: &str =
         "openapi.json components schemas DynamicSubagents-Input properties default_thinking";
     {
@@ -695,7 +816,7 @@ fn wire_20() {
     }
 }
 #[test]
-fn wire_21() {
+fn wire_26() {
     const SITE: &str =
         "openapi.json components schemas DynamicSubagents-Output properties default_thinking";
     {
@@ -720,7 +841,7 @@ fn wire_21() {
     }
 }
 #[test]
-fn wire_22() {
+fn wire_27() {
     const SITE: &str = "openapi.json components schemas EgressDestinations";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"mode\": \"public\"}").unwrap();
@@ -768,7 +889,7 @@ fn wire_22() {
     }
 }
 #[test]
-fn wire_23() {
+fn wire_28() {
     const SITE: &str = "openapi.json components schemas EnteredCredential";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"token\": \"value\"}").unwrap();
@@ -792,7 +913,7 @@ fn wire_23() {
     }
 }
 #[test]
-fn wire_24() {
+fn wire_29() {
     const SITE: &str = "openapi.json components schemas EnvironmentQuery properties metric";
     {
         let wire: serde_json::Value = serde_json::from_str("\"system_cpu_busy_ratio\"").unwrap();
@@ -823,7 +944,7 @@ fn wire_24() {
     }
 }
 #[test]
-fn wire_25() {
+fn wire_30() {
     const SITE: &str = "openapi.json components schemas GeometryChange properties size";
     {
         let wire: serde_json::Value =
@@ -849,7 +970,7 @@ fn wire_25() {
     }
 }
 #[test]
-fn wire_26() {
+fn wire_31() {
     const SITE: &str = "openapi.json components schemas IceServer properties urls";
     {
         let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
@@ -873,7 +994,7 @@ fn wire_26() {
     }
 }
 #[test]
-fn wire_27() {
+fn wire_32() {
     const SITE: &str = "openapi.json components schemas ItemPage properties items items";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"arguments\": {\"text\": \"value\", \"truncated\": true}, \"ended_at\": null, \"id\": \"value\", \"kind\": \"text_message\", \"ordinal\": 1, \"result\": {\"text\": \"value\", \"truncated\": true}, \"source_truncated\": true, \"source_truncated_fields\": [], \"started_at\": \"2026-09-26T00:00:00Z\", \"state\": \"in_progress\", \"text\": {\"text\": \"value\", \"truncated\": true}, \"tool_call_id\": null, \"tool_name\": null, \"omitted_sections\": []}").unwrap();
@@ -897,7 +1018,31 @@ fn wire_27() {
     }
 }
 #[test]
-fn wire_28() {
+fn wire_33() {
+    const SITE: &str = "openapi.json components schemas McpConfig properties tool_prefix";
+    {
+        let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
+        let parsed: models::ToolPrefix1 = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 0: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::ToolPrefix1::AnyOf0(_)),
+            "{SITE} arm 0: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("true").unwrap();
+        let parsed: models::ToolPrefix1 = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 1: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::ToolPrefix1::AnyOf1(_)),
+            "{SITE} arm 1: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+}
+#[test]
+fn wire_34() {
     const SITE: &str = "openapi.json components schemas MemoryLimit";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"kind\": \"unlimited\"}").unwrap();
@@ -952,7 +1097,7 @@ fn wire_28() {
     }
 }
 #[test]
-fn wire_29() {
+fn wire_35() {
     const SITE: &str = "openapi.json components schemas ModelCatalogPage properties items items";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"capabilities\": [], \"context_window_tokens\": null, \"name\": \"value\", \"pricing_available\": true, \"ref\": {\"model\": \"value\", \"provider\": \"value\"}, \"view\": \"compact\", \"omitted_sections\": []}").unwrap();
@@ -976,7 +1121,7 @@ fn wire_29() {
     }
 }
 #[test]
-fn wire_30() {
+fn wire_36() {
     const SITE: &str = "openapi.json components schemas OrganizationPolicy properties trigger";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"type\": \"any_change\"}").unwrap();
@@ -1031,7 +1176,7 @@ fn wire_30() {
     }
 }
 #[test]
-fn wire_31() {
+fn wire_37() {
     const SITE: &str = "openapi.json components schemas OrganizationTarget";
     {
         let wire: serde_json::Value =
@@ -1093,7 +1238,7 @@ fn wire_31() {
     }
 }
 #[test]
-fn wire_32() {
+fn wire_38() {
     const SITE: &str = "openapi.json components schemas OutputAlternative";
     {
         let wire: serde_json::Value = serde_json::from_str("\"text\"").unwrap();
@@ -1119,7 +1264,7 @@ fn wire_32() {
     }
 }
 #[test]
-fn wire_33() {
+fn wire_39() {
     const SITE: &str = "openapi.json components schemas OutputDefinition";
     {
         let wire: serde_json::Value =
@@ -1181,7 +1326,7 @@ fn wire_33() {
     }
 }
 #[test]
-fn wire_34() {
+fn wire_40() {
     const SITE: &str = "openapi.json components schemas PanelQuery";
     {
         let wire: serde_json::Value =
@@ -1246,7 +1391,7 @@ fn wire_34() {
     }
 }
 #[test]
-fn wire_35() {
+fn wire_41() {
     const SITE: &str = "openapi.json components schemas Part";
     {
         let wire: serde_json::Value =
@@ -1368,7 +1513,7 @@ fn wire_35() {
     }
 }
 #[test]
-fn wire_36() {
+fn wire_42() {
     const SITE: &str = "openapi.json components schemas PriceComponent-Input properties price";
     {
         let wire: serde_json::Value = serde_json::from_str("1.25").unwrap();
@@ -1392,7 +1537,7 @@ fn wire_36() {
     }
 }
 #[test]
-fn wire_37() {
+fn wire_43() {
     const SITE: &str = "openapi.json components schemas PriceTier-Input properties price";
     {
         let wire: serde_json::Value = serde_json::from_str("1.25").unwrap();
@@ -1416,7 +1561,7 @@ fn wire_37() {
     }
 }
 #[test]
-fn wire_38() {
+fn wire_44() {
     const SITE: &str = "openapi.json components schemas RecipeOverrides properties volumes";
     {
         let wire: serde_json::Value =
@@ -1455,7 +1600,7 @@ fn wire_38() {
     }
 }
 #[test]
-fn wire_39() {
+fn wire_45() {
     const SITE: &str = "openapi.json components schemas RunEnvironment-Input";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -1540,7 +1685,7 @@ fn wire_39() {
     }
 }
 #[test]
-fn wire_40() {
+fn wire_46() {
     const SITE: &str = "openapi.json components schemas RunEnvironment-Output";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -1625,7 +1770,7 @@ fn wire_40() {
     }
 }
 #[test]
-fn wire_41() {
+fn wire_47() {
     const SITE: &str = "openapi.json components schemas RunView properties memory_mounts items";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"access\": \"read\", \"memory_id\": \"upl_00000000000000000000000000000000\", \"name\": \"value\"}").unwrap();
@@ -1643,7 +1788,7 @@ fn wire_41() {
     }
 }
 #[test]
-fn wire_42() {
+fn wire_48() {
     const SITE: &str = "openapi.json components schemas RunView properties pending";
     {
         let wire: serde_json::Value =
@@ -1671,7 +1816,7 @@ fn wire_42() {
     }
 }
 #[test]
-fn wire_43() {
+fn wire_49() {
     const SITE: &str = "openapi.json components schemas SandboxPolicy";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"mode\": \"disabled\"}").unwrap();
@@ -1741,7 +1886,7 @@ fn wire_43() {
     }
 }
 #[test]
-fn wire_44() {
+fn wire_50() {
     const SITE: &str = "openapi.json components schemas SavedTarget";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"mode\": \"store_only\"}").unwrap();
@@ -1826,7 +1971,7 @@ fn wire_44() {
     }
 }
 #[test]
-fn wire_45() {
+fn wire_51() {
     const SITE: &str = "openapi.json components schemas ScheduleRule";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -1855,7 +2000,7 @@ fn wire_45() {
     }
 }
 #[test]
-fn wire_46() {
+fn wire_52() {
     const SITE: &str = "openapi.json components schemas SessionIsolation";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"mode\": \"native\"}").unwrap();
@@ -1909,7 +2054,7 @@ fn wire_46() {
     }
 }
 #[test]
-fn wire_47() {
+fn wire_53() {
     const SITE: &str = "openapi.json components schemas SkillCreate properties source";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -1973,7 +2118,7 @@ fn wire_47() {
     }
 }
 #[test]
-fn wire_48() {
+fn wire_54() {
     const SITE: &str = "openapi.json components schemas SkillManifest properties source";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -2037,7 +2182,7 @@ fn wire_48() {
     }
 }
 #[test]
-fn wire_49() {
+fn wire_55() {
     const SITE: &str = "openapi.json components schemas SkillRevisionCreate properties source";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -2101,7 +2246,7 @@ fn wire_49() {
     }
 }
 #[test]
-fn wire_50() {
+fn wire_56() {
     const SITE: &str = "openapi.json components schemas SkillRevisionSummary properties source";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -2165,7 +2310,7 @@ fn wire_50() {
     }
 }
 #[test]
-fn wire_51() {
+fn wire_57() {
     const SITE: &str = "openapi.json components schemas SkillTrigger";
     {
         let wire: serde_json::Value =
@@ -2286,7 +2431,7 @@ fn wire_51() {
     }
 }
 #[test]
-fn wire_52() {
+fn wire_58() {
     const SITE: &str = "openapi.json components schemas SkillValidate properties source";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -2350,7 +2495,7 @@ fn wire_52() {
     }
 }
 #[test]
-fn wire_53() {
+fn wire_59() {
     const SITE: &str = "openapi.json components schemas SpanReadPage properties items items";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"cost_usd\": null, \"duration_ms\": null, \"ended_at\": null, \"error\": {\"text\": \"value\", \"truncated\": true}, \"id\": \"value\", \"kind\": \"value\", \"model\": {\"text\": \"value\", \"truncated\": true}, \"name\": {\"text\": \"value\", \"truncated\": true}, \"parent_id\": null, \"started_at\": \"2026-09-26T00:00:00Z\", \"status\": \"ok\", \"trace_id\": \"value\", \"usage\": {\"text\": \"value\", \"truncated\": true}, \"view\": \"compact\", \"omitted_sections\": []}").unwrap();
@@ -2384,7 +2529,7 @@ fn wire_53() {
     }
 }
 #[test]
-fn wire_54() {
+fn wire_60() {
     const SITE: &str = "openapi.json components schemas Target";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"mode\": \"store_only\"}").unwrap();
@@ -2466,7 +2611,7 @@ fn wire_54() {
     }
 }
 #[test]
-fn wire_55() {
+fn wire_61() {
     const SITE: &str = "openapi.json components schemas ThemeView properties description";
     {
         let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
@@ -2490,7 +2635,7 @@ fn wire_55() {
     }
 }
 #[test]
-fn wire_56() {
+fn wire_62() {
     const SITE: &str = "openapi.json components schemas ThemeView properties label";
     {
         let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
@@ -2514,7 +2659,7 @@ fn wire_56() {
     }
 }
 #[test]
-fn wire_57() {
+fn wire_63() {
     const SITE: &str = "openapi.json components schemas ToolPermissionSetting";
     {
         let wire: serde_json::Value = serde_json::from_str("\"allow\"").unwrap();
@@ -2538,7 +2683,7 @@ fn wire_57() {
     }
 }
 #[test]
-fn wire_58() {
+fn wire_64() {
     const SITE: &str = "openapi.json components schemas ToolsetKey";
     {
         let wire: serde_json::Value = serde_json::from_str("\"files\"").unwrap();
@@ -2562,7 +2707,7 @@ fn wire_58() {
     }
 }
 #[test]
-fn wire_59() {
+fn wire_65() {
     const SITE: &str = "openapi.json components schemas TypedQuery properties metric";
     {
         let wire: serde_json::Value = serde_json::from_str("\"system_cpu_busy_ratio\"").unwrap();
@@ -2590,7 +2735,7 @@ fn wire_59() {
     }
 }
 #[test]
-fn wire_60() {
+fn wire_66() {
     const SITE: &str = "openapi.json components schemas UsageLimits-Input properties cost_limit";
     {
         let wire: serde_json::Value = serde_json::from_str("1.25").unwrap();
@@ -2614,7 +2759,7 @@ fn wire_60() {
     }
 }
 #[test]
-fn wire_61() {
+fn wire_67() {
     const SITE: &str = "openapi.json paths /api/v1/agents/{agent_id}/revisions get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"items\": [{\"agent_id\": \"value\", \"config\": {\"model\": \"value\"}, \"created_at\": \"2026-09-26T00:00:00Z\", \"created_by_id\": \"value\", \"digest\": \"value\", \"id\": \"value\", \"note\": null, \"number\": 1}], \"next_cursor\": null}").unwrap();
@@ -2638,7 +2783,7 @@ fn wire_61() {
     }
 }
 #[test]
-fn wire_62() {
+fn wire_68() {
     const SITE: &str = "openapi.json paths /api/v1/agents/{agent_id}/revisions/{revision_id} get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"agent_id\": \"value\", \"config\": {\"model\": \"value\"}, \"created_at\": \"2026-09-26T00:00:00Z\", \"created_by_id\": \"value\", \"digest\": \"value\", \"id\": \"value\", \"note\": null, \"number\": 1, \"builtin_instructions\": null}").unwrap();
@@ -2672,7 +2817,7 @@ fn wire_62() {
     }
 }
 #[test]
-fn wire_63() {
+fn wire_69() {
     const SITE: &str = "openapi.json paths /api/v1/connections/{connection_id}/tools/definitions get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"items\": []}").unwrap();
@@ -2696,7 +2841,7 @@ fn wire_63() {
     }
 }
 #[test]
-fn wire_64() {
+fn wire_70() {
     const SITE: &str = "openapi.json paths /api/v1/connector-providers/{provider_id}/apps/{app}/actions/definitions get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"items\": []}").unwrap();
@@ -2720,7 +2865,7 @@ fn wire_64() {
     }
 }
 #[test]
-fn wire_65() {
+fn wire_71() {
     const SITE: &str = "openapi.json paths /api/v1/devices/{device_id}/metrics/query post responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"data\": {\"result\": [], \"resultType\": \"matrix\"}, \"status\": \"success\", \"infos\": []}").unwrap();
@@ -2744,7 +2889,7 @@ fn wire_65() {
     }
 }
 #[test]
-fn wire_66() {
+fn wire_72() {
     const SITE: &str =
         "openapi.json paths /api/v1/environments post requestBody content application/json schema";
     {
@@ -2783,7 +2928,7 @@ fn wire_66() {
     }
 }
 #[test]
-fn wire_67() {
+fn wire_73() {
     const SITE: &str = "openapi.json paths /api/v1/environments/{environment_id}/files post requestBody content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"action\": \"list\", \"environment_id\": \"value\", \"path\": \"value\", \"offset\": 1}").unwrap();
@@ -2830,7 +2975,7 @@ fn wire_67() {
     }
 }
 #[test]
-fn wire_68() {
+fn wire_74() {
     const SITE: &str = "openapi.json paths /api/v1/environments/{environment_id}/files post responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -2868,7 +3013,7 @@ fn wire_68() {
     }
 }
 #[test]
-fn wire_69() {
+fn wire_75() {
     const SITE: &str = "openapi.json paths /api/v1/environments/{environment_id}/metrics/query post responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"data\": {\"result\": [], \"resultType\": \"matrix\"}, \"status\": \"success\", \"infos\": []}").unwrap();
@@ -2892,7 +3037,7 @@ fn wire_69() {
     }
 }
 #[test]
-fn wire_70() {
+fn wire_76() {
     const SITE: &str = "openapi.json paths /api/v1/metrics-data-sources/{source_id}/query post requestBody content application/json schema";
     {
         let wire: serde_json::Value =
@@ -2953,7 +3098,7 @@ fn wire_70() {
     }
 }
 #[test]
-fn wire_71() {
+fn wire_77() {
     const SITE: &str = "openapi.json paths /api/v1/model-catalog get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"items\": [{\"characteristics\": {}, \"identity\": \"value\", \"name\": \"value\", \"pricing\": null, \"pricing_warning\": null, \"provider_name\": \"value\", \"ref\": {\"model\": \"value\", \"provider\": \"value\"}, \"release_date\": \"2026-09-26\"}], \"status\": \"ready\"}").unwrap();
@@ -2987,7 +3132,7 @@ fn wire_71() {
     }
 }
 #[test]
-fn wire_72() {
+fn wire_78() {
     const SITE: &str = "openapi.json paths /api/v1/runs/{run_id} get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"agent_id\": \"value\", \"agent_revision_id\": null, \"attempts\": 1, \"cancel_requested_at\": null, \"created_at\": \"2026-09-26T00:00:00Z\", \"current_attempt_id\": null, \"environment_mounts\": [], \"failure\": null, \"id\": \"value\", \"labels\": {}, \"lineage\": \"root\", \"max_attempts\": 1, \"memory_mounts\": [], \"options\": {}, \"output\": null, \"parent_run_id\": null, \"pending\": null, \"principal_id\": \"value\", \"resume\": null, \"resumed_by_id\": null, \"revision_selection\": \"pinned\", \"sealed_at\": null, \"session_id\": \"value\", \"source_entry_id\": null, \"started_at\": null, \"status\": \"accepted\", \"thread_id\": \"value\", \"trigger\": \"realtime\", \"updated_at\": \"2026-09-26T00:00:00Z\", \"usage_at_seal\": null, \"version\": 1, \"wait_reason\": null, \"workspace_id\": \"value\", \"browser_binding\": null}").unwrap();
@@ -3021,7 +3166,7 @@ fn wire_72() {
     }
 }
 #[test]
-fn wire_73() {
+fn wire_79() {
     const SITE: &str = "openapi.json paths /api/v1/runs/{run_id}/agent get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"config\": {\"model\": \"value\"}, \"definition_id\": \"value\", \"revision\": null, \"source\": \"revision\"}").unwrap();
@@ -3055,7 +3200,7 @@ fn wire_73() {
     }
 }
 #[test]
-fn wire_74() {
+fn wire_80() {
     const SITE: &str = "openapi.json paths /api/v1/runs/{run_id}/attempts/{attempt_id}/trace get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"items\": [{\"attributes\": {}, \"cost_usd\": null, \"ended_at\": null, \"events\": [], \"id\": \"value\", \"input\": {}, \"kind\": \"value\", \"level\": null, \"links\": [], \"model\": null, \"name\": \"value\", \"output\": {}, \"parent_id\": null, \"resource_attributes\": {}, \"scope\": null, \"source_url\": null, \"started_at\": \"2026-09-26T00:00:00Z\", \"status\": \"ok\", \"status_message\": null, \"trace_id\": \"value\", \"usage\": {}}], \"next_cursor\": null}").unwrap();
@@ -3079,7 +3224,7 @@ fn wire_74() {
     }
 }
 #[test]
-fn wire_75() {
+fn wire_81() {
     const SITE: &str = "openapi.json paths /api/v1/runs/{run_id}/contents/{content_id} get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"id\": \"value\", \"media_type\": \"text/plain\", \"value\": {}, \"truncated\": true}").unwrap();
@@ -3113,7 +3258,7 @@ fn wire_75() {
     }
 }
 #[test]
-fn wire_76() {
+fn wire_82() {
     const SITE: &str = "openapi.json paths /api/v1/runs/{run_id}/items get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"complete\": true, \"items\": [{\"content\": {}, \"first_stream_id\": \"value\", \"id\": \"value\", \"kind\": \"text_message\", \"last_stream_id\": \"value\", \"ordinal\": 1, \"started_at\": \"2026-09-26T00:00:00Z\", \"state\": \"in_progress\"}], \"run\": {\"agent_id\": \"value\", \"agent_revision_id\": null, \"attempts\": 1, \"cancel_requested_at\": null, \"created_at\": \"2026-09-26T00:00:00Z\", \"current_attempt_id\": null, \"environment_mounts\": [], \"failure\": null, \"id\": \"value\", \"labels\": {}, \"lineage\": \"root\", \"max_attempts\": 1, \"memory_mounts\": [], \"options\": {}, \"output\": null, \"parent_run_id\": null, \"pending\": null, \"principal_id\": \"value\", \"resume\": null, \"resumed_by_id\": null, \"revision_selection\": \"pinned\", \"sealed_at\": null, \"session_id\": \"value\", \"source_entry_id\": null, \"started_at\": null, \"status\": \"accepted\", \"thread_id\": \"value\", \"trigger\": \"realtime\", \"updated_at\": \"2026-09-26T00:00:00Z\", \"usage_at_seal\": null, \"version\": 1, \"wait_reason\": null, \"workspace_id\": \"value\"}}").unwrap();
@@ -3137,7 +3282,7 @@ fn wire_76() {
     }
 }
 #[test]
-fn wire_77() {
+fn wire_83() {
     const SITE: &str =
         "openapi.json paths /api/v1/sessions get responses 200 content application/json schema";
     {
@@ -3162,7 +3307,7 @@ fn wire_77() {
     }
 }
 #[test]
-fn wire_78() {
+fn wire_84() {
     const SITE: &str =
         "openapi.json paths /api/v1/threads get responses 200 content application/json schema";
     {
@@ -3187,7 +3332,7 @@ fn wire_78() {
     }
 }
 #[test]
-fn wire_79() {
+fn wire_85() {
     const SITE: &str = "openapi.json paths /api/v1/threads/{thread_id}/environments/{mount_name}/files post requestBody content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"action\": \"list\", \"environment_id\": \"value\", \"path\": \"value\", \"offset\": 1}").unwrap();
@@ -3234,7 +3379,7 @@ fn wire_79() {
     }
 }
 #[test]
-fn wire_80() {
+fn wire_86() {
     const SITE: &str = "openapi.json paths /api/v1/threads/{thread_id}/environments/{mount_name}/files post responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -3272,7 +3417,7 @@ fn wire_80() {
     }
 }
 #[test]
-fn wire_81() {
+fn wire_87() {
     const SITE: &str = "openapi.json paths /api/v1/threads/{thread_id}/inbox get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"items\": [{\"agent_id\": null, \"agent_revision_id\": null, \"assigned_run_id\": null, \"child_run_id\": null, \"created_at\": \"2026-09-26T00:00:00Z\", \"delivery\": \"steer\", \"failure\": null, \"finished_at\": null, \"id\": \"value\", \"incorporated_checkpoint_seq\": null, \"input\": {}, \"kind\": \"message\", \"options\": {}, \"origin_run_id\": null, \"position\": 1, \"principal_id\": \"value\", \"status\": \"pending\", \"thread_id\": \"value\"}], \"next_cursor\": null}").unwrap();
@@ -3296,7 +3441,7 @@ fn wire_81() {
     }
 }
 #[test]
-fn wire_82() {
+fn wire_88() {
     const SITE: &str = "openapi.json paths /api/v1/threads/{thread_id}/inbox/{entry_id} get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"agent_id\": null, \"agent_revision_id\": null, \"assigned_run_id\": null, \"child_run_id\": null, \"created_at\": \"2026-09-26T00:00:00Z\", \"delivery\": \"steer\", \"failure\": null, \"finished_at\": null, \"id\": \"value\", \"incorporated_checkpoint_seq\": null, \"input\": {}, \"kind\": \"message\", \"options\": {}, \"origin_run_id\": null, \"position\": 1, \"principal_id\": \"value\", \"status\": \"pending\", \"thread_id\": \"value\"}").unwrap();
@@ -3330,7 +3475,7 @@ fn wire_82() {
     }
 }
 #[test]
-fn wire_83() {
+fn wire_89() {
     const SITE: &str = "openapi.json paths /api/v1/threads/{thread_id}/tool-executions/{execution_id}/respond post requestBody content application/json schema";
     {
         let wire: serde_json::Value =
@@ -3392,7 +3537,7 @@ fn wire_83() {
     }
 }
 #[test]
-fn wire_84() {
+fn wire_90() {
     const SITE: &str = "openapi.json paths /api/v1/toolsets/definitions get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"items\": []}").unwrap();
@@ -3416,7 +3561,7 @@ fn wire_84() {
     }
 }
 #[test]
-fn wire_85() {
+fn wire_91() {
     const SITE: &str =
         "openapi.json paths /api/v1/traces get responses 200 content application/json schema";
     {
@@ -3441,7 +3586,7 @@ fn wire_85() {
     }
 }
 #[test]
-fn wire_90() {
+fn wire_96() {
     const SITE: &str = "openapi.json paths /api/v1/traces/{trace_id} get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"attributes\": {}, \"cost_usd\": null, \"ended_at\": null, \"events\": [], \"id\": \"value\", \"input\": {}, \"kind\": \"value\", \"level\": null, \"links\": [], \"model\": null, \"name\": \"value\", \"output\": {}, \"parent_id\": null, \"resource_attributes\": {}, \"scope\": null, \"source_url\": null, \"started_at\": \"2026-09-26T00:00:00Z\", \"status\": \"ok\", \"status_message\": null, \"trace_id\": \"value\", \"usage\": {}}").unwrap();
@@ -3475,7 +3620,7 @@ fn wire_90() {
     }
 }
 #[test]
-fn wire_91() {
+fn wire_97() {
     const SITE: &str = "openapi.json paths /api/v1/traces/{trace_id}/spans get responses 200 content application/json schema";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"items\": [{\"attributes\": {}, \"cost_usd\": null, \"ended_at\": null, \"events\": [], \"id\": \"value\", \"input\": {}, \"kind\": \"value\", \"level\": null, \"links\": [], \"model\": null, \"name\": \"value\", \"output\": {}, \"parent_id\": null, \"resource_attributes\": {}, \"scope\": null, \"source_url\": null, \"started_at\": \"2026-09-26T00:00:00Z\", \"status\": \"ok\", \"status_message\": null, \"trace_id\": \"value\", \"usage\": {}}], \"next_cursor\": null}").unwrap();
@@ -3499,7 +3644,105 @@ fn wire_91() {
     }
 }
 #[test]
-fn wire_94() {
+fn wire_98() {
+    use a13n::OverlayItem;
+    {
+        let wire: serde_json::Value = serde_json::from_str("{\"id\": \"value\", \"kind\": \"arrow\", \"label\": null, \"tone\": \"accent\", \"x1\": 1, \"x2\": 1, \"y1\": 1, \"y2\": 1}").unwrap();
+        let parsed: OverlayItem = serde_json::from_value(wire.clone()).unwrap();
+        assert!(matches!(&parsed, OverlayItem::Arrow(_)));
+        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
+        let standalone: a13n::OverlayArrow = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(standalone).unwrap(), wire);
+        let mut absent = wire.clone();
+        absent.as_object_mut().unwrap().remove("kind");
+        assert!(serde_json::from_value::<OverlayItem>(absent.clone()).is_err());
+        assert!(serde_json::from_value::<a13n::OverlayArrow>(absent).is_err());
+        let mut unknown = wire.clone();
+        unknown["kind"] = serde_json::json!("no-such-wire-tag");
+        assert!(serde_json::from_value::<OverlayItem>(unknown).is_err());
+        let mut wrong = wire;
+        wrong["kind"] = serde_json::json!("point");
+        assert!(serde_json::from_value::<a13n::OverlayArrow>(wrong).is_err());
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("{\"height\": 1, \"id\": \"value\", \"kind\": \"box\", \"label\": null, \"tone\": \"accent\", \"width\": 1, \"x\": 1, \"y\": 1}").unwrap();
+        let parsed: OverlayItem = serde_json::from_value(wire.clone()).unwrap();
+        assert!(
+            matches!(&parsed, OverlayItem::Shape(shape) if shape.kind == a13n::OverlayShapeKind::Box)
+        );
+        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
+        let standalone: a13n::OverlayShape = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(standalone).unwrap(), wire);
+        let mut absent = wire.clone();
+        absent.as_object_mut().unwrap().remove("kind");
+        assert!(serde_json::from_value::<OverlayItem>(absent.clone()).is_err());
+        assert!(serde_json::from_value::<a13n::OverlayShape>(absent).is_err());
+        let mut unknown = wire.clone();
+        unknown["kind"] = serde_json::json!("no-such-wire-tag");
+        assert!(serde_json::from_value::<OverlayItem>(unknown).is_err());
+        let mut wrong = wire;
+        wrong["kind"] = serde_json::json!("point");
+        assert!(serde_json::from_value::<a13n::OverlayShape>(wrong).is_err());
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("{\"height\": 1, \"id\": \"value\", \"kind\": \"ellipse\", \"label\": null, \"tone\": \"accent\", \"width\": 1, \"x\": 1, \"y\": 1}").unwrap();
+        let parsed: OverlayItem = serde_json::from_value(wire.clone()).unwrap();
+        assert!(
+            matches!(&parsed, OverlayItem::Shape(shape) if shape.kind == a13n::OverlayShapeKind::Ellipse)
+        );
+        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
+        let standalone: a13n::OverlayShape = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(standalone).unwrap(), wire);
+        let mut absent = wire.clone();
+        absent.as_object_mut().unwrap().remove("kind");
+        assert!(serde_json::from_value::<OverlayItem>(absent.clone()).is_err());
+        assert!(serde_json::from_value::<a13n::OverlayShape>(absent).is_err());
+        let mut unknown = wire.clone();
+        unknown["kind"] = serde_json::json!("no-such-wire-tag");
+        assert!(serde_json::from_value::<OverlayItem>(unknown).is_err());
+        let mut wrong = wire;
+        wrong["kind"] = serde_json::json!("point");
+        assert!(serde_json::from_value::<a13n::OverlayShape>(wrong).is_err());
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("{\"id\": \"value\", \"kind\": \"label\", \"label\": null, \"text\": \"value\", \"tone\": \"accent\", \"x\": 1, \"y\": 1}").unwrap();
+        let parsed: OverlayItem = serde_json::from_value(wire.clone()).unwrap();
+        assert!(matches!(&parsed, OverlayItem::Label(_)));
+        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
+        let standalone: a13n::OverlayLabel = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(standalone).unwrap(), wire);
+        let mut absent = wire.clone();
+        absent.as_object_mut().unwrap().remove("kind");
+        assert!(serde_json::from_value::<OverlayItem>(absent.clone()).is_err());
+        assert!(serde_json::from_value::<a13n::OverlayLabel>(absent).is_err());
+        let mut unknown = wire.clone();
+        unknown["kind"] = serde_json::json!("no-such-wire-tag");
+        assert!(serde_json::from_value::<OverlayItem>(unknown).is_err());
+        let mut wrong = wire;
+        wrong["kind"] = serde_json::json!("point");
+        assert!(serde_json::from_value::<a13n::OverlayLabel>(wrong).is_err());
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("{\"id\": \"value\", \"kind\": \"point\", \"label\": null, \"tone\": \"accent\", \"x\": 1, \"y\": 1}").unwrap();
+        let parsed: OverlayItem = serde_json::from_value(wire.clone()).unwrap();
+        assert!(matches!(&parsed, OverlayItem::Point(_)));
+        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
+        let standalone: a13n::OverlayPoint = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(standalone).unwrap(), wire);
+        let mut absent = wire.clone();
+        absent.as_object_mut().unwrap().remove("kind");
+        assert!(serde_json::from_value::<OverlayItem>(absent.clone()).is_err());
+        assert!(serde_json::from_value::<a13n::OverlayPoint>(absent).is_err());
+        let mut unknown = wire.clone();
+        unknown["kind"] = serde_json::json!("no-such-wire-tag");
+        assert!(serde_json::from_value::<OverlayItem>(unknown).is_err());
+        let mut wrong = wire;
+        wrong["kind"] = serde_json::json!("label");
+        assert!(serde_json::from_value::<a13n::OverlayPoint>(wrong).is_err());
+    }
+}
+#[test]
+fn wire_101() {
     const SITE: &str = "session-stream.schema.json $defs AgentOverride properties lazy_environment";
     {
         let wire: serde_json::Value = serde_json::from_str("\"on_demand\"").unwrap();
@@ -3523,7 +3766,7 @@ fn wire_94() {
     }
 }
 #[test]
-fn wire_95() {
+fn wire_102() {
     const SITE: &str =
         "session-stream.schema.json $defs AgentOverride properties skill_sync anyOf 0";
     {
@@ -3572,7 +3815,7 @@ fn wire_95() {
     }
 }
 #[test]
-fn wire_96() {
+fn wire_103() {
     const SITE: &str = "session-stream.schema.json $defs AgentOverride properties tool_search";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"automatic\": null}").unwrap();
@@ -3597,7 +3840,7 @@ fn wire_96() {
     }
 }
 #[test]
-fn wire_97() {
+fn wire_104() {
     const SITE: &str = "session-stream.schema.json $defs ApprovalDecision";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"action\": \"approve\"}").unwrap();
@@ -3645,7 +3888,7 @@ fn wire_97() {
     }
 }
 #[test]
-fn wire_98() {
+fn wire_105() {
     const SITE: &str = "session-stream.schema.json $defs CallResult";
     {
         let wire: serde_json::Value =
@@ -3707,7 +3950,32 @@ fn wire_98() {
     }
 }
 #[test]
-fn wire_99() {
+fn wire_106() {
+    const SITE: &str =
+        "session-stream.schema.json $defs ConnectionSelection properties tool_prefix";
+    {
+        let wire: serde_json::Value = serde_json::from_str("\"value\"").unwrap();
+        let parsed: models::ToolPrefix = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 0: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::ToolPrefix::AnyOf0(_)),
+            "{SITE} arm 0: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+    {
+        let wire: serde_json::Value = serde_json::from_str("true").unwrap();
+        let parsed: models::ToolPrefix = serde_json::from_value(wire.clone())
+            .unwrap_or_else(|error| panic!("{SITE} arm 1: {error}; {wire}"));
+        assert!(
+            matches!(&parsed, models::ToolPrefix::AnyOf1(_)),
+            "{SITE} arm 1: {parsed:?}"
+        );
+        assert_retained(&wire, &serde_json::to_value(parsed).unwrap(), SITE);
+    }
+}
+#[test]
+fn wire_107() {
     const SITE: &str =
         "session-stream.schema.json $defs DynamicSubagents properties default_thinking";
     {
@@ -3732,7 +4000,7 @@ fn wire_99() {
     }
 }
 #[test]
-fn wire_100() {
+fn wire_108() {
     const SITE: &str = "session-stream.schema.json $defs EgressDestinations";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"mode\": \"public\"}").unwrap();
@@ -3780,7 +4048,7 @@ fn wire_100() {
     }
 }
 #[test]
-fn wire_101() {
+fn wire_109() {
     const SITE: &str = "session-stream.schema.json $defs ItemChange";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"item\": {\"content\": {}, \"first_stream_id\": \"value\", \"id\": \"value\", \"kind\": \"text_message\", \"last_stream_id\": \"value\", \"ordinal\": 1, \"started_at\": \"2026-09-26T00:00:00Z\", \"state\": \"in_progress\"}, \"op\": \"create\"}").unwrap();
@@ -3841,7 +4109,7 @@ fn wire_101() {
     }
 }
 #[test]
-fn wire_102() {
+fn wire_110() {
     const SITE: &str = "session-stream.schema.json $defs OutputAlternative";
     {
         let wire: serde_json::Value = serde_json::from_str("\"text\"").unwrap();
@@ -3867,7 +4135,7 @@ fn wire_102() {
     }
 }
 #[test]
-fn wire_103() {
+fn wire_111() {
     const SITE: &str = "session-stream.schema.json $defs OutputDefinition";
     {
         let wire: serde_json::Value =
@@ -3929,7 +4197,7 @@ fn wire_103() {
     }
 }
 #[test]
-fn wire_104() {
+fn wire_112() {
     const SITE: &str = "session-stream.schema.json $defs Part";
     {
         let wire: serde_json::Value =
@@ -4051,7 +4319,7 @@ fn wire_104() {
     }
 }
 #[test]
-fn wire_105() {
+fn wire_113() {
     const SITE: &str = "session-stream.schema.json $defs RunEnvironment";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -4136,7 +4404,7 @@ fn wire_105() {
     }
 }
 #[test]
-fn wire_106() {
+fn wire_114() {
     const SITE: &str = "session-stream.schema.json $defs RunView properties memory_mounts items";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"access\": \"read\", \"memory_id\": \"upl_00000000000000000000000000000000\", \"name\": \"value\"}").unwrap();
@@ -4154,7 +4422,7 @@ fn wire_106() {
     }
 }
 #[test]
-fn wire_107() {
+fn wire_115() {
     const SITE: &str = "session-stream.schema.json $defs RunView properties pending";
     {
         let wire: serde_json::Value =
@@ -4182,7 +4450,7 @@ fn wire_107() {
     }
 }
 #[test]
-fn wire_108() {
+fn wire_116() {
     const SITE: &str = "session-stream.schema.json $defs SandboxPolicy";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"mode\": \"disabled\"}").unwrap();
@@ -4252,7 +4520,7 @@ fn wire_108() {
     }
 }
 #[test]
-fn wire_109() {
+fn wire_117() {
     const SITE: &str = "session-stream.schema.json $defs ScheduleRule";
     {
         let wire: serde_json::Value = serde_json::from_str(
@@ -4281,7 +4549,7 @@ fn wire_109() {
     }
 }
 #[test]
-fn wire_110() {
+fn wire_118() {
     const SITE: &str = "session-stream.schema.json $defs SessionIsolation";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"mode\": \"native\"}").unwrap();
@@ -4335,7 +4603,7 @@ fn wire_110() {
     }
 }
 #[test]
-fn wire_111() {
+fn wire_119() {
     const SITE: &str = "session-stream.schema.json $defs SkillTrigger";
     {
         let wire: serde_json::Value =
@@ -4456,7 +4724,7 @@ fn wire_111() {
     }
 }
 #[test]
-fn wire_112() {
+fn wire_120() {
     const SITE: &str = "session-stream.schema.json $defs ToolPermissionSetting";
     {
         let wire: serde_json::Value = serde_json::from_str("\"allow\"").unwrap();
@@ -4480,7 +4748,7 @@ fn wire_112() {
     }
 }
 #[test]
-fn wire_113() {
+fn wire_121() {
     const SITE: &str = "session-stream.schema.json $defs ToolsetKey";
     {
         let wire: serde_json::Value = serde_json::from_str("\"files\"").unwrap();
@@ -4504,7 +4772,7 @@ fn wire_113() {
     }
 }
 #[test]
-fn wire_114() {
+fn wire_122() {
     const SITE: &str = "thread-stream.schema.json $defs ItemChange";
     {
         let wire: serde_json::Value = serde_json::from_str("{\"item\": {\"content\": {}, \"first_stream_id\": \"value\", \"id\": \"value\", \"kind\": \"text_message\", \"last_stream_id\": \"value\", \"ordinal\": 1, \"started_at\": \"2026-09-26T00:00:00Z\", \"state\": \"in_progress\"}, \"op\": \"create\"}").unwrap();
@@ -4680,6 +4948,22 @@ const SITES: &[&[&str]] = &[
         "schemas",
         "BrowserBindingInput-Input",
     ],
+    &[
+        "openapi.json",
+        "components",
+        "schemas",
+        "BudgetCreate",
+        "properties",
+        "limit_amount",
+    ],
+    &[
+        "openapi.json",
+        "components",
+        "schemas",
+        "BudgetUpdate",
+        "properties",
+        "limit_amount",
+    ],
     &["openapi.json", "components", "schemas", "CallResult"],
     &[
         "openapi.json",
@@ -4690,7 +4974,31 @@ const SITES: &[&[&str]] = &[
         "state",
     ],
     &["openapi.json", "components", "schemas", "ConnectionConfig"],
+    &[
+        "openapi.json",
+        "components",
+        "schemas",
+        "ConnectionSelection",
+        "properties",
+        "tool_prefix",
+    ],
+    &[
+        "openapi.json",
+        "components",
+        "schemas",
+        "ConnectorConfig",
+        "properties",
+        "tool_prefix",
+    ],
     &["openapi.json", "components", "schemas", "CpuLimit"],
+    &[
+        "openapi.json",
+        "components",
+        "schemas",
+        "DiscoverySource",
+        "properties",
+        "default_tool_prefix",
+    ],
     &[
         "openapi.json",
         "components",
@@ -4746,6 +5054,14 @@ const SITES: &[&[&str]] = &[
         "properties",
         "items",
         "items",
+    ],
+    &[
+        "openapi.json",
+        "components",
+        "schemas",
+        "McpConfig",
+        "properties",
+        "tool_prefix",
     ],
     &["openapi.json", "components", "schemas", "MemoryLimit"],
     &[
@@ -5250,6 +5566,14 @@ const SITES: &[&[&str]] = &[
         "application/json",
         "schema",
     ],
+    &[
+        "realtime-stream.schema.json",
+        "$defs",
+        "DesktopOverlaySnapshot",
+        "properties",
+        "items",
+        "items",
+    ],
     &["realtime-stream.schema.json", "$defs", "LimitReason"],
     &["realtime-stream.schema.json", "$defs", "MessageInput"],
     &[
@@ -5277,6 +5601,13 @@ const SITES: &[&[&str]] = &[
     ],
     &["session-stream.schema.json", "$defs", "ApprovalDecision"],
     &["session-stream.schema.json", "$defs", "CallResult"],
+    &[
+        "session-stream.schema.json",
+        "$defs",
+        "ConnectionSelection",
+        "properties",
+        "tool_prefix",
+    ],
     &[
         "session-stream.schema.json",
         "$defs",

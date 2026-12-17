@@ -1,4 +1,4 @@
-name: Service integration
+name: Service 0.23.0 integration
 
 on:
   pull_request:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   acceptance:
-    name: Service 0.20.0 SDK and CLI acceptance
+    name: Service 0.23.0 SDK and CLI acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -44,13 +44,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: converge-ai-labs/agent-foundation
-          ref: 59e5036e137d28244ac2d2902adce03142571487
+          ref: 5483017aa5dfb3ea0a2f456710f7c9cc1a72b27f
           path: _sdk_env
           persist-credentials: false
           sparse-checkout: |
             dev/sdk_env
             dev/fixtures
-      - name: Run the published Service 0.20.0 image and verify teardown
+      - name: Run the published Service 0.23.0 image and verify teardown
         working-directory: _sdk_env
         shell: bash
         run: |
@@ -103,7 +103,7 @@ jobs:
             # Keep the pipeline and log sink alive while the interrupted runner tears down Service.
             trap ':' INT
             python3 -m dev.sdk_env run \
-              --image ghcr.io/converge-ai-labs/a13n-service@sha256:0bf58c0e67533b8689964f59f1c56cb0c4e34790a3f6c3e48d18e40586d68b60 \
+              --image ghcr.io/converge-ai-labs/a13n-service@sha256:d2501fc267f5ea6ba8e8b9d7fa3c8952e4156ff76adf3c1fadd03bf1f1b5cfe0 \
               --profile human --cwd "$GITHUB_WORKSPACE" --timeout 900 -- \
               bash -ec '
                 while [[ ! -f "$1" ]]; do

@@ -95,6 +95,18 @@ pub struct ApiError {
     pub headers: header::HeaderMap,
 }
 impl ApiError {
+    /// Reset time from a Service periodic-budget admission conflict.
+    pub fn budget_resets_at(&self) -> Option<&str> {
+        if self.status != 409
+            || self.details["kind"] != "budget"
+            || self.reason.as_deref() != Some("budget_exceeded")
+        {
+            return None;
+        }
+        let timestamp = self.details["resets_at"].as_str()?;
+        chrono::DateTime::parse_from_rfc3339(timestamp).ok()?;
+        Some(timestamp)
+    }
     /// Structured validation issues, with malformed entries ignored. The full
     /// Service payload remains available in `details`.
     pub fn field_issues(&self) -> impl Iterator<Item = (&str, &str)> {

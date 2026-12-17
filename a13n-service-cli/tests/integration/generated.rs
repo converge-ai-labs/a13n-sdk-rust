@@ -1559,6 +1559,28 @@ fn desktop_empty_resume_and_tool_search_strict_shapes_are_explicit() {
 }
 
 #[test]
+fn budgets_create_rejects_explicit_null_default_overrides_before_http() {
+    for field in ["enabled", "reset_hour", "timezone"] {
+        let body = serde_json::json!({"scope":"workspace", "period":"day", "metric":"usd",
+            "limit_amount":"25.50", "mode":"block", field: null});
+        let output = binary(&[
+            "--base-url",
+            "http://127.0.0.1:1",
+            "budgets",
+            "create",
+            "--body",
+            &body.to_string(),
+        ]);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(2), "{field}: {stderr}");
+        assert!(
+            stderr.contains("request body does not match --schema"),
+            "{field}: {stderr}"
+        );
+    }
+}
+
+#[test]
 fn apps_and_usage_refresh_dispatch_preserves_native_json_and_queries() {
     let (base, server) = serve(vec![
         (

@@ -1,6 +1,6 @@
 //! WebSocket PCM transport for a Realtime ticket.
 use crate::{
-    Client, Error, Realtime, RunHandle,
+    Client, DesktopOverlayFrame, Error, Realtime, RunHandle,
     generated::models::{RealtimeSessionTicket, RunStatus, RunView},
 };
 use bytes::Bytes;
@@ -75,6 +75,7 @@ pub enum RealtimeEvent {
         status: RunStatus,
         reason: Option<String>,
     },
+    DesktopOverlay(DesktopOverlayFrame),
     Unknown(Value),
 }
 impl Realtime {
@@ -263,6 +264,13 @@ impl RealtimeSession {
     }
 }
 fn decode(value: Value) -> Result<RealtimeEvent, Error> {
+    // `snapshot` identifies the overlay frame when the defaulted `type` is
+    // absent. The frame decoder still validates any explicit `type`.
+    if value.get("snapshot").is_some() || value["type"] == "desktop_overlay" {
+        return serde_json::from_value(value)
+            .map(RealtimeEvent::DesktopOverlay)
+            .map_err(|_| Error::RealtimeConnection);
+    }
     let text = |name| {
         value[name]
             .as_str()

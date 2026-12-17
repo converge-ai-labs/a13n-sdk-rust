@@ -28,6 +28,12 @@ pub struct ToolSearchGroup {
     #[serde(default, deserialize_with = "deserialize_non_null_platform")]
     #[serde(rename = "platform", skip_serializing_if = "Option::is_none")]
     pub platform: Option<bool>,
+    #[serde(
+        rename = "platform_groups",
+        default,
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub platform_groups: Vec<models::PlatformGroup>,
 
     #[serde(default, deserialize_with = "deserialize_non_null_plugins")]
     #[serde(rename = "plugins", skip_serializing_if = "Option::is_none")]
@@ -41,6 +47,7 @@ impl ToolSearchGroup {
             connections: None,
             description,
             platform: None,
+            platform_groups: Vec::new(),
             plugins: None,
         }
     }

@@ -79,8 +79,7 @@ pub fn example(index: usize) -> Value {
     }
 }
 pub fn validate(index: usize, value: &Value) -> Result<(), CliError> {
-    let doc: Value =
-        serde_json::from_str(include_str!("schemas.json")).expect("generated JSON schemas");
+    let doc = &*SCHEMA_DOCUMENT;
     check(
         value,
         &doc["requests"][index.to_string()],
@@ -89,8 +88,7 @@ pub fn validate(index: usize, value: &Value) -> Result<(), CliError> {
 }
 /// Apply the same schema-derived unknown-field check to authored typed inputs.
 pub fn validate_model(name: &str, value: &Value) -> Result<(), CliError> {
-    let doc: Value =
-        serde_json::from_str(include_str!("schemas.json")).expect("generated JSON schemas");
+    let doc = &*SCHEMA_DOCUMENT;
     check(value, &doc["components"][name], &doc["components"])
 }
 fn compatible(value: &Value, schema: &Value, definitions: &Value) -> bool {
