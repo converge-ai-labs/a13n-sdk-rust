@@ -63,6 +63,35 @@ fn binary(args: &[&str]) -> std::process::Output {
 }
 
 #[test]
+fn device_metrics_query_preserves_full_width_json_integers() {
+    let body = include_bytes!("../../../tests/fixtures/DeviceMetricsWideCounters.json");
+    let (base, server) = serve(vec![(
+        200,
+        vec![("Content-Type", "application/json")],
+        body.to_vec(),
+    )]);
+    let output = binary(&[
+        "--base-url",
+        &base,
+        "devices",
+        "metrics",
+        "query",
+        "device",
+        "--body",
+        r#"{"start":1,"end":2,"step":1,"metric":"cgroup_memory_current_bytes","history":"temporary","include_snapshot":true}"#,
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let expected: serde_json::Value = serde_json::from_slice(body).unwrap();
+    assert_eq!(result, expected);
+    assert!(server.join().unwrap()[0].starts_with("POST /api/v1/devices/device/metrics/query "));
+}
+
+#[test]
 fn required_array_query_dispatch_preserves_every_repeated_entry_id() {
     let missing = binary(&["sessions", "message-authors", "list", "--session", "s"]);
     assert_eq!(missing.status.code(), Some(2));

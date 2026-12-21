@@ -4,7 +4,7 @@ The CLI prints JSON by default, even when stdout is a terminal. Use `--include-m
 
 ## Inspect a request offline
 
-You need the source-built CLI, but not a credential or running Service for help, schema, examples or generated-command dry runs. This example builds a typed plan without sending a POST:
+An installed CLI is enough to view help, schemas, and examples and to run generated-command dry runs offline. This example builds a typed plan without sending a POST:
 
 ```bash
 a13n-service-cli threads create --help

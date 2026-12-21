@@ -570,6 +570,7 @@ impl<'de> Deserialize<'de> for EnvironmentAction {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "environment.file.stat" => Self::EnvironmentFileStat,
             "environment.file.read_text" => Self::EnvironmentFileReadText,
             "environment.file.read_bytes" => Self::EnvironmentFileReadBytes,

@@ -1,10 +1,10 @@
 # a13n-service-cli
 
-Use this command-line companion to ask an existing a13n Service Agent to work and read the result. Integration CI targets Service 0.23.0. It is a separate pre-public source project, not a published binary or part of the SDK crate.
+Use `a13n-service-cli` 1.0.0 to ask an Agent on a13n Service 1.0.0 to work and read the result.
 
 ## Build and connect
 
-Build from this repository's root with Rust 1.97.0, then add the resulting executable to your PATH (or invoke it at the path shown):
+Download the 1.0.0 archive for your platform from [GitHub Releases](https://github.com/converge-ai-labs/a13n-sdk-rust/releases), verify it against `SHA256SUMS`, and put the extracted executable on your `PATH`. To build from source, run these commands from this repository's root:
 
 ```bash
 rustup toolchain install 1.97.0

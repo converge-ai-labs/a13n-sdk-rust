@@ -1,6 +1,6 @@
 # Observe events, then read committed Items
 
-The CLI's `threads events` command follows a **Thread-wide** stream; it may contain multiple Runs. Use it when you need live JSONL progress, not as a replacement for a finite Agent result. The Rust SDK offers a finite per-submission `Interaction.next()`; this CLI command deliberately exposes the broader stream.
+The CLI's `threads events` command follows a **Thread-wide** stream; it may contain multiple Runs. Use it when you need live JSONL progress, not as a replacement for a finite Agent result. For a preview of one submission in the [Rust SDK](../../docs/streams-and-results.md), open a `RunStream` with `agent.stream(input).await?` and read frames with `stream.next_event().await?`.
 
 After [connecting](connection-and-profiles.md), submit work without `--wait` so you can attach while it runs. Use an existing Agent ID and a fresh request key:
 

@@ -161,6 +161,7 @@ impl<'de> Deserialize<'de> for PauseReason {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "manual" => Self::Manual,
             "authority_invalid" => Self::AuthorityInvalid,
             "target_invalid" => Self::TargetInvalid,

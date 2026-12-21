@@ -195,6 +195,7 @@ impl<'de> Deserialize<'de> for ProviderAvailability {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "available" => Self::Available,
             "app_disabled" => Self::AppDisabled,
             "unavailable" => Self::Unavailable,
@@ -231,6 +232,7 @@ impl<'de> Deserialize<'de> for Source {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "managed" => Self::Managed,
             "external_cdp" => Self::ExternalCdp,
             _ => Self::Unknown(value),

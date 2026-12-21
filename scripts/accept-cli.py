@@ -909,7 +909,7 @@ def offline(source: Path) -> None:
         flush=True,
     )
     print(
-        "Copied CLI Service 0.23.0 contract fixtures: Budgets schemas and lifecycle, PATCH presence, structured validation failures, archive and retire, Run summary, browser bindings, Connection archive view, Model pricing, and Cloudflare pagination passed",
+        "Copied CLI Service 1.0.0 contract fixtures: Budgets schemas and lifecycle, PATCH presence, structured validation failures, archive and retire, Run summary, browser bindings, Connection archive view, Model pricing, and Cloudflare pagination passed",
         flush=True,
     )
 
@@ -1192,7 +1192,7 @@ def main() -> None:
         )
         call("threads", "tool-executions", "result", "get", "--thread", thread, "--execution", identifier)
         call("threads", "tool-executions", "observation", "get", "--thread", thread, "--execution", identifier)
-    print("Independent CLI binary verified Service 0.23.0 workflow fixtures", flush=True)
+    print("Independent CLI binary verified Service 1.0.0 workflow fixtures", flush=True)
 
 
 if __name__ == "__main__":

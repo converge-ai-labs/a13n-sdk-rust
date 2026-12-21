@@ -224,6 +224,7 @@ impl<'de> Deserialize<'de> for Lineage {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "root" => Self::Root,
             "continue" => Self::Continue,
             "fork" => Self::Fork,
@@ -266,6 +267,7 @@ impl<'de> Deserialize<'de> for RevisionSelection {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "pinned" => Self::Pinned,
             "default" => Self::Default,
             "inherited" => Self::Inherited,

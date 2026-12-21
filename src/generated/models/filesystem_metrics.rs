@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FilesystemMetrics {
     #[serde(rename = "available_bytes")]
-    pub available_bytes: i32,
+    pub available_bytes: u64,
 
     #[serde(
         rename = "available_inodes",
@@ -22,10 +22,10 @@ pub struct FilesystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub available_inodes: Option<Option<i32>>,
+    pub available_inodes: Option<Option<u64>>,
 
     #[serde(rename = "free_bytes")]
-    pub free_bytes: i32,
+    pub free_bytes: u64,
 
     #[serde(
         rename = "free_inodes",
@@ -33,10 +33,10 @@ pub struct FilesystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub free_inodes: Option<Option<i32>>,
+    pub free_inodes: Option<Option<u64>>,
 
     #[serde(rename = "total_bytes")]
-    pub total_bytes: i32,
+    pub total_bytes: u64,
 
     #[serde(
         rename = "total_inodes",
@@ -44,11 +44,11 @@ pub struct FilesystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub total_inodes: Option<Option<i32>>,
+    pub total_inodes: Option<Option<u64>>,
 }
 
 impl FilesystemMetrics {
-    pub fn new(available_bytes: i32, free_bytes: i32, total_bytes: i32) -> FilesystemMetrics {
+    pub fn new(available_bytes: u64, free_bytes: u64, total_bytes: u64) -> FilesystemMetrics {
         FilesystemMetrics {
             available_bytes,
             available_inodes: None,

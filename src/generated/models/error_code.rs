@@ -83,6 +83,7 @@ impl<'de> Deserialize<'de> for ErrorCode {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "invalid_argument" => Self::InvalidArgument,
             "invalid_skill_policy" => Self::InvalidSkillPolicy,
             "invalid_cursor" => Self::InvalidCursor,

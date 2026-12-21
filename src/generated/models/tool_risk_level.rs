@@ -47,6 +47,7 @@ impl<'de> Deserialize<'de> for ToolRiskLevel {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "low" => Self::Low,
             "medium" => Self::Medium,
             "high" => Self::High,

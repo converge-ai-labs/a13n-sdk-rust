@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DaemonMetrics {
     #[serde(rename = "connections")]
-    pub connections: i32,
+    pub connections: u64,
 
     #[serde(
         rename = "processes",
@@ -22,7 +22,7 @@ pub struct DaemonMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub processes: Option<Option<i32>>,
+    pub processes: Option<Option<u64>>,
 
     #[serde(
         rename = "retained_output_bytes",
@@ -30,10 +30,10 @@ pub struct DaemonMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub retained_output_bytes: Option<Option<i32>>,
+    pub retained_output_bytes: Option<Option<u64>>,
 
     #[serde(rename = "sessions")]
-    pub sessions: i32,
+    pub sessions: u64,
 
     #[serde(
         rename = "transfers",
@@ -41,11 +41,11 @@ pub struct DaemonMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub transfers: Option<Option<i32>>,
+    pub transfers: Option<Option<u64>>,
 }
 
 impl DaemonMetrics {
-    pub fn new(connections: i32, sessions: i32) -> DaemonMetrics {
+    pub fn new(connections: u64, sessions: u64) -> DaemonMetrics {
         DaemonMetrics {
             connections,
             processes: None,

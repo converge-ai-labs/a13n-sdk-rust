@@ -85,6 +85,54 @@ async fn session_schedule_and_occurrence_frames_preserve_native_payloads() {
 }
 
 #[tokio::test]
+async fn session_occurrence_status_accepts_additive_values_and_rejects_invalid_frames() {
+    use a13n::models::OccurrenceStatus;
+
+    let occurrence: Value =
+        serde_json::from_str(include_str!("../fixtures/OccurrenceEvent.json")).unwrap();
+    for status in [
+        Some(json!("deferred")),
+        None,
+        Some(json!("")),
+        Some(json!(123)),
+    ] {
+        let mut payload = occurrence.clone();
+        if let Some(value) = &status {
+            payload["occurrence"]["status"] = value.clone();
+        } else {
+            payload["occurrence"]
+                .as_object_mut()
+                .unwrap()
+                .remove("status");
+        }
+        let body = frame("occurrence", payload) + &frame("delta", delta());
+        let fixture = server(move |_| Reply::sse(&body)).await;
+        let sdk = client(&fixture);
+        let mut reader = sdk.sessions().handle("s").stream().await.unwrap();
+        let frame = reader.next().await;
+        if status == Some(json!("deferred")) {
+            let Ok(Some(SessionFrame::Occurrence(value))) = frame else {
+                panic!("expected an occurrence frame, got {frame:?}")
+            };
+            assert_eq!(
+                value.occurrence.status,
+                OccurrenceStatus::Unknown("deferred".into())
+            );
+            assert!(matches!(
+                reader.next().await.unwrap(),
+                Some(SessionFrame::Delta(_))
+            ));
+        } else {
+            assert!(
+                matches!(frame, Err(Error::UnexpectedResponse(ref e)) if e.kind == ProtocolKind::InvalidFrame),
+                "status {status:?}: expected invalid frame, got {frame:?}"
+            );
+        }
+        assert!(reader.next().await.unwrap().is_none());
+    }
+}
+
+#[tokio::test]
 async fn session_frames_are_typed_snapshot_based_and_distinct_from_thread_cursors() {
     let body = format!(
         "\u{feff}: heartbeat\r\n\r\nevent: future\ndata: not JSON\n\n{}{}{}{}",

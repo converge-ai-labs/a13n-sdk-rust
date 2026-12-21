@@ -265,6 +265,7 @@ impl<'de> Deserialize<'de> for DesktopPreview {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "supported" => Self::Supported,
             "connection_unsupported" => Self::ConnectionUnsupported,
             "not_configured" => Self::NotConfigured,
@@ -304,6 +305,7 @@ impl<'de> Deserialize<'de> for Kind {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "managed" => Self::Managed,
             "external_http" => Self::ExternalHttp,
             "external" => Self::External,
@@ -343,6 +345,7 @@ impl<'de> Deserialize<'de> for ProviderAvailability {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "available" => Self::Available,
             "app_disabled" => Self::AppDisabled,
             "unavailable" => Self::Unavailable,

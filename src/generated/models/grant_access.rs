@@ -41,6 +41,7 @@ impl<'de> Deserialize<'de> for GrantAccess {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "read_only" => Self::ReadOnly,
             "read_write" => Self::ReadWrite,
 

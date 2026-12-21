@@ -22,7 +22,7 @@ pub struct NetworkInterfaceMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub receive_drops: Option<Option<i32>>,
+    pub receive_drops: Option<Option<u64>>,
 
     #[serde(
         rename = "receive_errors",
@@ -30,7 +30,7 @@ pub struct NetworkInterfaceMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub receive_errors: Option<Option<i32>>,
+    pub receive_errors: Option<Option<u64>>,
 
     #[serde(
         rename = "received_bytes",
@@ -38,7 +38,7 @@ pub struct NetworkInterfaceMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub received_bytes: Option<Option<i32>>,
+    pub received_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "received_packets",
@@ -46,7 +46,7 @@ pub struct NetworkInterfaceMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub received_packets: Option<Option<i32>>,
+    pub received_packets: Option<Option<u64>>,
 
     #[serde(
         rename = "transmit_drops",
@@ -54,7 +54,7 @@ pub struct NetworkInterfaceMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub transmit_drops: Option<Option<i32>>,
+    pub transmit_drops: Option<Option<u64>>,
 
     #[serde(
         rename = "transmit_errors",
@@ -62,7 +62,7 @@ pub struct NetworkInterfaceMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub transmit_errors: Option<Option<i32>>,
+    pub transmit_errors: Option<Option<u64>>,
 
     #[serde(
         rename = "transmitted_bytes",
@@ -70,7 +70,7 @@ pub struct NetworkInterfaceMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub transmitted_bytes: Option<Option<i32>>,
+    pub transmitted_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "transmitted_packets",
@@ -78,7 +78,7 @@ pub struct NetworkInterfaceMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub transmitted_packets: Option<Option<i32>>,
+    pub transmitted_packets: Option<Option<u64>>,
 }
 
 impl NetworkInterfaceMetrics {

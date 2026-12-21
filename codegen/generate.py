@@ -83,6 +83,20 @@ def prepare(document: dict) -> dict:
                 value["x-rust-boolean-const"] = True
                 value["x-rust-boolean-true"] = value["const"]
                 value["x-rust-boolean-value"] = str(value["const"]).lower()
+            if value.get("type") == "integer" and "format" not in value:
+                # Unformatted integers default to i32. Honor explicit wire ranges,
+                # including inside nullable unions, without widening unbounded schemas.
+                minimum = value.get("minimum", 0)
+                maximum = value.get("maximum", 0)
+                if minimum < -(2**31) or maximum > 2**31 - 1:
+                    if value.get("minimum", -1) >= 0 and maximum <= 2**32 - 1:
+                        value["format"] = "uint32"
+                    elif -(2**63) <= minimum and maximum <= 2**63 - 1:
+                        value["format"] = "int64"
+                    elif value.get("minimum", -1) >= 0 and maximum <= 2**64 - 1:
+                        value["format"] = "uint64"
+                    else:
+                        raise ValueError(f"Unrepresentable Rust integer range: {value}")
             if value.get("type") == "null":
                 value["x-rust-type"] = "()"
             if any(prop.get("writeOnly") for prop in value.get("properties", {}).values()):
@@ -162,6 +176,11 @@ def prepare(document: dict) -> dict:
     if "Budget" in schemas:
         for field in ("requests", "unpriced_requests"):
             schemas["Budget"]["properties"][field]["format"] = "int64"
+
+    # Carry the same width as Browse.offset so the response can continue a listing.
+    if "Directory" in schemas:
+        arms = schemas["Directory"]["properties"]["next_offset"]["anyOf"]
+        next(arm for arm in arms if arm.get("type") == "integer")["format"] = "int64"
 
     # The generator drops inline boolean const constraints on anyOf arms.
     if "DiscoverySource" in schemas:
@@ -614,6 +633,7 @@ def generate(document: dict, work: Path) -> Path:
         "-o",
         str(raw),
         "--additional-properties=hideGenerationTimestamp=true",
+        "--type-mappings=integer+uint32=u32,integer+uint64=u64",
         "--global-property=apiDocs=false,modelDocs=false,apiTests=false,modelTests=false",
     )
     shutil.copytree(raw / "src", output)

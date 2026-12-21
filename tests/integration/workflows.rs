@@ -253,7 +253,7 @@ fn webhook_validates_exact_bytes_time_and_key_rotation() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs();
-    let body=br#"{"id":"delivery","type":"schedule.updated","workspace_id":"workspace","occurred_at":"2026-11-01T00:00:00Z","schedule":{"id":"schedule","agent_id":"agent","session_id":null,"name":"Example","state":"active","pause_reason":null,"version":2}}"#;
+    let body=br#"{"id":"delivery","type":"schedule.enabled","workspace_id":"workspace","occurred_at":"2026-11-01T00:00:00Z","schedule":{"id":"schedule","agent_id":"agent","session_id":null,"name":"Example","state":"enabled","pause_reason":null,"version":2}}"#;
     let mut signed = format!("delivery.{timestamp}.").into_bytes();
     signed.extend_from_slice(body);
     let secret = b"an offline test key";

@@ -3,6 +3,60 @@ use crate::common::{self, Reply, client, server};
 use a13n::{raw::models, raw::resources::OrganizationAppPluginReplaceOptions};
 use serde_json::json;
 
+#[test]
+fn device_metrics_decode_wide_integers_and_preserve_presence() {
+    let body = include_str!("../fixtures/DeviceMetricsWideCounters.json");
+    let Ok(models::ResponseQueryDeviceMetrics::AnyOf1(local)) = serde_json::from_str(body) else {
+        panic!("expected a typed local device metrics response");
+    };
+    let sample = local.observation.sample.unwrap().unwrap();
+    let cgroup = sample.cgroup_v2.unwrap().unwrap();
+    let connections = sample.connections.unwrap().unwrap();
+    assert_eq!(sample.sequence, u64::MAX);
+    assert_eq!(cgroup.cpu_usage_usec, Some(Some(u64::MAX)));
+    assert_eq!(cgroup.memory_current_bytes, Some(Some(4 * 1024_u64.pow(3))));
+    assert_eq!(connections.tcp_states.unwrap()["established"], u64::MAX);
+    assert_eq!(sample.system.logical_cpu_count, Some(Some(u32::MAX)));
+    assert_eq!(sample.system.memory_available_bytes, Some(None));
+    assert_eq!(sample.system.memory_cache_bytes, None);
+}
+
+#[test]
+fn non_metrics_schema_ranges_also_survive_decoding() {
+    let browse: models::Browse = serde_json::from_value(json!({
+        "action": "list", "environment_id": "env_fixture", "path": ".", "offset": i64::MAX
+    }))
+    .unwrap();
+    assert_eq!(browse.offset, Some(i64::MAX));
+    let vm: models::VmIsolation = serde_json::from_value(json!({
+        "backend": "boxlite", "cpus": 1, "image": "example", "memory_mib": u32::MAX, "mode": "vm"
+    }))
+    .unwrap();
+    assert_eq!(vm.memory_mib, u32::MAX);
+    let lifecycle: models::SessionLifecyclePolicy = serde_json::from_value(json!({
+        "idle_timeout_ms": u64::MAX, "max_lifetime_ms": u64::MAX
+    }))
+    .unwrap();
+    assert_eq!(lifecycle.idle_timeout_ms, u64::MAX);
+    assert_eq!(lifecycle.max_lifetime_ms, Some(Some(u64::MAX)));
+}
+
+#[test]
+fn directory_continuation_offset_can_feed_the_next_browse_request() {
+    let offset = i64::from(i32::MAX) + 1;
+    let page: models::Directory = serde_json::from_value(json!({
+        "binding": "fixture", "entries": [], "next_offset": offset
+    }))
+    .unwrap();
+    let mut next = models::Browse::new(
+        models::browse::Action::List,
+        "env_fixture".into(),
+        ".".into(),
+    );
+    next.offset = page.next_offset;
+    assert_eq!(serde_json::to_value(next).unwrap()["offset"], json!(offset));
+}
+
 #[tokio::test]
 async fn app_plugins_get_put_preserves_false_and_if_match() {
     let mut fixture = server(|_| {
@@ -587,9 +641,12 @@ async fn budget_conflict_details_remain_intact() {
     assert_eq!(err.details, details);
 }
 
-#[test]
-fn verifies_warning_and_exceeded_budget_alerts() {
-    use a13n::webhooks::{self, BudgetAlertKind, Event};
+const WEBHOOK_DELIVERY: &str = "dlv_fixture";
+
+fn unwrap_signed(
+    body: &serde_json::Value,
+) -> Result<a13n::webhooks::WebhookEvent, a13n::webhooks::WebhookError> {
+    use a13n::webhooks;
     use base64::{Engine, engine::general_purpose::STANDARD};
     use reqwest::header::HeaderMap;
     use ring::hmac;
@@ -599,32 +656,43 @@ fn verifies_warning_and_exceeded_budget_alerts() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs();
-    let secret = b"budget-test-secret";
+    let secret = b"signed-webhook-test-fixture";
     let key = hmac::Key::new(hmac::HMAC_SHA256, secret);
-    let delivery = "dlv_fixture";
-    let unwrap_signed = |body: &serde_json::Value| {
-        let body = body.to_string();
-        let tag = hmac::sign(&key, format!("{delivery}.{stamp}.{body}").as_bytes());
-        let mut headers = HeaderMap::new();
-        headers.insert("webhook-id", delivery.parse().unwrap());
-        headers.insert("webhook-timestamp", stamp.to_string().parse().unwrap());
-        headers.insert(
-            "webhook-signature",
-            format!("v1,{}", STANDARD.encode(tag)).parse().unwrap(),
-        );
-        webhooks::unwrap(
-            body.as_bytes(),
-            &headers,
-            &format!("whsec_{}", STANDARD.encode(secret)),
-            Duration::from_secs(60),
-        )
-    };
+    let body = body.to_string();
+    let tag = hmac::sign(
+        &key,
+        format!("{WEBHOOK_DELIVERY}.{stamp}.{body}").as_bytes(),
+    );
+    let mut headers = HeaderMap::new();
+    headers.insert("webhook-id", WEBHOOK_DELIVERY.parse().unwrap());
+    headers.insert("webhook-timestamp", stamp.to_string().parse().unwrap());
+    headers.insert(
+        "webhook-signature",
+        format!("v1,{}", STANDARD.encode(tag)).parse().unwrap(),
+    );
+    webhooks::unwrap(
+        body.as_bytes(),
+        &headers,
+        &format!("whsec_{}", STANDARD.encode(secret)),
+        Duration::from_secs(60),
+    )
+}
+
+fn webhook_envelope(kind: &str) -> serde_json::Value {
+    json!({"id": WEBHOOK_DELIVERY, "type": kind,
+        "occurred_at": "2026-12-16T12:00:00Z", "workspace_id": "ws_fixture"})
+}
+
+#[test]
+fn verifies_warning_and_exceeded_budget_alerts() {
+    use a13n::webhooks::{self, BudgetAlertKind, Event};
+
     for (kind, threshold, alert_kind) in [
         ("warning", 80, BudgetAlertKind::Warning),
         ("exceeded", 100, BudgetAlertKind::Exceeded),
     ] {
         let body = json!({
-            "id": delivery, "type": format!("budget.{kind}"),
+            "id": WEBHOOK_DELIVERY, "type": format!("budget.{kind}"),
             "occurred_at": "2026-12-16T12:00:00Z", "workspace_id": "ws_fixture",
             "budget": {"id": "bgt_fixture", "scope": "workspace", "agent_id": null,
                 "principal_id": null, "metric": "usd", "mode": "notify", "period": "month",
@@ -654,10 +722,79 @@ fn verifies_warning_and_exceeded_budget_alerts() {
             );
         }
     }
-    let unknown = json!({"id": delivery, "type": "budget.forecast",
-        "occurred_at": "2026-12-16T12:00:00Z", "workspace_id": "ws_fixture",
-        "budget": "future-budget-reference", "alert": {"forecast_hours": 6}});
+}
+
+#[test]
+fn signed_schedule_occurrence_webhooks_use_the_service_family_and_require_its_payload() {
+    use a13n::webhooks::{Event, WebhookError};
+
+    let sample: serde_json::Value =
+        serde_json::from_str(include_str!("../fixtures/OccurrenceEvent.json")).unwrap();
+    for status in ["submitted", "completed"] {
+        let kind = format!("schedule_occurrence.{status}");
+        let mut body = webhook_envelope(&kind);
+        assert_eq!(
+            unwrap_signed(&body).unwrap_err(),
+            WebhookError::InvalidPayload
+        );
+        body["occurrence"] = json!({"status": status});
+        assert_eq!(
+            unwrap_signed(&body).unwrap_err(),
+            WebhookError::InvalidPayload
+        );
+        body["occurrence"] = sample["occurrence"].clone();
+        body["occurrence"]["status"] = json!(status);
+        let event = unwrap_signed(&body).unwrap();
+        assert_eq!(event.kind, kind);
+        let Event::Occurrence(payload) = event.event else {
+            panic!("expected a typed schedule occurrence");
+        };
+        assert_eq!(serde_json::to_value(payload).unwrap(), body["occurrence"]);
+    }
+}
+
+#[test]
+fn signed_future_webhooks_preserve_payloads_with_reused_field_names() {
+    use a13n::webhooks::Event;
+
+    for kind in ["budget.forecast", "future.changed", "occurrence.submitted"] {
+        let mut unknown = webhook_envelope(kind);
+        unknown["budget"] = json!("future-budget-reference");
+        unknown["alert"] = json!({"forecast_hours": 6});
+        unknown["run"] = json!("future-run-reference");
+        unknown["attempt"] = json!(4);
+        unknown["schedule"] = json!(["future-schedule"]);
+        unknown["occurrence"] = json!({"future": true});
+        assert!(
+            matches!(unwrap_signed(&unknown).unwrap().event, Event::Unknown(body) if body == unknown),
+            "{kind}"
+        );
+    }
+}
+
+#[test]
+fn signed_run_webhooks_require_an_attempt_only_for_run_attempt_events() {
+    use a13n::webhooks::{Event, WebhookError};
+
+    let mut body = webhook_envelope("run.accepted");
+    body["run"] = json!({"id": "run_fixture", "session_id": null, "thread_id": "th_fixture",
+        "agent_id": "agt_fixture", "agent_revision_id": "agr_fixture", "status": "accepted",
+        "trigger": {"kind": "entry"}, "wait_reason": null, "failure": null, "schedule_origin": null});
+    body["attempt"] = serde_json::Value::Null;
+    assert!(matches!(
+        unwrap_signed(&body).unwrap().event,
+        Event::Run { attempt: None, .. }
+    ));
+    body["type"] = json!("run_attempt.leased");
+    body["run"]["status"] = json!("running");
+    assert_eq!(
+        unwrap_signed(&body).unwrap_err(),
+        WebhookError::InvalidPayload
+    );
+    body["attempt"] = json!({"id": "att_fixture", "number": 1, "status": "leased",
+        "start_reason": null, "yield_reason": null, "failure": null});
     assert!(
-        matches!(unwrap_signed(&unknown).unwrap().event, Event::Unknown(body) if body == unknown)
+        matches!(unwrap_signed(&body).unwrap().event, Event::RunAttempt { run, attempt }
+            if run.status == models::RunStatus::Running && attempt.number == 1)
     );
 }

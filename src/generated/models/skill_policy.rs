@@ -94,6 +94,7 @@ impl<'de> Deserialize<'de> for GateMode {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "off" => Self::Off,
             "reject" => Self::Reject,
             "reject_and_inline" => Self::RejectAndInline,
@@ -133,6 +134,7 @@ impl<'de> Deserialize<'de> for InstructionCatalog {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "all" => Self::All,
             "none" => Self::None,
             "untriggered" => Self::Untriggered,

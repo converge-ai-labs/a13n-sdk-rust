@@ -644,7 +644,7 @@ async fn live() -> Result<()> {
             assert!(serde_json::to_value(app)?["provider_types"].is_array());
         }
     }
-    println!("Installed crate verified the Service 0.23.0 workflow fixtures");
+    println!("Installed crate verified the Service 1.0.0 workflow fixtures");
     Ok(())
 }
 
