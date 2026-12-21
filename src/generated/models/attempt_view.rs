@@ -119,6 +119,7 @@ impl<'de> Deserialize<'de> for StartReason {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "initial" => Self::Initial,
             "recovery" => Self::Recovery,
             "handoff" => Self::Handoff,
@@ -167,6 +168,7 @@ impl<'de> Deserialize<'de> for Status {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "leased" => Self::Leased,
             "running" => Self::Running,
             "succeeded" => Self::Succeeded,

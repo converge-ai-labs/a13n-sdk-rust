@@ -14,14 +14,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LimitedMemoryLimit {
     #[serde(rename = "bytes")]
-    pub bytes: i32,
+    pub bytes: u64,
 
     #[serde(rename = "kind")]
     pub kind: Kind,
 }
 
 impl LimitedMemoryLimit {
-    pub fn new(bytes: i32, kind: Kind) -> LimitedMemoryLimit {
+    pub fn new(bytes: u64, kind: Kind) -> LimitedMemoryLimit {
         LimitedMemoryLimit { bytes, kind }
     }
 }

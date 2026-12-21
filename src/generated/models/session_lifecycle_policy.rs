@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 pub struct SessionLifecyclePolicy {
     #[serde(deserialize_with = "deserialize_bounded_idle_timeout_ms")]
     #[serde(rename = "idle_timeout_ms")]
-    pub idle_timeout_ms: i32,
+    pub idle_timeout_ms: u64,
 
     #[serde(
         rename = "max_lifetime_ms",
@@ -23,11 +23,11 @@ pub struct SessionLifecyclePolicy {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub max_lifetime_ms: Option<Option<i32>>,
+    pub max_lifetime_ms: Option<Option<u64>>,
 }
 
 impl SessionLifecyclePolicy {
-    pub fn new(idle_timeout_ms: i32) -> SessionLifecyclePolicy {
+    pub fn new(idle_timeout_ms: u64) -> SessionLifecyclePolicy {
         SessionLifecyclePolicy {
             idle_timeout_ms,
             max_lifetime_ms: None,
@@ -36,8 +36,8 @@ impl SessionLifecyclePolicy {
 }
 fn deserialize_bounded_idle_timeout_ms<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
-) -> Result<i32, D::Error> {
-    let value = <i32>::deserialize(deserializer)?;
+) -> Result<u64, D::Error> {
+    let value = <u64>::deserialize(deserializer)?;
     if value < 1 {
         return Err(serde::de::Error::custom(
             "Integer is below its schema minimum",

@@ -74,6 +74,7 @@ impl<'de> Deserialize<'de> for Kind {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "user" => Self::User,
             "service_account" => Self::ServiceAccount,
             _ => Self::Unknown(value),
@@ -109,6 +110,7 @@ impl<'de> Deserialize<'de> for Status {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "active" => Self::Active,
             "disabled" => Self::Disabled,
             _ => Self::Unknown(value),

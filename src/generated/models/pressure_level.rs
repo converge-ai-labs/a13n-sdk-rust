@@ -23,7 +23,7 @@ pub struct PressureLevel {
     pub avg60_percent: f64,
 
     #[serde(rename = "total_usec")]
-    pub total_usec: i32,
+    pub total_usec: u64,
 }
 
 impl PressureLevel {
@@ -31,7 +31,7 @@ impl PressureLevel {
         avg10_percent: f64,
         avg300_percent: f64,
         avg60_percent: f64,
-        total_usec: i32,
+        total_usec: u64,
     ) -> PressureLevel {
         PressureLevel {
             avg10_percent,

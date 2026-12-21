@@ -204,10 +204,6 @@ fn verify(
         kind: String,
         occurred_at: chrono::DateTime<chrono::FixedOffset>,
         workspace_id: String,
-        run: Option<WebhookRun>,
-        attempt: Option<AttemptSummary>,
-        schedule: Option<ScheduleSummary>,
-        occurrence: Option<Box<OccurrenceSummary>>,
     }
     let parsed: Envelope =
         serde_json::from_slice(raw_body).map_err(|_| WebhookError::InvalidPayload)?;
@@ -230,16 +226,41 @@ fn verify(
             Event::Budget { budget, alert }
         }
         _ => match parsed.kind.split_once('.').map(|(domain, _)| domain) {
-            Some("run") => Event::Run {
-                run: parsed.run.ok_or(invalid)?,
-                attempt: parsed.attempt,
-            },
-            Some("run_attempt") => Event::RunAttempt {
-                run: parsed.run.ok_or(invalid)?,
-                attempt: parsed.attempt.ok_or(invalid)?,
-            },
-            Some("schedule") => Event::Schedule(parsed.schedule.ok_or(invalid)?),
-            Some("occurrence") => Event::Occurrence(parsed.occurrence.ok_or(invalid)?),
+            Some(domain @ ("run" | "run_attempt")) => {
+                #[derive(Deserialize)]
+                struct RunPayload {
+                    run: WebhookRun,
+                    attempt: Option<AttemptSummary>,
+                }
+                let RunPayload { run, attempt } =
+                    serde_json::from_slice(raw_body).map_err(|_| invalid)?;
+                if domain == "run_attempt" {
+                    Event::RunAttempt {
+                        run,
+                        attempt: attempt.ok_or(invalid)?,
+                    }
+                } else {
+                    Event::Run { run, attempt }
+                }
+            }
+            Some("schedule") => {
+                #[derive(Deserialize)]
+                struct SchedulePayload {
+                    schedule: ScheduleSummary,
+                }
+                let payload: SchedulePayload =
+                    serde_json::from_slice(raw_body).map_err(|_| invalid)?;
+                Event::Schedule(payload.schedule)
+            }
+            Some("schedule_occurrence") => {
+                #[derive(Deserialize)]
+                struct OccurrencePayload {
+                    occurrence: Box<OccurrenceSummary>,
+                }
+                let payload: OccurrencePayload =
+                    serde_json::from_slice(raw_body).map_err(|_| invalid)?;
+                Event::Occurrence(payload.occurrence)
+            }
             _ => Event::Unknown(serde_json::from_slice(raw_body).map_err(|_| invalid)?),
         },
     };

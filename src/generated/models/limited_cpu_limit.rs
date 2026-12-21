@@ -17,14 +17,14 @@ pub struct LimitedCpuLimit {
     pub kind: Kind,
 
     #[serde(rename = "period_usec")]
-    pub period_usec: i32,
+    pub period_usec: u64,
 
     #[serde(rename = "quota_usec")]
-    pub quota_usec: i32,
+    pub quota_usec: u64,
 }
 
 impl LimitedCpuLimit {
-    pub fn new(kind: Kind, period_usec: i32, quota_usec: i32) -> LimitedCpuLimit {
+    pub fn new(kind: Kind, period_usec: u64, quota_usec: u64) -> LimitedCpuLimit {
         LimitedCpuLimit {
             kind,
             period_usec,

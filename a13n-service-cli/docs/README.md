@@ -1,6 +1,6 @@
 # Learn the CLI
 
-Use `a13n-service-cli` to invoke an Agent on an existing Service from your shell. The [CLI quick start](../README.md#build-and-connect) builds the pre-public source, configures an API key and shows `agents start --wait` followed by `agents send`. Start there; no published binary is assumed. Examples here use a POSIX shell and `jq` where noted. Replace sample URLs, IDs and request keys with your own.
+Use `a13n-service-cli` to invoke an Agent on an existing Service from your shell. The [CLI quick start](../README.md#build-and-connect) installs the CLI for Service 1.0.0, configures an API key and shows `agents start --wait` followed by `agents send`. Examples here use a POSIX shell and `jq` where noted. Replace sample URLs, IDs and request keys with your own.
 
 ## Follow a task
 

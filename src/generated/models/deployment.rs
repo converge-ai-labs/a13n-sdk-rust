@@ -191,6 +191,7 @@ impl<'de> Deserialize<'de> for Operation {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "deploy" => Self::Deploy,
             "upgrade" => Self::Upgrade,
             "retire" => Self::Retire,
@@ -239,6 +240,7 @@ impl<'de> Deserialize<'de> for Status {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "deploying" => Self::Deploying,
             "ready" => Self::Ready,
             "upgrading" => Self::Upgrading,
@@ -281,6 +283,7 @@ impl<'de> Deserialize<'de> for UpgradeTarget {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "worker" => Self::Worker,
             "envd" => Self::Envd,
             "all" => Self::All,

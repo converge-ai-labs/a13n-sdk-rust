@@ -1,0 +1,34 @@
+{
+  "history": {
+    "available_from": null,
+    "available_until": null,
+    "resolution_seconds": 10,
+    "retention_seconds": 3600,
+    "series": []
+  },
+  "observation": {
+    "device_id": "device",
+    "status": "ready",
+    "sample": {
+      "collection_duration_ms": 4,
+      "sample_age_ms": 0,
+      "sampled_at": "2026-12-16T12:00:00Z",
+      "sequence": 18446744073709551615,
+      "system": {
+        "logical_cpu_count": 4294967295,
+        "memory_total_bytes": 4294967296,
+        "memory_available_bytes": null
+      },
+      "cgroup_v2": {
+        "cpu_usage_usec": 18446744073709551615,
+        "memory_current_bytes": 4294967296,
+        "memory_events": {},
+        "pressure": {}
+      },
+      "connections": {
+        "tcp_states": {"established": 18446744073709551615}
+      }
+    }
+  },
+  "source": "temporary"
+}

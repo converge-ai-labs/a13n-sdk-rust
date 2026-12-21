@@ -44,6 +44,7 @@ impl<'de> Deserialize<'de> for AnalysisTrigger {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "manual" => Self::Manual,
             "scheduled" => Self::Scheduled,
             "run_now" => Self::RunNow,

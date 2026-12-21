@@ -19,7 +19,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub busy_time_ms: Option<Option<i32>>,
+    pub busy_time_ms: Option<Option<u64>>,
 
     #[serde(rename = "identity")]
     pub identity: String,
@@ -30,7 +30,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub in_progress: Option<Option<i32>>,
+    pub in_progress: Option<Option<u64>>,
 
     #[serde(
         rename = "read_bytes",
@@ -38,7 +38,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub read_bytes: Option<Option<i32>>,
+    pub read_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "read_operations",
@@ -46,7 +46,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub read_operations: Option<Option<i32>>,
+    pub read_operations: Option<Option<u64>>,
 
     #[serde(
         rename = "read_time_ms",
@@ -54,7 +54,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub read_time_ms: Option<Option<i32>>,
+    pub read_time_ms: Option<Option<u64>>,
 
     #[serde(
         rename = "weighted_time_ms",
@@ -62,7 +62,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub weighted_time_ms: Option<Option<i32>>,
+    pub weighted_time_ms: Option<Option<u64>>,
 
     #[serde(
         rename = "write_operations",
@@ -70,7 +70,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub write_operations: Option<Option<i32>>,
+    pub write_operations: Option<Option<u64>>,
 
     #[serde(
         rename = "write_time_ms",
@@ -78,7 +78,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub write_time_ms: Option<Option<i32>>,
+    pub write_time_ms: Option<Option<u64>>,
 
     #[serde(
         rename = "written_bytes",
@@ -86,7 +86,7 @@ pub struct DiskIoMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub written_bytes: Option<Option<i32>>,
+    pub written_bytes: Option<Option<u64>>,
 }
 
 impl DiskIoMetrics {

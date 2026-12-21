@@ -61,6 +61,7 @@ impl<'de> Deserialize<'de> for Preparation {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "first_use" => Self::FirstUse,
             "run_start" => Self::RunStart,
             _ => Self::Unknown(value),
@@ -96,6 +97,7 @@ impl<'de> Deserialize<'de> for TabAccess {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "global" => Self::Global,
             "thread" => Self::Thread,
             _ => Self::Unknown(value),

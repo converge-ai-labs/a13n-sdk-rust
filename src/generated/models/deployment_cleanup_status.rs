@@ -44,6 +44,7 @@ impl<'de> Deserialize<'de> for DeploymentCleanupStatus {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "removed" => Self::Removed,
             "pending" => Self::Pending,
             "not_created" => Self::NotCreated,

@@ -25,7 +25,7 @@ pub struct VmIsolation {
 
     #[serde(deserialize_with = "deserialize_bounded_memory_mib")]
     #[serde(rename = "memory_mib")]
-    pub memory_mib: i32,
+    pub memory_mib: u32,
 
     #[serde(rename = "mode")]
     pub mode: Mode,
@@ -40,7 +40,7 @@ impl VmIsolation {
         backend: models::VmBackend,
         cpus: i32,
         image: String,
-        memory_mib: i32,
+        memory_mib: u32,
         mode: Mode,
     ) -> VmIsolation {
         VmIsolation {
@@ -79,8 +79,8 @@ fn deserialize_bounded_cpus<'de, D: serde::Deserializer<'de>>(
 }
 fn deserialize_bounded_memory_mib<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
-) -> Result<i32, D::Error> {
-    let value = <i32>::deserialize(deserializer)?;
+) -> Result<u32, D::Error> {
+    let value = <u32>::deserialize(deserializer)?;
     if value < 128 {
         return Err(serde::de::Error::custom(
             "Integer is below its schema minimum",

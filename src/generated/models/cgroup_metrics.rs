@@ -27,7 +27,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cpu_periods_total: Option<Option<i32>>,
+    pub cpu_periods_total: Option<Option<u64>>,
 
     #[serde(
         rename = "cpu_system_usec",
@@ -35,7 +35,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cpu_system_usec: Option<Option<i32>>,
+    pub cpu_system_usec: Option<Option<u64>>,
 
     #[serde(
         rename = "cpu_throttled_periods_total",
@@ -43,7 +43,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cpu_throttled_periods_total: Option<Option<i32>>,
+    pub cpu_throttled_periods_total: Option<Option<u64>>,
 
     #[serde(
         rename = "cpu_throttled_usec",
@@ -51,7 +51,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cpu_throttled_usec: Option<Option<i32>>,
+    pub cpu_throttled_usec: Option<Option<u64>>,
 
     #[serde(
         rename = "cpu_usage_usec",
@@ -59,7 +59,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cpu_usage_usec: Option<Option<i32>>,
+    pub cpu_usage_usec: Option<Option<u64>>,
 
     #[serde(
         rename = "cpu_user_usec",
@@ -67,7 +67,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cpu_user_usec: Option<Option<i32>>,
+    pub cpu_user_usec: Option<Option<u64>>,
 
     #[serde(
         rename = "io",
@@ -83,7 +83,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub memory_current_bytes: Option<Option<i32>>,
+    pub memory_current_bytes: Option<Option<u64>>,
 
     #[serde(rename = "memory_events")]
     pub memory_events: Box<models::MemoryEvents>,
@@ -102,7 +102,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub pids_current: Option<Option<i32>>,
+    pub pids_current: Option<Option<u64>>,
 
     #[serde(
         rename = "pids_limit",
@@ -110,7 +110,7 @@ pub struct CgroupMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub pids_limit: Option<Option<i32>>,
+    pub pids_limit: Option<Option<u64>>,
 
     #[serde(
         rename = "pids_unlimited",

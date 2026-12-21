@@ -541,6 +541,7 @@ pub enum SessionFrame {
     Delta(Box<crate::generated::models::Delta>),
     Gap(crate::generated::models::Gap),
     Schedule(Box<crate::generated::models::ScheduleEvent>),
+    /// Schedule occurrence update; new nonempty status strings are preserved in `OccurrenceStatus::Unknown`.
     Occurrence(Box<crate::generated::models::OccurrenceEvent>),
     AppReady(Box<crate::generated::models::AppReady>),
     Interactions(Box<crate::generated::models::PendingInteractions>),

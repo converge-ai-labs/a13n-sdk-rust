@@ -19,7 +19,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub commit_limit_bytes: Option<Option<i32>>,
+    pub commit_limit_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "commit_total_bytes",
@@ -27,7 +27,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub commit_total_bytes: Option<Option<i32>>,
+    pub commit_total_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "cpu_busy_percent",
@@ -51,7 +51,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub handle_count: Option<Option<i32>>,
+    pub handle_count: Option<Option<u64>>,
 
     #[serde(
         rename = "logical_cpu_count",
@@ -59,7 +59,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub logical_cpu_count: Option<Option<i32>>,
+    pub logical_cpu_count: Option<Option<u32>>,
 
     #[serde(
         rename = "memory_available_bytes",
@@ -67,7 +67,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub memory_available_bytes: Option<Option<i32>>,
+    pub memory_available_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "memory_cache_bytes",
@@ -75,7 +75,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub memory_cache_bytes: Option<Option<i32>>,
+    pub memory_cache_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "memory_compressed_bytes",
@@ -83,7 +83,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub memory_compressed_bytes: Option<Option<i32>>,
+    pub memory_compressed_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "memory_total_bytes",
@@ -91,7 +91,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub memory_total_bytes: Option<Option<i32>>,
+    pub memory_total_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "memory_wired_bytes",
@@ -99,7 +99,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub memory_wired_bytes: Option<Option<i32>>,
+    pub memory_wired_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "pressure",
@@ -115,7 +115,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub process_count: Option<Option<i32>>,
+    pub process_count: Option<Option<u64>>,
 
     #[serde(
         rename = "swap_total_bytes",
@@ -123,7 +123,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub swap_total_bytes: Option<Option<i32>>,
+    pub swap_total_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "swap_used_bytes",
@@ -131,7 +131,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub swap_used_bytes: Option<Option<i32>>,
+    pub swap_used_bytes: Option<Option<u64>>,
 
     #[serde(
         rename = "thread_count",
@@ -139,7 +139,7 @@ pub struct SystemMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub thread_count: Option<Option<i32>>,
+    pub thread_count: Option<Option<u64>>,
 }
 
 impl SystemMetrics {

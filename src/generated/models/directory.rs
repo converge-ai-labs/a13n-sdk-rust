@@ -20,14 +20,14 @@ pub struct Directory {
     pub entries: Vec<models::Entry>,
 
     #[serde(rename = "next_offset", deserialize_with = "Option::deserialize")]
-    pub next_offset: Option<i32>,
+    pub next_offset: Option<i64>,
 }
 
 impl Directory {
     pub fn new(
         binding: String,
         entries: Vec<models::Entry>,
-        next_offset: Option<i32>,
+        next_offset: Option<i64>,
     ) -> Directory {
         Directory {
             binding,

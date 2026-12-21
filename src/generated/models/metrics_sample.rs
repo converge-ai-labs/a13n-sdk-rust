@@ -22,7 +22,7 @@ pub struct MetricsSample {
     pub cgroup_v2: Option<Option<Box<models::CgroupMetrics>>>,
 
     #[serde(rename = "collection_duration_ms")]
-    pub collection_duration_ms: i32,
+    pub collection_duration_ms: u64,
 
     #[serde(
         rename = "connections",
@@ -68,13 +68,13 @@ pub struct MetricsSample {
     pub network: Option<Option<Box<models::NetworkMetrics>>>,
 
     #[serde(rename = "sample_age_ms")]
-    pub sample_age_ms: i32,
+    pub sample_age_ms: u64,
 
     #[serde(rename = "sampled_at")]
     pub sampled_at: chrono::DateTime<chrono::FixedOffset>,
 
     #[serde(rename = "sequence")]
-    pub sequence: i32,
+    pub sequence: u64,
 
     #[serde(rename = "system")]
     pub system: Box<models::SystemMetrics>,
@@ -82,10 +82,10 @@ pub struct MetricsSample {
 
 impl MetricsSample {
     pub fn new(
-        collection_duration_ms: i32,
-        sample_age_ms: i32,
+        collection_duration_ms: u64,
+        sample_age_ms: u64,
         sampled_at: chrono::DateTime<chrono::FixedOffset>,
-        sequence: i32,
+        sequence: u64,
         system: models::SystemMetrics,
     ) -> MetricsSample {
         MetricsSample {

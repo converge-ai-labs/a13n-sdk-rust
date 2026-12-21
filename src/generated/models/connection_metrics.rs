@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ConnectionMetrics {
     #[serde(rename = "tcp_states", skip_serializing_if = "Option::is_none")]
-    pub tcp_states: Option<std::collections::HashMap<String, i32>>,
+    pub tcp_states: Option<std::collections::HashMap<String, u64>>,
 
     #[serde(
         rename = "tcp_total",
@@ -22,7 +22,7 @@ pub struct ConnectionMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub tcp_total: Option<Option<i32>>,
+    pub tcp_total: Option<Option<u64>>,
 
     #[serde(
         rename = "udp_sockets",
@@ -30,7 +30,7 @@ pub struct ConnectionMetrics {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub udp_sockets: Option<Option<i32>>,
+    pub udp_sockets: Option<Option<u64>>,
 }
 
 impl ConnectionMetrics {

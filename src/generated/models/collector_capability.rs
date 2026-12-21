@@ -60,6 +60,7 @@ impl<'de> Deserialize<'de> for Reason {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "not_configured" => Self::NotConfigured,
             "monitoring_disabled" => Self::MonitoringDisabled,
             _ => Self::Unknown(value),

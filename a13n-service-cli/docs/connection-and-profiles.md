@@ -1,6 +1,6 @@
 # Connect the CLI to an existing Service
 
-Build the pre-public CLI [from source](../README.md#build-and-connect). You need a reachable Service URL, an authorized workspace API key and, for the conversation examples, an existing **Agent ID**. An API key selects its own workspace; ordinary calls do not take `--workspace`. A self-hosted Service with a private CA also needs a trusted PEM bundle.
+[Install the CLI](../README.md#build-and-connect). You need a reachable Service 1.0.0 URL, an authorized workspace API key and, for the conversation examples, an existing **Agent ID**. An API key selects its own workspace; ordinary calls do not take `--workspace`. A self-hosted Service with a private CA also needs a trusted PEM bundle.
 
 ## One-off connection
 

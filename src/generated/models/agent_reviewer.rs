@@ -104,6 +104,7 @@ impl<'de> Deserialize<'de> for OnError {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "deny" => Self::Deny,
             "approval_required" => Self::ApprovalRequired,
             "allow" => Self::Allow,
@@ -140,6 +141,7 @@ impl<'de> Deserialize<'de> for OnFlagged {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "deny" => Self::Deny,
             "approval_required" => Self::ApprovalRequired,
             _ => Self::Unknown(value),

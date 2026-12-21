@@ -97,6 +97,7 @@ impl<'de> Deserialize<'de> for Protocol {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = String::deserialize(deserializer)?;
         Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
             "iframe" => Self::Iframe,
             "vnc" => Self::Vnc,
             _ => Self::Unknown(value),

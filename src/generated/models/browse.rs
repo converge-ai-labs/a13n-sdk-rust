@@ -28,7 +28,7 @@ pub struct Browse {
     pub environment_id: String,
 
     #[serde(rename = "offset", skip_serializing_if = "Option::is_none")]
-    pub offset: Option<i32>,
+    pub offset: Option<i64>,
 
     #[serde(rename = "path")]
     pub path: String,

@@ -19,7 +19,7 @@ pub struct MemoryEvents {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub high: Option<Option<i32>>,
+    pub high: Option<Option<u64>>,
 
     #[serde(
         rename = "low",
@@ -27,7 +27,7 @@ pub struct MemoryEvents {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub low: Option<Option<i32>>,
+    pub low: Option<Option<u64>>,
 
     #[serde(
         rename = "max",
@@ -35,7 +35,7 @@ pub struct MemoryEvents {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub max: Option<Option<i32>>,
+    pub max: Option<Option<u64>>,
 
     #[serde(
         rename = "oom",
@@ -43,7 +43,7 @@ pub struct MemoryEvents {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub oom: Option<Option<i32>>,
+    pub oom: Option<Option<u64>>,
 
     #[serde(
         rename = "oom_group_kill",
@@ -51,7 +51,7 @@ pub struct MemoryEvents {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub oom_group_kill: Option<Option<i32>>,
+    pub oom_group_kill: Option<Option<u64>>,
 
     #[serde(
         rename = "oom_kill",
@@ -59,7 +59,7 @@ pub struct MemoryEvents {
         with = "::serde_with::rust::double_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub oom_kill: Option<Option<i32>>,
+    pub oom_kill: Option<Option<u64>>,
 }
 
 impl MemoryEvents {
