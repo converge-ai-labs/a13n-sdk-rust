@@ -65,6 +65,71 @@ def test_merge_rejects_unexpected_allowlisted_shape(direction: str) -> None:
         codegen.merge_models(document)
 
 
+def set_decimal_string_keyword(document: dict, name: str, field: str, keyword: str, value: object) -> None:
+    schemas = document["components"]["schemas"]
+    for direction in ("Input", "Output"):
+        schema = schemas[f"{name}-{direction}"]["properties"][field]
+        branch = next(arm for arm in schema.get("anyOf", [schema]) if arm.get("type") == "string")
+        branch[keyword] = value
+
+
+@pytest.mark.parametrize("with_pattern", [False, True])
+@pytest.mark.parametrize(
+    ("name", "field", "number", "nullable"),
+    [
+        ("PriceComponent", "price", {"type": "number", "minimum": 0}, False),
+        ("PriceTier", "price", {"type": "number", "minimum": 0}, False),
+        ("UsageLimits", "cost_limit", {"type": "number"}, True),
+    ],
+)
+def test_merge_keeps_numeric_and_decimal_string_input(
+    name: str, field: str, number: dict, nullable: bool, with_pattern: bool
+) -> None:
+    document = merge_input()
+    string = {"type": "string"}
+    if with_pattern:
+        pattern = r"^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$"
+        set_decimal_string_keyword(document, name, field, "pattern", pattern)
+        string["pattern"] = pattern
+    merged = codegen.merge_models(document)
+    schema = merged["components"]["schemas"][name]["properties"][field]
+    expected = [number, string]
+    if nullable:
+        expected.append({"type": "null"})
+    assert schema["anyOf"] == expected
+
+
+@pytest.mark.parametrize(("keyword", "value"), [("enum", ["0.25"]), ("format", "decimal")])
+@pytest.mark.parametrize(
+    ("name", "field"), [("PriceComponent", "price"), ("PriceTier", "price"), ("UsageLimits", "cost_limit")]
+)
+def test_merge_rejects_shared_decimal_string_constraint(name: str, field: str, keyword: str, value: object) -> None:
+    document = merge_input()
+    set_decimal_string_keyword(document, name, field, keyword, value)
+    with pytest.raises(ValueError, match=rf"Unexpected allowlisted input/output shapes: {name}\.{field}"):
+        codegen.merge_models(document)
+
+
+@pytest.mark.parametrize("reverse_input", [False, True])
+@pytest.mark.parametrize("reverse_output", [False, True])
+def test_merge_media_overrides_preserves_nullable_input(reverse_input: bool, reverse_output: bool) -> None:
+    document = merge_input()
+    schemas = document["components"]["schemas"]
+    fields = schemas["MediaProfileOverride-Input"]["properties"]
+    media_fields = [name for name in fields if name.startswith("supported_")]
+    assert len(media_fields) == 4
+    for direction, reverse in [("Input", reverse_input), ("Output", reverse_output)]:
+        props = schemas[f"MediaProfileOverride-{direction}"]["properties"]
+        if reverse:
+            for name in media_fields:
+                props[name]["anyOf"].reverse()
+    merged = codegen.merge_models(document)["components"]["schemas"]["MediaProfileOverride"]["properties"]
+    expected = [{"type": "array", "items": {"type": "string"}, "uniqueItems": True}, {"type": "null"}]
+    for name in media_fields:
+        assert merged[name]["anyOf"] == (expected[::-1] if reverse_input else expected)
+        assert merged[name]["x-rust-patch"] is True
+
+
 def test_adapter_keeps_typed_unions_and_contract_unchanged() -> None:
     document = json.loads((ROOT / "contract/openapi.json").read_text())
     before = json.dumps(document)
