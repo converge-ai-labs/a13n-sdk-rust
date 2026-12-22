@@ -396,6 +396,7 @@ _NULL = {"type": "null"}
 _STRING_LIST = array_of(_STRING)
 _UNIQUE_STRING_LIST = array_of(_STRING, uniqueItems=True)
 _PRICE_INPUT = {"anyOf": [{"type": "number", "minimum": 0}, _STRING]}
+_DECIMAL_FIELDS = {("PriceComponent", "price"), ("PriceTier", "price"), ("UsageLimits", "cost_limit")}
 _ACTION = {"$ref": "#/components/schemas/EnvironmentAction"}
 
 # Selected direction, exact normalized input shape, exact normalized output shape.
@@ -485,9 +486,14 @@ def wire_shape(value: object, ignored: tuple[str, ...] = ()) -> object:
     return value
 
 
-def directional_field_shape(schema: dict) -> dict:
+def directional_field_shape(schema: dict, *, decimal: bool) -> dict:
     shape = wire_shape(schema, ("title", "description"))
     assert isinstance(shape, dict)
+    if decimal:
+        # Older exports include a decimal string pattern. Compare every other keyword exactly.
+        for branch in shape.get("anyOf", [shape]):
+            if branch.get("type") == "string" and isinstance(branch.get("pattern"), str):
+                del branch["pattern"]
     if "anyOf" in shape:
         # Compare the nullable arm independently of its position without reordering non-null arms.
         shape["anyOf"].sort(key=lambda branch: branch.get("type") == "null")
@@ -551,9 +557,10 @@ def merge_models(document: dict) -> dict:
                 if allowed is None:
                     raise ValueError(f"Unexpected input/output divergence: {name}.{field}")
                 direction, request_shape, response_shape = allowed
+                decimal = key in _DECIMAL_FIELDS
                 if (
-                    directional_field_shape(left[field]) != request_shape
-                    or directional_field_shape(right[field]) != response_shape
+                    directional_field_shape(left[field], decimal=decimal) != request_shape
+                    or directional_field_shape(right[field], decimal=decimal) != response_shape
                 ):
                     raise ValueError(f"Unexpected allowlisted input/output shapes: {name}.{field}")
                 if direction == "output":
