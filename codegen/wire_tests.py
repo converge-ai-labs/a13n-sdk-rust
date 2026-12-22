@@ -85,7 +85,6 @@ def witness(schema: dict, definitions: dict, depth: int = 0, nonempty: bool = Fa
             "owner/repo",
             "a" * 64,
             "upl_00000000000000000000000000000000",
-            "0.000000123456789",
             "id_00000000000000000000",
             "0-1",
             "0",
@@ -271,6 +270,9 @@ def generate_wire_tests(raw: dict, streams: dict, tests: list[dict], output: Pat
                     tag = next(tag for tag, ref in discriminator["mapping"].items() if ref == branch["$ref"])
                     payload = witness(branch, definitions)
                     payload[discriminator["propertyName"]] = tag
+                elif model in {"Price", "CostLimit"} and branch.get("type") == "string":
+                    # Exercise decimal-string precision even when the export has no pattern.
+                    payload = "0.000000123456789"
                 else:
                     others = branches[:index] + branches[index + 1 :]
                     payload = branch_witness(branch, others, definitions)

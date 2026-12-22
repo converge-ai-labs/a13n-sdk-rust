@@ -395,8 +395,7 @@ _STRING = {"type": "string"}
 _NULL = {"type": "null"}
 _STRING_LIST = array_of(_STRING)
 _UNIQUE_STRING_LIST = array_of(_STRING, uniqueItems=True)
-_DECIMAL = {"type": "string", "pattern": r"^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$"}
-_PRICE_INPUT = {"anyOf": [{"type": "number", "minimum": 0}, _DECIMAL]}
+_PRICE_INPUT = {"anyOf": [{"type": "number", "minimum": 0}, _STRING]}
 _ACTION = {"$ref": "#/components/schemas/EnvironmentAction"}
 
 # Selected direction, exact normalized input shape, exact normalized output shape.
@@ -420,12 +419,12 @@ DIRECTIONAL_FIELDS = {
         ("MediaProfileOverride", f"supported_{media}_media_types"): (
             "input",
             {"anyOf": [_UNIQUE_STRING_LIST, _NULL]},
-            _STRING_LIST,
+            {"anyOf": [_STRING_LIST, _NULL]},
         )
         for media in ("audio", "document", "image", "video")
     },
-    ("PriceComponent", "price"): ("input", _PRICE_INPUT, _DECIMAL),
-    ("PriceTier", "price"): ("input", _PRICE_INPUT, _DECIMAL),
+    ("PriceComponent", "price"): ("input", _PRICE_INPUT, _STRING),
+    ("PriceTier", "price"): ("input", _PRICE_INPUT, _STRING),
     ("RunConfiguration", "allowed_hosts"): (
         "output",
         {"anyOf": [_UNIQUE_STRING_LIST, _NULL]},
@@ -438,8 +437,8 @@ DIRECTIONAL_FIELDS = {
     ),
     ("UsageLimits", "cost_limit"): (
         "input",
-        {"anyOf": [{"type": "number"}, _DECIMAL, _NULL]},
-        {"anyOf": [_DECIMAL, _NULL]},
+        {"anyOf": [{"type": "number"}, _STRING, _NULL]},
+        {"anyOf": [_STRING, _NULL]},
     ),
 }
 
@@ -484,6 +483,15 @@ def wire_shape(value: object, ignored: tuple[str, ...] = ()) -> object:
     if isinstance(value, list):
         return [wire_shape(child, ignored) for child in value]
     return value
+
+
+def directional_field_shape(schema: dict) -> dict:
+    shape = wire_shape(schema, ("title", "description"))
+    assert isinstance(shape, dict)
+    if "anyOf" in shape:
+        # Compare the nullable arm independently of its position without reordering non-null arms.
+        shape["anyOf"].sort(key=lambda branch: branch.get("type") == "null")
+    return shape
 
 
 def validate_merged_names(document: dict) -> None:
@@ -543,10 +551,9 @@ def merge_models(document: dict) -> dict:
                 if allowed is None:
                     raise ValueError(f"Unexpected input/output divergence: {name}.{field}")
                 direction, request_shape, response_shape = allowed
-                metadata = ("title", "description")
                 if (
-                    wire_shape(left[field], metadata) != request_shape
-                    or wire_shape(right[field], metadata) != response_shape
+                    directional_field_shape(left[field]) != request_shape
+                    or directional_field_shape(right[field]) != response_shape
                 ):
                     raise ValueError(f"Unexpected allowlisted input/output shapes: {name}.{field}")
                 if direction == "output":

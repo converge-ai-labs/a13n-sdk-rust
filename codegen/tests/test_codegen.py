@@ -65,6 +65,43 @@ def test_merge_rejects_unexpected_allowlisted_shape(direction: str) -> None:
         codegen.merge_models(document)
 
 
+@pytest.mark.parametrize(
+    ("name", "field", "number", "nullable"),
+    [
+        ("PriceComponent", "price", {"type": "number", "minimum": 0}, False),
+        ("PriceTier", "price", {"type": "number", "minimum": 0}, False),
+        ("UsageLimits", "cost_limit", {"type": "number"}, True),
+    ],
+)
+def test_merge_keeps_numeric_and_decimal_string_input(name: str, field: str, number: dict, nullable: bool) -> None:
+    merged = codegen.merge_models(merge_input())
+    schema = merged["components"]["schemas"][name]["properties"][field]
+    expected = [number, {"type": "string"}]
+    if nullable:
+        expected.append({"type": "null"})
+    assert schema["anyOf"] == expected
+
+
+@pytest.mark.parametrize("reverse_input", [False, True])
+@pytest.mark.parametrize("reverse_output", [False, True])
+def test_merge_media_overrides_preserves_nullable_input(reverse_input: bool, reverse_output: bool) -> None:
+    document = merge_input()
+    schemas = document["components"]["schemas"]
+    fields = schemas["MediaProfileOverride-Input"]["properties"]
+    media_fields = [name for name in fields if name.startswith("supported_")]
+    assert len(media_fields) == 4
+    for direction, reverse in [("Input", reverse_input), ("Output", reverse_output)]:
+        props = schemas[f"MediaProfileOverride-{direction}"]["properties"]
+        if reverse:
+            for name in media_fields:
+                props[name]["anyOf"].reverse()
+    merged = codegen.merge_models(document)["components"]["schemas"]["MediaProfileOverride"]["properties"]
+    expected = [{"type": "array", "items": {"type": "string"}, "uniqueItems": True}, {"type": "null"}]
+    for name in media_fields:
+        assert merged[name]["anyOf"] == (expected[::-1] if reverse_input else expected)
+        assert merged[name]["x-rust-patch"] is True
+
+
 def test_adapter_keeps_typed_unions_and_contract_unchanged() -> None:
     document = json.loads((ROOT / "contract/openapi.json").read_text())
     before = json.dumps(document)
