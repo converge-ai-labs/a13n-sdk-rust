@@ -1,6 +1,8 @@
 # a13n Rust SDK
 
-`a13n` 1.0.0 is the async Rust client for a13n Service 1.0.0. [`contract/source.json`](contract/source.json) records the source revision of the vendored API contract. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
+Use `a13n`, the async Rust SDK for [Agent Foundation (a13n)](https://a13n.dev/) Service, to run agents and manage resources. See the [Service SDK guide](https://a13n.dev/docs/a13n-service/sdks/) for setup and integration examples.
+
+The examples below target SDK and Service version `1.0.0`. [`contract/source.json`](contract/source.json) records the source revision of the vendored API contract. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
 
 ```toml
 [dependencies]
