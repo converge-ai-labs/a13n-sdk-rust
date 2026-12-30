@@ -13,6 +13,14 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct OccurrenceSnapshot {
+    #[serde(
+        rename = "environment_paths",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub environment_paths: Option<Option<EnvironmentPaths>>,
+
     #[serde(rename = "invocation")]
     pub invocation: Box<models::ScheduleInvocation>,
 
@@ -45,6 +53,7 @@ impl OccurrenceSnapshot {
         utc_offset_seconds: Option<i32>,
     ) -> OccurrenceSnapshot {
         OccurrenceSnapshot {
+            environment_paths: None,
             invocation: Box::new(invocation),
             max_lateness_seconds,
             name,
@@ -52,5 +61,18 @@ impl OccurrenceSnapshot {
             timezone_data_version,
             utc_offset_seconds,
         }
+    }
+}
+///
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+
+pub enum EnvironmentPaths {
+    #[serde(rename = "alias")]
+    Alias,
+}
+
+impl Default for EnvironmentPaths {
+    fn default() -> EnvironmentPaths {
+        Self::Alias
     }
 }

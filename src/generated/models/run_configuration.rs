@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// RunConfiguration : An accepted snapshot, independent of Agent definitions and Capability configuration.  Consumers explicitly opt into namespaced extensions and own their validation. Extension lookups return detached values, not mutable shared state.
+/// RunConfiguration : Submitted Run options; null or omitted private network access inherits a host-selected default.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RunConfiguration {
     /// Allowed normalized hostnames/IP literals or regex:<Python pattern> rules matched against the entire normalized hostname. Null is unrestricted; an empty array denies all.
@@ -25,14 +25,22 @@ pub struct RunConfiguration {
 
     #[serde(rename = "extensions", skip_serializing_if = "Option::is_none")]
     pub extensions: Option<std::collections::HashMap<String, serde_json::Value>>,
+
+    #[serde(
+        rename = "private_network_access",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub private_network_access: crate::Patch<models::PrivateNetworkAccess>,
 }
 
 impl RunConfiguration {
-    /// An accepted snapshot, independent of Agent definitions and Capability configuration.  Consumers explicitly opt into namespaced extensions and own their validation. Extension lookups return detached values, not mutable shared state.
+    /// Submitted Run options; null or omitted private network access inherits a host-selected default.
     pub fn new() -> RunConfiguration {
         RunConfiguration {
             allowed_hosts: crate::Patch::Omit,
             extensions: None,
+            private_network_access: crate::Patch::Omit,
         }
     }
 }

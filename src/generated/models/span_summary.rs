@@ -49,6 +49,14 @@ pub struct SpanSummary {
     #[serde(rename = "status")]
     pub status: Status,
 
+    #[serde(
+        rename = "time_to_first_token_seconds",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub time_to_first_token_seconds: Option<Option<f64>>,
+
     #[serde(rename = "trace_id")]
     pub trace_id: String,
 
@@ -88,6 +96,7 @@ impl SpanSummary {
             parent_id,
             started_at,
             status,
+            time_to_first_token_seconds: None,
             trace_id,
             usage: Box::new(usage),
             view: None,

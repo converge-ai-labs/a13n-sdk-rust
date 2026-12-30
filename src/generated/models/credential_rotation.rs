@@ -11,14 +11,37 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CredentialRotation {
-    #[serde(rename = "value")]
-    pub value: String,
+    #[serde(default, deserialize_with = "deserialize_non_null_secret_ref")]
+    #[serde(rename = "secret_ref", skip_serializing_if = "Option::is_none")]
+    pub secret_ref: Option<Box<models::ExternalSecretRef>>,
+
+    #[serde(default, deserialize_with = "deserialize_non_null_value")]
+    #[serde(rename = "value", skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
 }
 
 impl CredentialRotation {
-    pub fn new(value: String) -> CredentialRotation {
-        CredentialRotation { value }
+    pub fn new() -> CredentialRotation {
+        CredentialRotation {
+            secret_ref: None,
+            value: None,
+        }
     }
+}
+impl std::fmt::Debug for CredentialRotation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("CredentialRotation { .. }")
+    }
+}
+fn deserialize_non_null_secret_ref<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_value<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

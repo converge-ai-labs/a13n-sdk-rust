@@ -39,6 +39,13 @@ pub struct SessionUpdate {
     pub origin: crate::Patch<Box<models::SessionOrigin>>,
 
     #[serde(
+        rename = "private_network_access",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub private_network_access: crate::Patch<models::PrivateNetworkAccess>,
+
+    #[serde(
         rename = "title",
         default,
         skip_serializing_if = "crate::Patch::is_omit"
@@ -53,6 +60,7 @@ impl SessionUpdate {
             labels: None,
             memory: None,
             origin: crate::Patch::Omit,
+            private_network_access: crate::Patch::Omit,
             title: crate::Patch::Omit,
         }
     }

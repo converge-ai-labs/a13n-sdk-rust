@@ -17,11 +17,22 @@ pub struct Span {
     #[serde(rename = "attributes")]
     pub attributes: std::collections::HashMap<String, serde_json::Value>,
 
+    #[serde(rename = "cost_details", skip_serializing_if = "Option::is_none")]
+    pub cost_details: Option<std::collections::HashMap<String, String>>,
+
     #[serde(rename = "cost_usd", deserialize_with = "Option::deserialize")]
     pub cost_usd: Option<String>,
 
     #[serde(rename = "ended_at", deserialize_with = "Option::deserialize")]
     pub ended_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+
+    #[serde(
+        rename = "environment",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub environment: Option<Option<String>>,
 
     #[serde(rename = "events")]
     pub events: Vec<models::SpanEvent>,
@@ -44,6 +55,9 @@ pub struct Span {
     #[serde(rename = "model", deserialize_with = "Option::deserialize")]
     pub model: Option<String>,
 
+    #[serde(rename = "model_parameters", skip_serializing_if = "Option::is_none")]
+    pub model_parameters: Option<std::collections::HashMap<String, serde_json::Value>>,
+
     #[serde(rename = "name")]
     pub name: String,
 
@@ -53,11 +67,35 @@ pub struct Span {
     #[serde(rename = "parent_id", deserialize_with = "Option::deserialize")]
     pub parent_id: Option<String>,
 
+    #[serde(
+        rename = "release",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub release: Option<Option<String>>,
+
     #[serde(rename = "resource_attributes")]
     pub resource_attributes: std::collections::HashMap<String, serde_json::Value>,
 
     #[serde(rename = "scope", deserialize_with = "Option::deserialize")]
     pub scope: Option<Box<models::InstrumentationScope>>,
+
+    #[serde(
+        rename = "session_id",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub session_id: Option<Option<String>>,
+
+    #[serde(
+        rename = "session_url",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub session_url: Option<Option<String>>,
 
     #[serde(rename = "source_url", deserialize_with = "Option::deserialize")]
     pub source_url: Option<String>,
@@ -71,11 +109,46 @@ pub struct Span {
     #[serde(rename = "status_message", deserialize_with = "Option::deserialize")]
     pub status_message: Option<String>,
 
+    #[serde(rename = "tags", skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
+
+    #[serde(
+        rename = "time_to_first_token_seconds",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub time_to_first_token_seconds: Option<Option<f64>>,
+
     #[serde(rename = "trace_id")]
     pub trace_id: String,
 
+    #[serde(
+        rename = "trace_name",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub trace_name: Option<Option<String>>,
+
     #[serde(rename = "usage")]
     pub usage: std::collections::HashMap<String, i32>,
+
+    #[serde(
+        rename = "user_id",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub user_id: Option<Option<String>>,
+
+    #[serde(
+        rename = "version",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub version: Option<Option<String>>,
 }
 
 impl Span {
@@ -105,8 +178,10 @@ impl Span {
     ) -> Span {
         Span {
             attributes,
+            cost_details: None,
             cost_usd,
             ended_at,
+            environment: None,
             events,
             id,
             input,
@@ -114,21 +189,30 @@ impl Span {
             level,
             links,
             model,
+            model_parameters: None,
             name,
             output,
             parent_id,
+            release: None,
             resource_attributes,
             scope: if let Some(x) = scope {
                 Some(Box::new(x))
             } else {
                 None
             },
+            session_id: None,
+            session_url: None,
             source_url,
             started_at,
             status,
             status_message,
+            tags: None,
+            time_to_first_token_seconds: None,
             trace_id,
+            trace_name: None,
             usage,
+            user_id: None,
+            version: None,
         }
     }
 }

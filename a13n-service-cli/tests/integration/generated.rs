@@ -1035,9 +1035,9 @@ fn authored_payload_and_options_preserve_native_configuration_on_the_wire() {
         Some(serde_json::Value::Null),
         Some(serde_json::json!({})),
         Some(serde_json::json!({"allowed_hosts":null})),
-        Some(serde_json::json!({"allowed_hosts":[]})),
+        Some(serde_json::json!({"allowed_hosts":[], "private_network_access":null})),
         Some(
-            serde_json::json!({"allowed_hosts":["media.example"],"extensions":{"example.policy":{"enabled":false,"zero":0,"empty":[],"nested":{"value":null}}}}),
+            serde_json::json!({"allowed_hosts":["media.example"],"private_network_access":"allow_local","extensions":{"example.policy":{"enabled":false,"zero":0,"empty":[],"nested":{"value":null}}}}),
         ),
     ] {
         let mut options = serde_json::json!({});
@@ -1804,5 +1804,166 @@ fn logout_dispatch_preserves_json_and_bodyless_success() {
         let requests = server.join().unwrap();
         assert_eq!(requests.len(), 1);
         assert!(requests[0].starts_with("POST /api/v1/auth/logout "));
+    }
+}
+
+#[test]
+fn secret_store_and_credential_refresh_commands_report_their_routes() {
+    let help = binary(&["secret-stores", "--help"]);
+    assert!(help.status.success());
+    let help = String::from_utf8(help.stdout).unwrap();
+    for (args, method, path) in [
+        (vec!["list-types"], "GET", "/api/v1/secret-store-types"),
+        (vec!["list"], "GET", "/api/v1/secret-stores"),
+        (
+            vec!["create", "--body", "{}"],
+            "POST",
+            "/api/v1/secret-stores",
+        ),
+        (vec!["get", "store"], "GET", "/api/v1/secret-stores/store"),
+        (
+            vec!["update", "store", "--body", "{}", "--if-match", "v1"],
+            "PATCH",
+            "/api/v1/secret-stores/store",
+        ),
+        (
+            vec!["delete", "store", "--if-match", "v1"],
+            "DELETE",
+            "/api/v1/secret-stores/store",
+        ),
+        (
+            vec!["test", "store"],
+            "POST",
+            "/api/v1/secret-stores/store/test",
+        ),
+    ] {
+        assert!(
+            help.lines()
+                .any(|line| line.split_whitespace().next() == Some(args[0]))
+        );
+        let output = binary(
+            &[
+                "--base-url",
+                "https://service.invalid",
+                "--dry-run",
+                "secret-stores",
+            ]
+            .into_iter()
+            .chain(args)
+            .collect::<Vec<_>>(),
+        );
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(plan["method"], method);
+        assert_eq!(plan["path"], path);
+    }
+    let refresh = binary(&[
+        "--base-url",
+        "https://service.invalid",
+        "--dry-run",
+        "egress-credentials",
+        "refresh",
+        "cred",
+    ]);
+    assert!(refresh.status.success());
+    let plan: serde_json::Value = serde_json::from_slice(&refresh.stdout).unwrap();
+    assert_eq!(plan["method"], "POST");
+    assert_eq!(plan["path"], "/api/v1/egress-credentials/cred/refresh");
+    assert_eq!(plan["body"], "none");
+}
+
+#[test]
+fn credential_commands_validate_one_source_and_send_the_original_choice() {
+    use serde_json::{Value, json};
+
+    let secret_ref = json!({"store_id":"sstore_00000000000000000000000000000000", "key":"fixture"});
+    for (command, model, route, is_create) in [
+        (
+            vec!["egress-credentials", "create"],
+            "CredentialCreate",
+            "POST /api/v1/egress-credentials ",
+            true,
+        ),
+        (
+            vec!["egress-credentials", "value", "replace"],
+            "CredentialRotation",
+            "PUT /api/v1/egress-credentials/cred/value ",
+            false,
+        ),
+    ] {
+        let schema = binary(
+            &command
+                .iter()
+                .copied()
+                .chain(["--schema"])
+                .collect::<Vec<_>>(),
+        );
+        assert!(schema.status.success());
+        let schema: Value = serde_json::from_slice(&schema.stdout).unwrap();
+        assert_eq!(schema["$ref"], format!("#/components/schemas/{model}"));
+        assert_eq!(
+            schema["components"]["schemas"][model]["oneOf"],
+            json!([
+                {"required":["value"]}, {"required":["secret_ref"]}
+            ])
+        );
+        let invoke = |base: &str, body: &Value| {
+            let raw = body.to_string();
+            let mut args = vec!["--base-url", base];
+            args.extend(command.iter().copied());
+            if !is_create {
+                args.extend(["--credential", "cred", "--if-match", "v1"]);
+            }
+            args.extend(["--body", &raw]);
+            binary(&args)
+        };
+        let with_base_fields = |mut source: Value| {
+            if is_create {
+                source["name"] = json!("fixture");
+                source["allowed_hosts"] = json!(["example.test"]);
+            }
+            source
+        };
+        for (source, error) in [
+            (json!({}), "exactly one"),
+            (
+                json!({"value":"inline-fixture", "secret_ref":secret_ref}),
+                "exactly one",
+            ),
+            (
+                json!({"value":"inline-fixture", "unknown":true}),
+                "unknown field",
+            ),
+            (json!({"secret_ref":null}), "request body does not match"),
+        ] {
+            let output = invoke("https://service.invalid", &with_base_fields(source));
+            assert_eq!(output.status.code(), Some(2));
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(stderr.contains(error), "{stderr}");
+            assert!(!stderr.contains("inline-fixture"));
+        }
+        for source in [
+            json!({"value":"inline-fixture"}),
+            json!({"secret_ref":secret_ref}),
+        ] {
+            let (base, origin) = serve(vec![(400, vec![("Content-Type", "application/json")], br#"{"error":{"code":"invalid_argument","message":"capture","details":{},"request_id":null}}"#.to_vec())]);
+            let body = with_base_fields(source);
+            let output = invoke(&base, &body);
+            assert_eq!(
+                output.status.code(),
+                Some(2),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let requests = origin.join().unwrap();
+            assert!(requests[0].starts_with(route));
+            let sent: Value =
+                serde_json::from_str(requests[0].split_once("\r\n\r\n").unwrap().1).unwrap();
+            assert_eq!(sent, body);
+        }
     }
 }

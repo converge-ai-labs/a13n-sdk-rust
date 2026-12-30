@@ -31,6 +31,13 @@ pub struct AgentConfig {
     #[serde(rename = "client_tools", skip_serializing_if = "Option::is_none")]
     pub client_tools: Option<Vec<models::ClientToolDefinition>>,
 
+    #[serde(
+        rename = "compaction_model",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub compaction_model: crate::Patch<String>,
+
     #[serde(rename = "connection_tools", skip_serializing_if = "Option::is_none")]
     pub connection_tools: Option<Vec<models::ConnectionSelection>>,
 
@@ -110,6 +117,19 @@ pub struct AgentConfig {
     pub plugins: Option<Vec<models::PluginSelection>>,
 
     #[serde(
+        rename = "private_network_access",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub private_network_access: crate::Patch<models::PrivateNetworkAccess>,
+
+    #[serde(
+        rename = "reference_duplicate_images",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub reference_duplicate_images: Option<bool>,
+
+    #[serde(
         rename = "respect_mcp_annotations",
         skip_serializing_if = "Option::is_none"
     )]
@@ -169,6 +189,7 @@ impl AgentConfig {
             background_compaction: None,
             builtin_skills: None,
             client_tools: None,
+            compaction_model: crate::Patch::Omit,
             connection_tools: None,
             default_environment_id: crate::Patch::Omit,
             default_environment_template_id: crate::Patch::Omit,
@@ -185,6 +206,8 @@ impl AgentConfig {
             model_settings: None,
             output_spec: crate::Patch::Omit,
             plugins: None,
+            private_network_access: crate::Patch::Omit,
+            reference_duplicate_images: None,
             respect_mcp_annotations: None,
             retries: crate::Patch::Omit,
             reviewer: crate::Patch::Omit,

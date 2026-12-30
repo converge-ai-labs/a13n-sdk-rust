@@ -58,6 +58,33 @@ async fn desktop_overlay_custom_event_decodes_in_session_and_thread_streams() {
 }
 
 #[tokio::test]
+async fn session_snapshot_decodes_the_accepted_private_network_policy() {
+    let mut payload = thread();
+    let mut run = sample("RunView");
+    run["options"] = json!({"configuration": {"private_network_access": "deny"}});
+    payload["last_run"] = run;
+    let wire = frame("thread", payload);
+    let fixture = server(move |_| Reply::sse(&wire)).await;
+    let mut stream = client(&fixture)
+        .sessions()
+        .handle("s")
+        .stream()
+        .await
+        .unwrap();
+    let Some(SessionFrame::Thread(snapshot)) = stream.next().await.unwrap() else {
+        panic!("expected a thread snapshot");
+    };
+    let options = snapshot.last_run.unwrap().options;
+    let a13n::Patch::Value(configuration) = options.configuration else {
+        panic!("expected accepted run configuration");
+    };
+    assert_eq!(
+        configuration.private_network_access,
+        a13n::Patch::Value(a13n::models::PrivateNetworkAccess::Deny)
+    );
+}
+
+#[tokio::test]
 async fn session_schedule_and_occurrence_frames_preserve_native_payloads() {
     let schedule: Value =
         serde_json::from_str(include_str!("../fixtures/ScheduleEvent.json")).unwrap();

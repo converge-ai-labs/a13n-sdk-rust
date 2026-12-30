@@ -48,6 +48,12 @@ pub struct Credential {
     #[serde(rename = "revoked_at", deserialize_with = "Option::deserialize")]
     pub revoked_at: Option<chrono::DateTime<chrono::FixedOffset>>,
 
+    #[serde(rename = "secret_store_id", deserialize_with = "Option::deserialize")]
+    pub secret_store_id: Option<String>,
+
+    #[serde(rename = "source")]
+    pub source: Source,
+
     #[serde(rename = "state")]
     pub state: State,
 
@@ -75,6 +81,8 @@ impl Credential {
         name: String,
         organization_id: String,
         revoked_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+        secret_store_id: Option<String>,
+        source: Source,
         state: State,
         updated_at: chrono::DateTime<chrono::FixedOffset>,
         updated_by_id: String,
@@ -92,12 +100,50 @@ impl Credential {
             name,
             organization_id,
             revoked_at,
+            secret_store_id,
+            source,
             state,
             updated_at,
             updated_by_id,
             version,
             workspace_id,
         }
+    }
+}
+///
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
+pub enum Source {
+    Inline,
+
+    External,
+
+    Unknown(String),
+}
+impl Serialize for Source {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            Self::Inline => "inline",
+            Self::External => "external",
+            Self::Unknown(value) => value,
+        })
+    }
+}
+impl<'de> Deserialize<'de> for Source {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(match value.as_str() {
+            "" => return Err(serde::de::Error::custom("enum value must not be empty")),
+            "inline" => Self::Inline,
+            "external" => Self::External,
+            _ => Self::Unknown(value),
+        })
+    }
+}
+
+impl Default for Source {
+    fn default() -> Source {
+        Self::Inline
     }
 }
 ///

@@ -123,7 +123,31 @@ fn check(value: &Value, schema: &Value, definitions: &Value) -> Result<(), CliEr
         let name = reference.rsplit('/').next().unwrap_or("");
         return check(value, &definitions[name], definitions);
     }
-    if let Some(branches) = schema
+    // Credential sources are an exclusive choice on the same object, not
+    // alternate object shapes. Check presence, then validate sibling properties.
+    let required_choices = schema
+        .get("oneOf")
+        .and_then(Value::as_array)
+        .filter(|branches| {
+            branches.iter().all(|branch| {
+                branch.as_object().is_some_and(|object| object.len() == 1)
+                    && branch.get("required").is_some_and(Value::is_array)
+            })
+        });
+    if let Some(choices) = required_choices {
+        let matches = choices.iter().filter(|choice| {
+            choice["required"].as_array().is_some_and(|fields| {
+                fields
+                    .iter()
+                    .all(|field| field.as_str().is_some_and(|name| value.get(name).is_some()))
+            })
+        });
+        if matches.count() != 1 {
+            return Err(CliError::input(
+                "request must match exactly one required-field choice (use --schema)",
+            ));
+        }
+    } else if let Some(branches) = schema
         .get("oneOf")
         .or_else(|| schema.get("anyOf"))
         .and_then(Value::as_array)

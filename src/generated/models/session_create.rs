@@ -39,6 +39,14 @@ pub struct SessionCreate {
     pub origin: Option<Option<Box<models::SessionOrigin>>>,
 
     #[serde(
+        rename = "private_network_access",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub private_network_access: Option<Option<models::PrivateNetworkAccess>>,
+
+    #[serde(
         rename = "title",
         default,
         with = "::serde_with::rust::double_option",
@@ -54,6 +62,7 @@ impl SessionCreate {
             labels: None,
             memory: None,
             origin: None,
+            private_network_access: None,
             title: None,
         }
     }

@@ -12,6 +12,8 @@ def q(value: str) -> str:
 
 
 def route(op: dict, owner: str) -> list[str]:
+    if op["relative"] == "secret-store-types":
+        return ["secret-stores", "list-types"]
     parts = [part for part in op["relative"].split("/") if not part.startswith("{")]
     if parts[:1] == ["workspaces"] and "{workspace_id}" in op["relative"]:
         # Retain roots where they disambiguate organization/global siblings.
@@ -278,17 +280,17 @@ def generate_cli(document: dict, nodes: dict, tests: list[dict], target: Path) -
     for test in tests:
         names.append(" ".join(route(test["op"], test["owner"])))
     assert len(names) == len(set(names)), "CLI command collision"
-    # This one compact schema document remains CLI-owned; SDK crates never include it.
+    # The CLI validates against the original request shapes, independently of
+    # any Rust model unification or OpenAPI Generator adaptations.
+    bodies = [document["paths"][test["op"]["path"]][test["op"]["verb"]].get("requestBody") for test in tests]
+    json_schemas = [(body or {}).get("content", {}).get("application/json", {}).get("schema") for body in bodies]
     schemas = {
         "components": document["components"]["schemas"],
-        "requests": {
-            str(index): test["op"].get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema")
-            for index, test in enumerate(tests)
-        },
+        "requests": {str(index): schema for index, schema in enumerate(json_schemas)},
         "media_requests": {
-            str(index): test["op"].get("requestBody")
-            for index, test in enumerate(tests)
-            if "application/json" not in test["op"].get("requestBody", {}).get("content", {})
+            str(index): body
+            for index, (body, schema) in enumerate(zip(bodies, json_schemas, strict=True))
+            if schema is None
         },
     }
     (target.parent / "schemas.json").write_text(json.dumps(schemas, separators=(",", ":")) + "\n")

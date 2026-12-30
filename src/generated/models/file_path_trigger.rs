@@ -14,6 +14,14 @@ use serde::{Deserialize, Serialize};
 /// FilePathTrigger : Match a logical path or a glob anchored by a literal component.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FilePathTrigger {
+    #[serde(
+        rename = "alias",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub alias: Option<Option<String>>,
+
     #[serde(rename = "kind")]
     pub kind: Kind,
 
@@ -24,7 +32,11 @@ pub struct FilePathTrigger {
 impl FilePathTrigger {
     /// Match a logical path or a glob anchored by a literal component.
     pub fn new(kind: Kind, path: String) -> FilePathTrigger {
-        FilePathTrigger { kind, path }
+        FilePathTrigger {
+            alias: None,
+            kind,
+            path,
+        }
     }
 }
 ///

@@ -3072,6 +3072,24 @@ impl IntoFuture for UpdateEgressCredentialRequest {
     }
 }
 #[must_use = "a request must be awaited or sent"]
+pub struct RefreshEgressCredentialRequest(pub(crate) Request);
+impl RefreshEgressCredentialRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::Credential>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for RefreshEgressCredentialRequest {
+    type Output = Result<models::Credential, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
 pub struct RevokeEgressCredentialRequest(pub(crate) Request);
 impl RevokeEgressCredentialRequest {
     pub async fn send_raw(self) -> Result<RawResponse<models::Credential>, Error> {
@@ -8231,6 +8249,163 @@ impl IntoFuture for GetScheduleStatusRequest {
         Box::pin(async move { Ok(self.send_raw().await?.value) })
     }
 }
+#[must_use = "a request must be awaited or sent"]
+pub struct ListSecretStoreTypesRequest(pub(crate) Request);
+impl ListSecretStoreTypesRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<Vec<models::SecretStoreType>>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for ListSecretStoreTypesRequest {
+    type Output = Result<Vec<models::SecretStoreType>, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct ListSecretStoresRequest(pub(crate) Request);
+impl ListSecretStoresRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::SecretStorePage>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn limit(mut self, value: i32) -> Self {
+        self.0.query("limit", value);
+        self
+    }
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        self.0.query("cursor", value.into());
+        self
+    }
+    /// Read one cursor page per poll, preserving the page and its continuation.
+    pub fn pages(
+        self,
+    ) -> impl Stream<Item = Result<models::SecretStorePage, Error>> + Send + 'static {
+        paginate_pages(self.0, |page: &models::SecretStorePage| {
+            page.next_cursor.clone()
+        })
+    }
+    pub fn all(self) -> impl Stream<Item = Result<models::SecretStore, Error>> + Send + 'static {
+        paginate(
+            self.0,
+            |page: models::SecretStorePage| page.items,
+            |page: &models::SecretStorePage| page.next_cursor.clone(),
+        )
+    }
+}
+impl IntoFuture for ListSecretStoresRequest {
+    type Output = Result<models::SecretStorePage, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct CreateSecretStoreRequest(pub(crate) Request);
+impl CreateSecretStoreRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::SecretStore>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for CreateSecretStoreRequest {
+    type Output = Result<models::SecretStore, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct DeleteSecretStoreRequest(pub(crate) Request);
+impl DeleteSecretStoreRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<()>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for DeleteSecretStoreRequest {
+    type Output = Result<(), Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct GetSecretStoreRequest(pub(crate) Request);
+impl GetSecretStoreRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::SecretStore>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for GetSecretStoreRequest {
+    type Output = Result<models::SecretStore, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct UpdateSecretStoreRequest(pub(crate) Request);
+impl UpdateSecretStoreRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<models::SecretStore>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+    pub fn if_match(mut self, value: impl Into<String>) -> Self {
+        self.0.header("If-Match", value.into());
+        self
+    }
+}
+impl IntoFuture for UpdateSecretStoreRequest {
+    type Output = Result<models::SecretStore, Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
+#[must_use = "a request must be awaited or sent"]
+pub struct TestSecretStoreRequest(pub(crate) Request);
+impl TestSecretStoreRequest {
+    pub async fn send_raw(self) -> Result<RawResponse<()>, Error> {
+        self.0.send_json().await
+    }
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.0.timeout = Some(timeout);
+        self
+    }
+}
+impl IntoFuture for TestSecretStoreRequest {
+    type Output = Result<(), Error>;
+    type IntoFuture = BoxFuture<'static, Self::Output>;
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(async move { Ok(self.send_raw().await?.value) })
+    }
+}
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum ListSessionsItem {
@@ -12258,6 +12433,9 @@ impl Client {
     pub fn schedules(&self) -> Schedules {
         Schedules(Binding::root(self.clone()))
     }
+    pub fn secret_stores(&self) -> SecretStores {
+        SecretStores(Binding::root(self.clone()))
+    }
     pub fn sessions(&self) -> Sessions {
         Sessions(Binding::root(self.clone()))
     }
@@ -15461,6 +15639,24 @@ impl EnvironmentsEgressCredentialsHandle {
             )
             .json(&body),
         )
+    }
+    /// Refresh Egress Credential.
+    pub fn refresh(&self) -> RefreshEgressCredentialRequest {
+        RefreshEgressCredentialRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "refresh_egress_credential",
+                method: reqwest::Method::POST,
+                path: "/api/v1/egress-credentials/{credential_id}/refresh",
+                statuses: &[202],
+                retry: Retry::None,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
     }
     /// Revoke Egress Credential. Set `.if_match(etag)` before sending.
     pub fn revoke(&self) -> RevokeEgressCredentialRequest {
@@ -20227,6 +20423,155 @@ impl SchedulesHandleStatus {
                 path: "/api/v1/schedules/{schedule_id}/status",
                 statuses: &[200],
                 retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+}
+#[derive(Clone)]
+pub struct SecretStores(pub(crate) Binding);
+impl SecretStores {
+    /// List Secret Store Types.
+    pub fn list_types(&self) -> ListSecretStoreTypesRequest {
+        ListSecretStoreTypesRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "list_secret_store_types",
+                method: reqwest::Method::GET,
+                path: "/api/v1/secret-store-types",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// List Secret Stores.
+    pub fn list(&self) -> ListSecretStoresRequest {
+        ListSecretStoresRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "list_secret_stores",
+                method: reqwest::Method::GET,
+                path: "/api/v1/secret-stores",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Lazily read all cursor pages, including empty pages with a continuation.
+    pub fn list_all(
+        &self,
+    ) -> impl Stream<Item = Result<models::SecretStore, Error>> + Send + 'static {
+        self.list().all()
+    }
+    /// Create Secret Store.
+    pub fn create(&self, body: models::SecretStoreCreate) -> CreateSecretStoreRequest {
+        CreateSecretStoreRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "create_secret_store",
+                    method: reqwest::Method::POST,
+                    path: "/api/v1/secret-stores",
+                    statuses: &[201],
+                    retry: Retry::None,
+                    if_match: Match::None,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    pub fn handle(&self, id: impl Into<String>) -> SecretStoresHandle {
+        SecretStoresHandle(self.0.select(id.into()))
+    }
+}
+#[derive(Clone)]
+pub struct SecretStoresHandle(pub(crate) Binding);
+impl SecretStoresHandle {
+    /// Delete Secret Store. Set `.if_match(etag)` before sending.
+    pub fn delete(&self) -> DeleteSecretStoreRequest {
+        DeleteSecretStoreRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "delete_secret_store",
+                method: reqwest::Method::DELETE,
+                path: "/api/v1/secret-stores/{store_id}",
+                statuses: &[204],
+                retry: Retry::None,
+                if_match: Match::Required,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Get Secret Store.
+    pub fn get(&self) -> GetSecretStoreRequest {
+        GetSecretStoreRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "get_secret_store",
+                method: reqwest::Method::GET,
+                path: "/api/v1/secret-stores/{store_id}",
+                statuses: &[200],
+                retry: Retry::SafeRead,
+                if_match: Match::None,
+                workspace: true,
+                retry_after: false,
+                required: &[],
+            },
+        ))
+    }
+    /// Update Secret Store. Set `.if_match(etag)` before sending.
+    pub fn update(&self, body: models::SecretStoreUpdate) -> UpdateSecretStoreRequest {
+        UpdateSecretStoreRequest(
+            Request::new(
+                self.0.client.clone(),
+                self.0.ids.clone(),
+                Operation {
+                    name: "update_secret_store",
+                    method: reqwest::Method::PATCH,
+                    path: "/api/v1/secret-stores/{store_id}",
+                    statuses: &[200],
+                    retry: Retry::None,
+                    if_match: Match::Required,
+                    workspace: true,
+                    retry_after: false,
+                    required: &[],
+                },
+            )
+            .json(&body),
+        )
+    }
+    /// Test Secret Store.
+    pub fn test(&self) -> TestSecretStoreRequest {
+        TestSecretStoreRequest(Request::new(
+            self.0.client.clone(),
+            self.0.ids.clone(),
+            Operation {
+                name: "test_secret_store",
+                method: reqwest::Method::POST,
+                path: "/api/v1/secret-stores/{store_id}/test",
+                statuses: &[204],
+                retry: Retry::None,
                 if_match: Match::None,
                 workspace: true,
                 retry_after: false,

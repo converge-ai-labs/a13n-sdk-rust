@@ -58,6 +58,15 @@ pub enum ListEnvironmentCredentialSessionsError {
     UnknownValue(serde_json::Value),
 }
 
+/// struct for typed errors of method [`refresh_egress_credential`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RefreshEgressCredentialError {
+    Status400(models::ErrorEnvelope),
+    DefaultResponse(models::ErrorEnvelope),
+    UnknownValue(serde_json::Value),
+}
+
 /// struct for typed errors of method [`revoke_egress_credential`]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -94,6 +103,7 @@ pub enum UpdateEgressCredentialError {
     UnknownValue(serde_json::Value),
 }
 
+/// Create a credential from an inline value or an external secret reference.
 pub async fn create_egress_credential(
     configuration: &configuration::Configuration,
     credential_create: models::CredentialCreate,
@@ -497,6 +507,86 @@ pub async fn list_environment_credential_sessions(
     }
 }
 
+/// Re-read an active external credential and notify existing Sessions. Advance its version when the value changes, disappears, or returns.
+pub async fn refresh_egress_credential(
+    configuration: &configuration::Configuration,
+    credential_id: &str,
+    x_workspace_id: Option<&str>,
+) -> Result<Response<models::Credential>, Error<RefreshEgressCredentialError>> {
+    // add a prefix to parameters to efficiently prevent name collisions
+    let p_path_credential_id = credential_id;
+    let p_header_x_workspace_id = x_workspace_id;
+
+    let uri_str = format!(
+        "{}/api/v1/egress-credentials/{credential_id}/refresh",
+        configuration.base_path,
+        credential_id = crate::generated::apis::urlencode(p_path_credential_id)
+    );
+    let mut req_builder = configuration
+        .client
+        .request(reqwest::Method::POST, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(bearer) = &configuration.authorization {
+        req_builder = req_builder.header(reqwest::header::AUTHORIZATION, bearer.clone());
+    }
+    if let Some(csrf) = &configuration.csrf_token {
+        req_builder = req_builder.header("X-CSRF-Token", csrf.clone());
+    }
+    if let Some(selected) = configuration.workspace_header(p_header_x_workspace_id)? {
+        req_builder = req_builder.header("X-Workspace-ID", selected);
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content)
+                .map(|data| Response {
+                    data,
+                    status,
+                    headers,
+                })
+                .map_err(Error::from),
+            ContentType::Text => {
+                return Err(Error::from(serde_json::Error::custom(
+                    "Received `text/plain` content type response that cannot be converted to `models::Credential`",
+                )));
+            }
+            ContentType::Unsupported(unknown_type) => {
+                return Err(Error::from(serde_json::Error::custom(format!(
+                    "Received `{unknown_type}` content type response that cannot be converted to `models::Credential`"
+                ))));
+            }
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<RefreshEgressCredentialError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(Box::new(ResponseContent {
+            status,
+            headers,
+            content,
+            entity,
+        })))
+    }
+}
+
 pub async fn revoke_egress_credential(
     configuration: &configuration::Configuration,
     credential_id: &str,
@@ -581,6 +671,7 @@ pub async fn revoke_egress_credential(
     }
 }
 
+/// Replace the inline value or external secret reference and advance the credential version.
 pub async fn rotate_egress_credential(
     configuration: &configuration::Configuration,
     credential_id: &str,
