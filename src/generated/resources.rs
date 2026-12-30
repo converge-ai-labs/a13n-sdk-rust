@@ -14,6 +14,8 @@ pub enum AgentRevisionCompareSection {
     ModelCharacteristics,
     #[serde(rename = "summarize")]
     Summarize,
+    #[serde(rename = "reference_duplicate_images")]
+    ReferenceDuplicateImages,
     #[serde(rename = "instructions")]
     Instructions,
     #[serde(rename = "toolsets")]
@@ -67,6 +69,7 @@ impl AgentRevisionCompareSection {
             Self::ModelSettings => "model_settings",
             Self::ModelCharacteristics => "model_characteristics",
             Self::Summarize => "summarize",
+            Self::ReferenceDuplicateImages => "reference_duplicate_images",
             Self::Instructions => "instructions",
             Self::Toolsets => "toolsets",
             Self::Skills => "skills",
@@ -422,6 +425,8 @@ pub enum RunAgentPart {
     ModelCharacteristics,
     #[serde(rename = "summarize")]
     Summarize,
+    #[serde(rename = "reference_duplicate_images")]
+    ReferenceDuplicateImages,
     #[serde(rename = "instructions")]
     Instructions,
     #[serde(rename = "toolsets")]
@@ -475,6 +480,7 @@ impl RunAgentPart {
             Self::ModelSettings => "model_settings",
             Self::ModelCharacteristics => "model_characteristics",
             Self::Summarize => "summarize",
+            Self::ReferenceDuplicateImages => "reference_duplicate_images",
             Self::Instructions => "instructions",
             Self::Toolsets => "toolsets",
             Self::Skills => "skills",
@@ -1125,6 +1131,14 @@ impl<'a> ServiceResources<'a> {
     /// Access `schedules` locally, sharing the client and explicit scope.
     pub fn schedules(&self) -> SchedulesResource<'a> {
         SchedulesResource(self.0.clone())
+    }
+    /// Access `secret-store-types` locally, sharing the client and explicit scope.
+    pub fn secret_store_types(&self) -> SecretStoreTypesResource<'a> {
+        SecretStoreTypesResource(self.0.clone())
+    }
+    /// Access `secret-stores` locally, sharing the client and explicit scope.
+    pub fn secret_stores(&self) -> SecretStoresResource<'a> {
+        SecretStoresResource(self.0.clone())
     }
     /// Access `sessions` locally, sharing the client and explicit scope.
     pub fn sessions(&self) -> SessionsResource<'a> {
@@ -6573,6 +6587,12 @@ pub struct EgressCredentialUpdateOptions {
     /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
     pub x_workspace_id: Option<String>,
 }
+/// Query and header options for [`EgressCredentialResource::refresh`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct EgressCredentialRefreshOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
 /// Query and header options for [`EgressCredentialResource::revoke`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
 pub struct EgressCredentialRevokeOptions {
@@ -6650,6 +6670,29 @@ impl<'a> EgressCredentialResource<'a> {
         request = request.header("If-Match", &options.if_match);
         request = request.json(body);
         let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Refresh Egress Credential.
+    ///
+    /// `POST /api/v1/egress-credentials/{credential_id}/refresh`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn refresh(
+        &self,
+        options: EgressCredentialRefreshOptions,
+    ) -> Result<Response<models::Credential>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/egress-credentials/{credential_id}/refresh",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        let response = self.0.client.json(request, &[202]).await?;
         Ok(response)
     }
     /// Revoke Egress Credential.
@@ -15916,6 +15959,284 @@ impl<'a> ScheduleStatusResource<'a> {
 /// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
 
 #[derive(Clone)]
+pub struct SecretStoreTypesResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`SecretStoreTypesResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct SecretStoreTypesGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> SecretStoreTypesResource<'a> {
+    /// List Secret Store Types.
+    ///
+    /// `GET /api/v1/secret-store-types`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: SecretStoreTypesGetOptions,
+    ) -> Result<Response<Vec<models::SecretStoreType>>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/secret-store-types",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct SecretStoresResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`SecretStoresResource::list`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct SecretStoresListOptions {
+    /// Query parameter `limit`. `None` omits this parameter.
+    pub limit: Option<i32>,
+    /// Query parameter `cursor`. `None` omits this parameter.
+    pub cursor: Option<String>,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Page source owned by [`SecretStoresResource::pages`].
+pub struct SecretStoresPages<'a> {
+    resource: SecretStoresResource<'a>,
+    options: SecretStoresListOptions,
+}
+impl PageSource for SecretStoresPages<'_> {
+    type Page = models::SecretStorePage;
+    async fn fetch(&self, cursor: Option<String>) -> Result<Response<Self::Page>, Error> {
+        let mut options = self.options.clone();
+        options.cursor = cursor;
+        self.resource.list(options).await
+    }
+    fn cursor(page: &Self::Page) -> Option<String> {
+        page.next_cursor.clone()
+    }
+}
+/// Query and header options for [`SecretStoresResource::create`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct SecretStoresCreateOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> SecretStoresResource<'a> {
+    /// Bind `store_id` locally without an HTTP request. The returned reference borrows the client, not this collection.
+    pub fn at(&self, id: impl Into<String>) -> SecretStoreResource<'a> {
+        SecretStoreResource(self.0.select(id.into()))
+    }
+    /// List Secret Stores.
+    ///
+    /// `GET /api/v1/secret-stores`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn list(
+        &self,
+        options: SecretStoresListOptions,
+    ) -> Result<Response<models::SecretStorePage>, Error> {
+        let mut request =
+            self.0
+                .client
+                .request(reqwest::Method::GET, "/api/v1/secret-stores", &self.0.ids)?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        if let Some(value) = &options.limit {
+            request = query(request, "limit", value)?;
+        }
+        if let Some(value) = &options.cursor {
+            request = query(request, "cursor", value)?;
+        }
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Iterate cursor pages lazily with owned options. Each page retains status and headers; no prefetch occurs. Drop the pager to stop reads.
+    pub fn pages(&self, options: SecretStoresListOptions) -> Pages<SecretStoresPages<'a>> {
+        let cursor = options.cursor.clone();
+        Pages::new(
+            SecretStoresPages {
+                resource: self.clone(),
+                options,
+            },
+            cursor,
+        )
+    }
+    /// Create Secret Store.
+    ///
+    /// `POST /api/v1/secret-stores`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Accepts the generated request model, preserving omission and explicit null where supported.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn create(
+        &self,
+        body: &models::SecretStoreCreate,
+        options: SecretStoresCreateOptions,
+    ) -> Result<Response<models::SecretStore>, Error> {
+        let mut request =
+            self.0
+                .client
+                .request(reqwest::Method::POST, "/api/v1/secret-stores", &self.0.ids)?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        request = request.json(body);
+        let response = self.0.client.json(request, &[201]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
+pub struct SecretStoreResource<'a>(pub(crate) Binding<'a>);
+/// Query and header options for [`SecretStoreResource::delete`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct SecretStoreDeleteOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`SecretStoreResource::get`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct SecretStoreGetOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`SecretStoreResource::update`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct SecretStoreUpdateOptions {
+    /// Header parameter `If-Match`. The resource's ETag: `"{id}:{version}"` of its current view, `"{key}:{version}"` for a model Use the ETag from the resource being changed; the SDK never infers it. Required.
+    pub if_match: String,
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+/// Query and header options for [`SecretStoreResource::test`]. Required values must be supplied before calling the method.
+#[derive(Clone, Debug, Default)]
+pub struct SecretStoreTestOptions {
+    /// Header parameter `X-Workspace-ID`. The workspace ID a login session acts in; required with a login session. An API key acts in its own workspace and needs none; naming another is forbidden. `None` omits this parameter.
+    pub x_workspace_id: Option<String>,
+}
+impl<'a> SecretStoreResource<'a> {
+    /// Delete Secret Store.
+    ///
+    /// `DELETE /api/v1/secret-stores/{store_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn delete(&self, options: SecretStoreDeleteOptions) -> Result<Response<()>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::DELETE,
+            "/api/v1/secret-stores/{store_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        request = request.header("If-Match", &options.if_match);
+        let response = self.0.client.json(request, &[204]).await?;
+        Ok(response)
+    }
+    /// Get Secret Store.
+    ///
+    /// `GET /api/v1/secret-stores/{store_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn get(
+        &self,
+        options: SecretStoreGetOptions,
+    ) -> Result<Response<models::SecretStore>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::GET,
+            "/api/v1/secret-stores/{store_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Update Secret Store.
+    ///
+    /// `PATCH /api/v1/secret-stores/{store_id}`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Use `Patch::Omit`, `Patch::Null`, or `Patch::Value` for nullable fields. Non-nullable optional fields use `None` to leave the value unchanged.
+    ///
+    /// Pass the target resource's ETag explicitly; Service validates stale preconditions.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn update(
+        &self,
+        body: &models::SecretStoreUpdate,
+        options: SecretStoreUpdateOptions,
+    ) -> Result<Response<models::SecretStore>, Error> {
+        if options.if_match.is_empty() {
+            return Err(Error::InvalidInput);
+        }
+        let mut request = self.0.client.request(
+            reqwest::Method::PATCH,
+            "/api/v1/secret-stores/{store_id}",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        request = request.header("If-Match", &options.if_match);
+        request = request.json(body);
+        let response = self.0.client.json(request, &[200]).await?;
+        Ok(response)
+    }
+    /// Test Secret Store.
+    ///
+    /// `POST /api/v1/secret-stores/{store_id}/test`.
+    ///
+    /// Preserves the actual HTTP status and headers, including ETag and request ID.
+    ///
+    /// Drop or time out the whole future to stop local work. Cancellation does not prove Service rollback; mutations are not automatically retried.
+    pub async fn test(&self, options: SecretStoreTestOptions) -> Result<Response<()>, Error> {
+        let mut request = self.0.client.request(
+            reqwest::Method::POST,
+            "/api/v1/secret-stores/{store_id}/test",
+            &self.0.ids,
+        )?;
+        request = self
+            .0
+            .client
+            .scoped_request(request, options.x_workspace_id.as_deref())?;
+        let response = self.0.client.json(request, &[204]).await?;
+        Ok(response)
+    }
+}
+/// A local resource reference borrowing its client's transport and shutdown lifetime. Binding performs no request and grants no additional authority.
+
+#[derive(Clone)]
 pub struct SessionsResource<'a>(pub(crate) Binding<'a>);
 /// Query and header options for [`SessionsResource::list`]. Required values must be supplied before calling the method.
 #[derive(Clone, Debug, Default)]
@@ -23219,6 +23540,12 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "POST",
+        "/api/v1/egress-credentials/{credential_id}/refresh",
+        "EgressCredentialResource",
+        "refresh",
+    ),
+    (
+        "POST",
         "/api/v1/egress-credentials/{credential_id}/revoke",
         "EgressCredentialResource",
         "revoke",
@@ -24344,6 +24671,48 @@ pub const RESOURCE_OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "/api/v1/schedules/{schedule_id}/status",
         "ScheduleStatusResource",
         "get",
+    ),
+    (
+        "GET",
+        "/api/v1/secret-store-types",
+        "SecretStoreTypesResource",
+        "get",
+    ),
+    (
+        "GET",
+        "/api/v1/secret-stores",
+        "SecretStoresResource",
+        "list",
+    ),
+    (
+        "POST",
+        "/api/v1/secret-stores",
+        "SecretStoresResource",
+        "create",
+    ),
+    (
+        "DELETE",
+        "/api/v1/secret-stores/{store_id}",
+        "SecretStoreResource",
+        "delete",
+    ),
+    (
+        "GET",
+        "/api/v1/secret-stores/{store_id}",
+        "SecretStoreResource",
+        "get",
+    ),
+    (
+        "PATCH",
+        "/api/v1/secret-stores/{store_id}",
+        "SecretStoreResource",
+        "update",
+    ),
+    (
+        "POST",
+        "/api/v1/secret-stores/{store_id}/test",
+        "SecretStoreResource",
+        "test",
     ),
     ("GET", "/api/v1/sessions", "SessionsResource", "list"),
     ("POST", "/api/v1/sessions", "SessionsResource", "create"),

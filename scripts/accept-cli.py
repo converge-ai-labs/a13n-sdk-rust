@@ -1192,7 +1192,7 @@ def main() -> None:
         )
         call("threads", "tool-executions", "result", "get", "--thread", thread, "--execution", identifier)
         call("threads", "tool-executions", "observation", "get", "--thread", thread, "--execution", identifier)
-    print("Independent CLI binary verified Service 1.0.0 workflow fixtures", flush=True)
+    print("Independent CLI binary verified the pinned Service workflow fixtures", flush=True)
 
 
 if __name__ == "__main__":

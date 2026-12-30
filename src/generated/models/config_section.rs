@@ -25,6 +25,8 @@ pub enum ConfigSection {
 
     Summarize,
 
+    ReferenceDuplicateImages,
+
     Instructions,
 
     Toolsets,
@@ -80,6 +82,7 @@ impl std::fmt::Display for ConfigSection {
             Self::ModelSettings => write!(f, "model_settings"),
             Self::ModelCharacteristics => write!(f, "model_characteristics"),
             Self::Summarize => write!(f, "summarize"),
+            Self::ReferenceDuplicateImages => write!(f, "reference_duplicate_images"),
             Self::Instructions => write!(f, "instructions"),
             Self::Toolsets => write!(f, "toolsets"),
             Self::Skills => write!(f, "skills"),
@@ -122,6 +125,7 @@ impl<'de> Deserialize<'de> for ConfigSection {
             "model_settings" => Self::ModelSettings,
             "model_characteristics" => Self::ModelCharacteristics,
             "summarize" => Self::Summarize,
+            "reference_duplicate_images" => Self::ReferenceDuplicateImages,
             "instructions" => Self::Instructions,
             "toolsets" => Self::Toolsets,
             "skills" => Self::Skills,

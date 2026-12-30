@@ -12,14 +12,32 @@ fn run_configuration_preserves_omitted_null_and_typed_value() {
         serde_json::to_value(cleared).unwrap(),
         json!({"execution":null,"configuration":null})
     );
-    let config: models::RunConfiguration =
-        serde_json::from_value(json!({"allowed_hosts":[]})).unwrap();
-    let options = RunOptions {
-        configuration: Box::new(config).into(),
-        ..Default::default()
-    };
-    assert_eq!(
-        serde_json::to_value(options).unwrap(),
-        json!({"configuration":{"allowed_hosts":[]}})
-    );
+    for (policy, expected) in [
+        (Patch::Omit, json!({"allowed_hosts": []})),
+        (
+            Patch::Null,
+            json!({"allowed_hosts": [], "private_network_access": null}),
+        ),
+        (
+            Patch::Value(models::PrivateNetworkAccess::AllowLocal),
+            json!({"allowed_hosts": [], "private_network_access": "allow_local"}),
+        ),
+    ] {
+        let config = models::RunConfiguration {
+            allowed_hosts: Patch::Value(Vec::new()),
+            private_network_access: policy.clone(),
+            ..Default::default()
+        };
+        let options = RunOptions {
+            configuration: Box::new(config).into(),
+            ..Default::default()
+        };
+        let wire = json!({"configuration":expected});
+        assert_eq!(serde_json::to_value(options).unwrap(), wire);
+        let decoded: RunOptions = serde_json::from_value(wire).unwrap();
+        let Patch::Value(config) = decoded.configuration else {
+            panic!("expected a configuration object");
+        };
+        assert_eq!(config.private_network_access, policy);
+    }
 }

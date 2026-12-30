@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
 from cli import generate_cli
@@ -109,6 +110,18 @@ def prepare(document: dict) -> dict:
         elif isinstance(value, list):
             for child in value:
                 visit(child)
+
+    # Required-only branches constrain one object; they are not Rust enum variants.
+    # Keep the original oneOf in the CLI schema and let the Service enforce it for SDK calls.
+    for name in ("CredentialCreate", "CredentialRotation"):
+        if name not in schemas:
+            continue
+        schema = schemas[name]
+        if schema.get("oneOf") != [{"required": ["value"]}, {"required": ["secret_ref"]}]:
+            raise ValueError(f"Unexpected {name} credential source constraint")
+        del schema["oneOf"]
+        for field in ("value", "secret_ref"):
+            schema["properties"][field]["x-rust-non-null"] = True
 
     if "Submitted" in schemas:
         # The public SDK consumes the wire receipt internally; only raw users construct it.
@@ -318,8 +331,60 @@ def prepare(document: dict) -> dict:
     return document
 
 
+# These sites distinguish submitted options, echoed input and the accepted Run snapshot.
+# Check the actual wire references before unification erases those distinctions.
+RUN_OPTION_HTTP_REFS = {
+    **{
+        f"{name}/properties/options/$ref": "RunOptionsInput-Input"
+        for name in ("EntryUpdate", "Fork", "Message", "NewThread", "RealtimeSessionCreate", "ScheduleInvocation-Input")
+    },
+    "EntryView/properties/options/$ref": "RunOptionsInput-Output",
+    "ScheduleInvocation-Output/properties/options/$ref": "RunOptionsInput-Output",
+    "RunView/properties/options/$ref": "RunOptions",
+    "RunOptions/properties/configuration/anyOf/0/$ref": "RunConfiguration",
+    "RunOptionsInput-Input/properties/configuration/anyOf/0/$ref": "RunConfigurationInput-Input",
+    "RunOptionsInput-Output/properties/configuration/anyOf/0/$ref": "RunConfigurationInput-Output",
+}
+RUN_OPTION_SESSION_REFS = {
+    "EntryView/properties/options/$ref": "RunOptionsInput",
+    "RunView/properties/options/$ref": "RunOptions",
+    "RunOptions/properties/configuration/anyOf/0/$ref": "RunConfiguration",
+    "RunOptionsInput/properties/configuration/anyOf/0/$ref": "RunConfigurationInput",
+}
+
+
+def validate_run_option_refs(document: dict, root: str, sites: dict[str, str]) -> None:
+    expected = {f"/{root}/{site}": f"#/{root}/{target}" for site, target in sites.items()}
+    targets = set(expected.values())
+
+    def references(value: object, path: str = "") -> Iterator[tuple[str, str]]:
+        if isinstance(value, dict):
+            reference = value.get("$ref")
+            if isinstance(reference, str):
+                location = f"{path}/$ref"
+                if location in expected or reference in targets:
+                    yield location, reference
+            for key, child in value.items():
+                if isinstance(child, (dict, list)):
+                    part = key.replace("~", "~0").replace("/", "~1")
+                    yield from references(child, f"{path}/{part}")
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                if isinstance(child, (dict, list)):
+                    yield from references(child, f"{path}/{index}")
+
+    actual = dict(references(document))
+    for location in sorted(expected.keys() | actual.keys()):
+        if expected.get(location) != actual.get(location):
+            raise ValueError(
+                f"Unexpected Run options reference at {location}: "
+                f"expected {expected.get(location)!r}, got {actual.get(location)!r}"
+            )
+
+
 def with_session_models(document: dict, stream: dict) -> dict:
     """Share HTTP output models; import display-only types from their owning export."""
+    validate_run_option_refs(stream, "$defs", RUN_OPTION_SESSION_REFS)
     document = json.loads(json.dumps(document))
     schemas = document["components"]["schemas"]
     names = {
@@ -426,7 +491,7 @@ DIRECTIONAL_FIELDS = {
     },
     ("PriceComponent", "price"): ("input", _PRICE_INPUT, _STRING),
     ("PriceTier", "price"): ("input", _PRICE_INPUT, _STRING),
-    ("RunConfiguration", "allowed_hosts"): (
+    ("RunConfigurationInput", "allowed_hosts"): (
         "output",
         {"anyOf": [_UNIQUE_STRING_LIST, _NULL]},
         {"anyOf": [_STRING_LIST, _NULL]},
@@ -513,11 +578,20 @@ def validate_merged_names(document: dict) -> None:
             reject_directional(ref)
 
 
+# Request options can inherit a policy; accepted run options freeze a concrete policy.
+# The public SDK uses the request-capable types for both, retaining the established names.
+RUN_INPUT_MODELS = {"RunConfigurationInput": "RunConfiguration", "RunOptionsInput": "RunOptions"}
+
+
 def merge_models(document: dict) -> dict:
     """Merge request/response views of the same type in generator inputs only."""
     schemas = document["components"]["schemas"]
     pairs = {name[:-6] for name in schemas if name.endswith("-Input") and name[:-6] + "-Output" in schemas}
-    mapping = {f"{name}-{direction}": name for name in pairs for direction in ("Input", "Output")}
+    if "RunOptions" in schemas or RUN_INPUT_MODELS.keys() & pairs:
+        validate_run_option_refs(document, "components/schemas", RUN_OPTION_HTTP_REFS)
+    mapping = {
+        f"{name}-{direction}": RUN_INPUT_MODELS.get(name, name) for name in pairs for direction in ("Input", "Output")
+    }
 
     def rename(reference: str) -> str:
         prefix, _, name = reference.rpartition("/")
@@ -531,6 +605,7 @@ def merge_models(document: dict) -> dict:
             discriminator["mapping"] = {tag: rename(ref) for tag, ref in discriminator["mapping"].items()}
 
     observed: set[tuple[str, str]] = set()
+    merged_names = set()
     for name in sorted(pairs):
         request, response = schemas.pop(name + "-Input"), schemas.pop(name + "-Output")
         # The named browser binding accepts an ID or an object and returns the object.
@@ -565,8 +640,26 @@ def merge_models(document: dict) -> dict:
                     raise ValueError(f"Unexpected allowlisted input/output shapes: {name}.{field}")
                 if direction == "output":
                     left[field] = right[field]
-        request["title"] = name
-        schemas[name] = request
+        target = RUN_INPUT_MODELS.get(name, name)
+        if target in schemas:
+            if name not in RUN_INPUT_MODELS:
+                raise ValueError(f"Conflicting schema: {target}")
+            accepted = wire_shape(schemas[target], ("title", "description"))
+            submitted = wire_shape(request, ("title", "description"))
+            assert isinstance(accepted, dict) and isinstance(submitted, dict)
+            if name == "RunConfigurationInput":
+                policy = {"$ref": "#/components/schemas/PrivateNetworkAccess"}
+                if submitted["properties"].get("private_network_access") != {"anyOf": [policy, _NULL]} or accepted[
+                    "properties"
+                ].get("private_network_access") != {**policy, "default": "deny"}:
+                    raise ValueError("Unexpected submitted/accepted private network access shapes")
+                del submitted["properties"]["private_network_access"]
+                del accepted["properties"]["private_network_access"]
+            if submitted != accepted:
+                raise ValueError(f"Cannot unify submitted and accepted options: {target}")
+        request["title"] = target
+        schemas[target] = request
+        merged_names.add(target)
 
     validate_merged_names(document)
     if observed != DIRECTIONAL_FIELDS.keys():
@@ -578,7 +671,7 @@ def merge_models(document: dict) -> dict:
         for item in document["paths"].values()
         if "patch" in item
     }
-    for name in pairs | patch_models | {name for name in schemas if name.endswith(("Update", "Patch"))}:
+    for name in merged_names | patch_models | {name for name in schemas if name.endswith(("Update", "Patch"))}:
         schema = schemas[name]
         for field, prop in schema.get("properties", {}).items():
             if field in schema.get("required", []):
@@ -715,7 +808,7 @@ def main() -> None:
         generate_wire_tests(raw_document, streams, tests, output)
         generate_public(document, overlay, tests, output)
         cli = Path(temp) / "cli/generated.rs"
-        generate_cli(document, nodes, tests, cli)
+        generate_cli(raw_document, nodes, tests, cli)
         run("rustfmt", "--edition", "2024", str(cli))
         module = output / "mod.rs"
         module.write_text(

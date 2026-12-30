@@ -82,7 +82,7 @@ pub async fn run(
             };
             let options = if let Some(raw) = leaf.get_one::<String>("options") {
                 let value = input::body(raw).await?;
-                input::validate_model("RunOptions-Input", &value)?;
+                input::validate_model("RunOptionsInput-Input", &value)?;
                 Some(Box::new(
                     serde_json::from_value::<models::RunOptions>(value)
                         .map_err(|_| CliError::input("options do not match RunOptions schema"))?,

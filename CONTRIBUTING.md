@@ -24,7 +24,7 @@ Vendored contract evidence is excluded from hooks and Markdown formatting; the l
 
 Keep changes direct and scoped. Preserve typed unions, omitted/null/value, credential redaction and cancellation semantics. Modify templates/adapters, never generated output by hand. Generated Rust may suppress style/complexity/performance suggestions locally, not correctness/compiler diagnostics or checks on handwritten code. Report exact validation outcomes and reuse still-valid results.
 
-Generation replaces generator-owned output directly. Tests compare the complete route inventory with the pinned contract, exercise representative HTTP dispatch shapes over loopback, and check the wire unions. Run `make generate` after changing inputs, templates, or generator code, review the diff, then run `make check-all`. Commit hooks remain a local convenience and are not rerun by the full gate.
+Generation replaces generator-owned output directly. The CLI embeds the original OpenAPI request schemas; model unification and other Rust generator adaptations do not change CLI validation schemas. Tests compare the complete route inventory with the pinned contract, exercise representative HTTP dispatch shapes over loopback, and check the wire unions. Run `make generate` after changing inputs, templates, or generator code, review the diff, then run `make check-all`. Commit hooks remain a local convenience and are not rerun by the full gate.
 
 ### Disposable Service acceptance
 

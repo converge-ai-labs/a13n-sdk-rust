@@ -226,6 +226,12 @@ impl crate::generated::models::Schedule {
         format!("\"{}:{}\"", self.id, self.version)
     }
 }
+impl crate::generated::models::SecretStore {
+    /// Compute the Service strong entity tag.
+    pub fn etag(&self) -> String {
+        format!("\"{}:{}\"", self.id, self.version)
+    }
+}
 impl crate::generated::models::ServiceAccount {
     /// Compute the Service strong entity tag.
     pub fn etag(&self) -> String {

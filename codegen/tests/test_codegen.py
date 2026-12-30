@@ -38,6 +38,109 @@ def test_merge_rejects_residual_directional_names(direction: str, location: str)
         codegen.merge_models({"components": {"schemas": schemas}, "paths": {}})
 
 
+def test_run_options_keep_one_rust_type_and_distinct_wire_schemas() -> None:
+    raw = json.loads((ROOT / "contract/openapi.json").read_text())
+    cli = json.loads((ROOT / "a13n-service-cli/src/schemas.json").read_text())
+    assert cli["components"] == raw["components"]["schemas"]
+
+    merged = codegen.merge_models(merge_input())
+    schemas = merged["components"]["schemas"]
+    assert {name for name in schemas if name.startswith(("RunOptions", "RunConfiguration"))} == {
+        "RunOptions",
+        "RunConfiguration",
+    }
+    configuration = schemas["RunOptions"]["properties"]["configuration"]
+    assert configuration["anyOf"][0] == {"$ref": "#/components/schemas/RunConfiguration"}
+    policy = schemas["RunConfiguration"]["properties"]["private_network_access"]
+    assert policy["x-rust-patch"] is True
+    assert codegen.wire_shape(policy) == {
+        "anyOf": [{"$ref": "#/components/schemas/PrivateNetworkAccess"}, {"type": "null"}]
+    }
+
+
+@pytest.mark.parametrize(
+    ("owner", "field", "target"),
+    [
+        ("Message", "options", "RunOptions"),
+        ("Message", "options", "RunOptionsInput-Output"),
+        ("RunOptionsInput-Input", "configuration", "RunConfiguration"),
+        ("RunOptionsInput-Output", "configuration", "RunConfigurationInput-Input"),
+    ],
+)
+def test_run_options_merge_rejects_misdirected_http_references(owner: str, field: str, target: str) -> None:
+    document = merge_input()
+    prop = document["components"]["schemas"][owner]["properties"][field]
+    reference = prop["anyOf"][0] if field == "configuration" else prop
+    reference["$ref"] = f"#/components/schemas/{target}"
+    with pytest.raises(
+        ValueError, match=f"Unexpected Run options reference at /components/schemas/{owner}/properties/{field}"
+    ):
+        codegen.merge_models(document)
+
+
+def test_run_options_merge_rejects_a_new_unclassified_reference() -> None:
+    document = merge_input()
+    document["components"]["schemas"]["Probe"] = {"$ref": "#/components/schemas/RunOptionsInput-Input"}
+    with pytest.raises(ValueError, match="Unexpected Run options reference at /components/schemas/Probe/"):
+        codegen.merge_models(document)
+
+
+def test_run_options_merge_rejects_swapped_accepted_and_submitted_configurations() -> None:
+    document = merge_input()
+    schemas = document["components"]["schemas"]
+    accepted = schemas["RunOptions"]["properties"]["configuration"]["anyOf"][0]
+    submitted = schemas["RunOptionsInput-Input"]["properties"]["configuration"]["anyOf"][0]
+    accepted["$ref"], submitted["$ref"] = submitted["$ref"], accepted["$ref"]
+    with pytest.raises(ValueError, match="Unexpected Run options reference at /components/schemas/RunOptions/"):
+        codegen.merge_models(document)
+
+
+@pytest.mark.parametrize(
+    ("owner", "field", "target"),
+    [
+        ("EntryView", "options", "RunOptions"),
+        ("RunOptionsInput", "configuration", "RunConfiguration"),
+    ],
+)
+def test_session_import_rejects_misdirected_run_options_references(owner: str, field: str, target: str) -> None:
+    document = json.loads((ROOT / "contract/openapi.json").read_text())
+    stream = json.loads((ROOT / "contract/session-stream.schema.json").read_text())
+    prop = stream["$defs"][owner]["properties"][field]
+    reference = prop["anyOf"][0] if field == "configuration" else prop
+    reference["$ref"] = f"#/$defs/{target}"
+    with pytest.raises(ValueError, match=rf"Unexpected Run options reference at /\$defs/{owner}/properties/{field}"):
+        codegen.with_session_models(document, stream)
+
+
+def test_run_options_merge_rejects_an_incompatible_accepted_policy() -> None:
+    document = merge_input()
+    policy = document["components"]["schemas"]["RunConfiguration"]["properties"]["private_network_access"]
+    policy["default"] = "allow"
+    with pytest.raises(ValueError, match="Unexpected submitted/accepted private network access shapes"):
+        codegen.merge_models(document)
+
+
+@pytest.mark.parametrize("name", ["CredentialCreate", "CredentialRotation"])
+def test_credential_source_constraint_is_removed_only_from_rust_generator_input(name: str) -> None:
+    source = json.loads((ROOT / "contract/openapi.json").read_text())
+    original = source["components"]["schemas"][name]
+    cli = json.loads((ROOT / "a13n-service-cli/src/schemas.json").read_text())
+    assert (
+        original["oneOf"]
+        == cli["components"][name]["oneOf"]
+        == [
+            {"required": ["value"]},
+            {"required": ["secret_ref"]},
+        ]
+    )
+    adapted = codegen.prepare(source)["components"]["schemas"][name]
+    assert "oneOf" not in adapted
+    assert adapted["properties"].keys() == original["properties"].keys()
+    assert adapted["x-rust-sensitive"] is True
+    for field in ("value", "secret_ref"):
+        assert adapted["properties"][field]["x-rust-non-null"] is True
+
+
 def test_merge_rejects_unlisted_directional_difference() -> None:
     document = merge_input()
     schemas = document["components"]["schemas"]
@@ -594,10 +697,10 @@ def test_overlay_covers_every_operation_and_rejects_collisions() -> None:
     overlay = json.loads((ROOT / "contract/sdk-overlay.json").read_text())
     codegen.validate_overlay(document, overlay)
     operations = overlay["operations"]
-    assert len(operations) == 464
+    assert len(operations) == 472
     assert len(overlay["excluded"]) == 4
     assert overlay["schema_merges"] == {}
-    assert sum(row.get("pagination") == "cursor" for row in operations.values()) == 82
+    assert sum(row.get("pagination") == "cursor" for row in operations.values()) == 83
     assert sum(row.get("pagination") == "ordinal" for row in operations.values()) == 1
     assert sum(row.get("pagination") == "hybrid" for row in operations.values()) == 1
     operations["complete_authorization"]["retry"] = "safe_read"
@@ -641,5 +744,5 @@ def test_patch_presence_matches_every_frozen_request_field() -> None:
                 assert rust[1].startswith("Option<") and not rust[1].startswith(
                     ("Option<Option<", "Option<serde_json::Value>")
                 ), (model, field, rust[1])
-    assert operations == 37
-    assert counts == {"nullable": 32, "non_nullable": 105, "required": 5}
+    assert operations == 38
+    assert counts == {"nullable": 33, "non_nullable": 110, "required": 5}

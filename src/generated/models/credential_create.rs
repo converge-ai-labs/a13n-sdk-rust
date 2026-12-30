@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CredentialCreate {
     #[serde(rename = "allowed_hosts")]
     pub allowed_hosts: Vec<String>,
@@ -27,21 +27,38 @@ pub struct CredentialCreate {
     #[serde(rename = "name", deserialize_with = "Option::deserialize")]
     pub name: Option<String>,
 
-    #[serde(rename = "value")]
-    pub value: String,
+    #[serde(default, deserialize_with = "deserialize_non_null_secret_ref")]
+    #[serde(rename = "secret_ref", skip_serializing_if = "Option::is_none")]
+    pub secret_ref: Option<Box<models::ExternalSecretRef>>,
+
+    #[serde(default, deserialize_with = "deserialize_non_null_value")]
+    #[serde(rename = "value", skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
 }
 
 impl CredentialCreate {
-    pub fn new(
-        allowed_hosts: Vec<String>,
-        name: Option<String>,
-        value: String,
-    ) -> CredentialCreate {
+    pub fn new(allowed_hosts: Vec<String>, name: Option<String>) -> CredentialCreate {
         CredentialCreate {
             allowed_hosts,
             description: None,
             name,
-            value,
+            secret_ref: None,
+            value: None,
         }
     }
+}
+impl std::fmt::Debug for CredentialCreate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("CredentialCreate { .. }")
+    }
+}
+fn deserialize_non_null_secret_ref<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+fn deserialize_non_null_value<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

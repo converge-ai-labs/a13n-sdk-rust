@@ -1,10 +1,10 @@
 # a13n-service-cli
 
-Use `a13n-service-cli` 1.0.0 to ask an Agent on a13n Service 1.0.0 to work and read the result.
+Use `a13n-service-cli` to invoke an Agent and manage resources on a13n Service. This checkout targets Service 1.7.0.
 
 ## Build and connect
 
-Download the 1.0.0 archive for your platform from [GitHub Releases](https://github.com/converge-ai-labs/a13n-sdk-rust/releases), verify it against `SHA256SUMS`, and put the extracted executable on your `PATH`. To build from source, run these commands from this repository's root:
+For a published CLI, download the archive for your platform from [GitHub Releases](https://github.com/converge-ai-labs/a13n-sdk-rust/releases), verify it against `SHA256SUMS`, and put the extracted executable on your `PATH`. To build this checkout, run these commands from the repository root:
 
 ```bash
 rustup toolchain install 1.97.0
@@ -67,3 +67,9 @@ The CLI is not packaged inside the `a13n` SDK crate and is not published to crat
 ## Inspect and edit budgets
 
 Run `a13n-service-cli budgets list --scope workspace`, or `budgets create --schema` for the body contract. Set `limit_amount` to a JSON number or a decimal string. With a workspace admin key, use `--include-meta` when you create or fetch a budget, then pass the returned `etag` to `budgets update`, `budgets reset`, or `budgets delete` as `--if-match`. A stale tag returns HTTP `412` and exit code `4`. In an update body, use `"warning_percent": null` to clear the warning threshold. `reset_day` accepts an integer from `1` to `28` for monthly budgets and must be null for daily budgets. Omit it to preserve the reset day when the period stays the same. When you change the period, omission applies the new default: day `1` for monthly budgets or null for daily budgets.
+
+## Manage Secret Stores and egress credentials
+
+Run `a13n-service-cli secret-stores list-types` to discover available store types and workspace profiles. Use `secret-stores create --schema` to inspect the request shape and `secret-stores test STORE_ID` to probe a registered store. For store updates and deletion, retrieve the ETag with `secret-stores get STORE_ID --include-meta` and pass it to the mutation as `--if-match`.
+
+`egress-credentials create` and `egress-credentials value replace` take exactly one of `value` or `secret_ref`. Use `--body @request.json` or `--body @-` to keep secret values out of command-line arguments. Run `egress-credentials refresh CREDENTIAL_ID` to re-read an external credential and notify existing Sessions. Add `--dry-run` to inspect a route without sending the request or showing the body.

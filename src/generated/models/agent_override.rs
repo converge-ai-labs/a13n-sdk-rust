@@ -11,7 +11,7 @@
 use crate::generated::models;
 use serde::{Deserialize, Serialize};
 
-/// AgentOverride : What one run changes of its revision's configuration; an omitted or null field keeps the revision's.  `toolsets` replaces whole toolsets; `retries` replaces supplied members. Every other field, including `subagents`, replaces the whole value.
+/// AgentOverride : Configuration overrides for one run. Omitted fields inherit the revision's values.  An explicit null clears `compaction_model` and preserves the revision's value for other fields. `toolsets` replaces whole toolsets; `retries` replaces supplied members. Every other field, including `subagents`, replaces the whole value.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AgentOverride {
     #[serde(
@@ -27,6 +27,13 @@ pub struct AgentOverride {
         skip_serializing_if = "crate::Patch::is_omit"
     )]
     pub client_tools: crate::Patch<Vec<models::ClientToolDefinition>>,
+
+    #[serde(
+        rename = "compaction_model",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub compaction_model: crate::Patch<String>,
 
     #[serde(
         rename = "connection_tools",
@@ -92,6 +99,13 @@ pub struct AgentOverride {
     pub plugins: crate::Patch<Vec<models::PluginSelection>>,
 
     #[serde(
+        rename = "reference_duplicate_images",
+        default,
+        skip_serializing_if = "crate::Patch::is_omit"
+    )]
+    pub reference_duplicate_images: crate::Patch<bool>,
+
+    #[serde(
         rename = "retries",
         default,
         skip_serializing_if = "crate::Patch::is_omit"
@@ -149,11 +163,12 @@ pub struct AgentOverride {
 }
 
 impl AgentOverride {
-    /// What one run changes of its revision's configuration; an omitted or null field keeps the revision's.  `toolsets` replaces whole toolsets; `retries` replaces supplied members. Every other field, including `subagents`, replaces the whole value.
+    /// Configuration overrides for one run. Omitted fields inherit the revision's values.  An explicit null clears `compaction_model` and preserves the revision's value for other fields. `toolsets` replaces whole toolsets; `retries` replaces supplied members. Every other field, including `subagents`, replaces the whole value.
     pub fn new() -> AgentOverride {
         AgentOverride {
             builtin_skills: crate::Patch::Omit,
             client_tools: crate::Patch::Omit,
+            compaction_model: crate::Patch::Omit,
             connection_tools: crate::Patch::Omit,
             instructions: crate::Patch::Omit,
             lazy_environment: crate::Patch::Omit,
@@ -163,6 +178,7 @@ impl AgentOverride {
             model_settings: crate::Patch::Omit,
             output_spec: crate::Patch::Omit,
             plugins: crate::Patch::Omit,
+            reference_duplicate_images: crate::Patch::Omit,
             retries: crate::Patch::Omit,
             reviewer: crate::Patch::Omit,
             skill_policy: crate::Patch::Omit,

@@ -1,5 +1,5 @@
 //! Service contract wire regression; no live Service required.
-use crate::common::{self, Reply, client, server};
+use crate::common::{self, Reply, client, sample, server};
 use a13n::{raw::models, raw::resources::OrganizationAppPluginReplaceOptions};
 use serde_json::json;
 
@@ -797,4 +797,124 @@ fn signed_run_webhooks_require_an_attempt_only_for_run_attempt_events() {
         matches!(unwrap_signed(&body).unwrap().event, Event::RunAttempt { run, attempt }
             if run.status == models::RunStatus::Running && attempt.number == 1)
     );
+}
+
+#[tokio::test]
+async fn secret_stores_lifecycle_uses_workspace_routes_and_required_etags() {
+    let fixture = server(|request| {
+        let mut store = sample("SecretStore");
+        store["id"] = json!("store");
+        match (request.method.as_str(), request.target.as_str()) {
+            ("GET", "/prefix/api/v1/secret-store-types") => {
+                Reply::json(200, json!([sample("SecretStoreType")]))
+            }
+            ("GET", "/prefix/api/v1/secret-stores?limit=20") => {
+                Reply::json(200, json!({"items": [store], "next_cursor": null}))
+            }
+            ("POST", "/prefix/api/v1/secret-stores") => {
+                assert_eq!(request.json(), json!({"name":"fixtures", "type":"test"}));
+                Reply::json(201, store)
+            }
+            ("GET", "/prefix/api/v1/secret-stores/store") => Reply::json(200, store),
+            ("PATCH", "/prefix/api/v1/secret-stores/store") => {
+                assert_eq!(request.header("if-match"), Some("\"v1\""));
+                assert_eq!(request.json(), json!({"enabled": false}));
+                store["enabled"] = json!(false);
+                Reply::json(200, store)
+            }
+            ("POST", "/prefix/api/v1/secret-stores/store/test") => {
+                Reply::bytes(204, "application/json", Vec::new())
+            }
+            ("DELETE", "/prefix/api/v1/secret-stores/store") => {
+                assert_eq!(request.header("if-match"), Some("\"v1\""));
+                Reply::bytes(204, "application/json", Vec::new())
+            }
+            _ => Reply::json(404, json!({})),
+        }
+    })
+    .await;
+    let stores = client(&fixture).secret_stores();
+    assert_eq!(stores.list_types().await.unwrap()[0].r#type, "test");
+    assert_eq!(stores.list().limit(20).await.unwrap().items[0].id, "store");
+    let created = stores
+        .create(models::SecretStoreCreate::new(
+            "fixtures".into(),
+            "test".into(),
+        ))
+        .await
+        .unwrap();
+    let store = stores.handle(created.id);
+    let current = store.get().send_raw().await.unwrap();
+    let etag = current.etag().unwrap();
+    let update = models::SecretStoreUpdate {
+        enabled: Some(false),
+        ..Default::default()
+    };
+    assert!(!store.update(update).if_match(etag).await.unwrap().enabled);
+    store.test().await.unwrap();
+    store.delete().if_match(etag).await.unwrap();
+}
+
+#[tokio::test]
+async fn egress_credential_create_rotate_and_refresh_use_typed_sources() {
+    use models::credential::Source;
+
+    let mut fixture = server(|request| {
+        let mut result = sample("Credential");
+        result["secret_store_id"] = json!(null);
+        match (request.method.as_str(), request.target.as_str()) {
+            ("POST", "/prefix/api/v1/egress-credentials") => Reply::json(201, result),
+            ("PUT", "/prefix/api/v1/egress-credentials/cred/value")
+            | ("POST", "/prefix/api/v1/egress-credentials/cred/refresh") => {
+                result["secret_store_id"] = json!("sstore_00000000000000000000000000000000");
+                result["source"] = json!("external");
+                Reply::json(202, result)
+            }
+            _ => Reply::json(404, json!({})),
+        }
+    })
+    .await;
+    let creds = client(&fixture).environments().egress_credentials();
+    let mut create =
+        models::CredentialCreate::new(vec!["example.test".into()], Some("fixture".into()));
+    create.value = Some("inline-fixture".into());
+    assert!(!format!("{create:?}").contains("inline-fixture"));
+    let created = creds.create(create).await.unwrap();
+    assert_eq!(created.source, Source::Inline);
+    assert_eq!(created.secret_store_id, None);
+    assert_eq!(
+        fixture.requests.try_recv().unwrap().json(),
+        json!({
+            "name":"fixture", "allowed_hosts":["example.test"], "value":"inline-fixture"
+        })
+    );
+
+    let store_id = "sstore_00000000000000000000000000000000";
+    let reference = models::ExternalSecretRef::new("external-fixture".into(), store_id.into());
+    let mut rotation = models::CredentialRotation::new();
+    rotation.secret_ref = Some(Box::new(reference));
+    assert!(!format!("{rotation:?}").contains("external-fixture"));
+    let cred = creds.handle("cred");
+    assert_eq!(
+        cred.value()
+            .replace(rotation)
+            .if_match("\"v1\"")
+            .await
+            .unwrap()
+            .source,
+        Source::External
+    );
+    let rotate = fixture.requests.try_recv().unwrap();
+    assert_eq!(rotate.header("if-match"), Some("\"v1\""));
+    assert_eq!(
+        rotate.json(),
+        json!({"secret_ref":{"store_id":store_id, "key":"external-fixture"}})
+    );
+
+    let refreshed = cred.refresh().await.unwrap();
+    assert_eq!(refreshed.source, Source::External);
+    assert_eq!(refreshed.secret_store_id.as_deref(), Some(store_id));
+    let refresh = fixture.requests.try_recv().unwrap();
+    assert!(refresh.body.is_empty());
+    assert_eq!(refresh.header("if-match"), None);
 }

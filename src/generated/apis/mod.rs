@@ -143,6 +143,7 @@ pub mod providers_api;
 pub mod realtime_api;
 pub mod runs_api;
 pub mod schedules_api;
+pub mod secret_stores_api;
 pub mod skills_api;
 pub mod subscriptions_api;
 pub mod tenancy_api;

@@ -61,6 +61,14 @@ pub struct SessionView {
     )]
     pub preview: Option<Option<Box<models::SessionPreview>>>,
 
+    #[serde(
+        rename = "private_network_access",
+        default,
+        with = "::serde_with::rust::double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub private_network_access: Option<Option<models::PrivateNetworkAccess>>,
+
     #[serde(rename = "purpose", skip_serializing_if = "Option::is_none")]
     pub purpose: Option<Purpose>,
 
@@ -123,6 +131,7 @@ impl SessionView {
             memory: None,
             origin: None,
             preview: None,
+            private_network_access: None,
             purpose: None,
             run_count,
             schedule_id: None,
