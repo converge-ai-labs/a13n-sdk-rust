@@ -1,6 +1,6 @@
 # a13n-service-cli
 
-Use `a13n-service-cli` to invoke an Agent and manage resources on a13n Service. This checkout targets Service 1.7.0.
+Use `a13n-service-cli` to invoke an Agent and manage resources on a13n Service. This checkout targets Service 1.9.0.
 
 ## Build and connect
 

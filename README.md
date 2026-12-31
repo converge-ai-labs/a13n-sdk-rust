@@ -2,7 +2,7 @@
 
 Use `a13n`, the async Rust SDK for [Agent Foundation (a13n)](https://a13n.dev/) Service, to run agents and manage resources. See the [Service SDK guide](https://a13n.dev/docs/a13n-service/sdks/) for setup and integration examples.
 
-This checkout targets Service 1.7.0; [`contract/source.json`](contract/source.json) records the exact source revision. The dependency example below uses the published SDK 1.0.0. Use this checkout as a path dependency to try the new API before it ships in a published SDK. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
+This checkout targets Service 1.9.0; [`contract/source.json`](contract/source.json) records the exact source revision. The dependency example below uses the published SDK 1.0.0. Use this checkout as a path dependency to try the new API before it ships in a published SDK. A client owns a pooled HTTP transport; its resource handles and request builders can move into Tokio tasks.
 
 ```toml
 [dependencies]
